@@ -139,16 +139,32 @@ export function loadConfig(source: NodeJS.ProcessEnv = process.env): AppConfig {
     databasePath: path.join(dataDir, 'qg.db'),
     trustProxy: env.TRUST_PROXY,
     publicOrigin: publicUrl.origin,
-    allowedOrigins:
-      env.NODE_ENV === 'development'
-        ? // Vite dev server forwards API calls with its own Origin.
-          [publicUrl.origin, 'http://localhost:5173', 'http://127.0.0.1:5173']
-        : [publicUrl.origin],
+    allowedOrigins: allowedOriginsFor(publicUrl, env.NODE_ENV),
     envPasswordHash: env.QG_PASSWORD_HASH ?? null,
     secretKey: Buffer.from(env.QG_SECRET_KEY, 'base64'),
     https: publicUrl.protocol === 'https:',
     webDistDir: env.WEB_DIST_DIR === '' ? null : path.resolve(env.WEB_DIST_DIR),
   };
+}
+
+const LOOPBACK_HOSTS = ['localhost', '127.0.0.1', '[::1]'];
+
+/**
+ * Origins accepted by the CSRF check. On this computer `localhost`, `127.0.0.1` and `[::1]` are
+ * the same site (Docker Desktop links to 127.0.0.1), so a loopback PUBLIC_URL accepts all three.
+ * In development the Vite server (port 5173) forwards API calls with its own Origin.
+ */
+function allowedOriginsFor(publicUrl: URL, nodeEnv: string): string[] {
+  const origins = new Set([publicUrl.origin]);
+  const loopbackOrigins = (url: URL) =>
+    LOOPBACK_HOSTS.map((host) => `${url.protocol}//${host}${url.port ? `:${url.port}` : ''}`);
+  if (LOOPBACK_HOSTS.includes(publicUrl.hostname)) {
+    for (const origin of loopbackOrigins(publicUrl)) origins.add(origin);
+  }
+  if (nodeEnv === 'development') {
+    for (const origin of loopbackOrigins(new URL('http://localhost:5173'))) origins.add(origin);
+  }
+  return [...origins];
 }
 
 const IPV4 = /^(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(\.(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3}$/;

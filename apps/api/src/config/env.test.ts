@@ -50,6 +50,22 @@ describe('loadConfig', () => {
     });
   });
 
+  it('treats localhost, 127.0.0.1 and [::1] as the same site for the CSRF check', () => {
+    expect(loadConfig({ PUBLIC_URL: 'http://localhost:3000' }).allowedOrigins).toEqual(
+      expect.arrayContaining([
+        'http://localhost:3000',
+        'http://127.0.0.1:3000',
+        'http://[::1]:3000',
+        'http://localhost:5173', // development: Vite dev server
+      ]),
+    );
+    const production = loadConfig({
+      NODE_ENV: 'production',
+      PUBLIC_URL: 'https://qg.example.org',
+    }).allowedOrigins;
+    expect(production).toEqual(['https://qg.example.org']);
+  });
+
   it('requires PUBLIC_URL in production and rejects non-http URLs', () => {
     expect(() => loadConfig({ NODE_ENV: 'production' })).toThrow(/PUBLIC_URL/);
     expect(() => loadConfig({ PUBLIC_URL: 'ftp://qg.example.org' })).toThrow(ConfigError);

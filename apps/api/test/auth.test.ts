@@ -128,6 +128,30 @@ describe('CSRF protection', () => {
     expect(res.statusCode).toBe(403);
   });
 
+  it('tells the user which address to use', async () => {
+    const { app } = await setup();
+    const res = await app.inject({
+      method: 'POST',
+      url: '/api/auth/login',
+      headers: { ...CSRF, origin: 'http://192.168.1.20:3000' },
+      payload: { password: TEST_PASSWORD, remember: false },
+    });
+    expect(errorOf(res).message).toBe(
+      'Richiesta rifiutata: apri il sito dal suo indirizzo, http://localhost:3000',
+    );
+  });
+
+  it('accepts the loopback aliases of a localhost address', async () => {
+    const { app } = await setup();
+    const res = await app.inject({
+      method: 'POST',
+      url: '/api/auth/login',
+      headers: { ...CSRF, origin: 'http://127.0.0.1:3000' },
+      payload: { password: TEST_PASSWORD, remember: false },
+    });
+    expect(res.statusCode).toBe(200);
+  });
+
   it('accepts our own Origin', async () => {
     const { app, config } = await setup();
     const res = await app.inject({
