@@ -1,0 +1,33 @@
+{
+  "name": "@qg/api",
+  "version": "0.1.0",
+  "private": true,
+  "description": "QG backend: Fastify API, background jobs, SQLite, and static hosting of the built SPA.",
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch --env-file-if-exists=../../.env src/main.ts",
+    "build": "tsup",
+    "start": "node --env-file-if-exists=../../.env dist/main.js",
+    "typecheck": "tsc --noEmit -p .",
+    "migrate": "tsx --env-file-if-exists=../../.env src/cli.ts migrate",
+    "db:generate": "drizzle-kit generate"
+  },
+  "dependencies": {
+    "@fastify/compress": "^9.3.1",
+    "@fastify/helmet": "^13.2.0",
+    "@fastify/static": "^11.0.0",
+    "@qg/shared": "workspace:*",
+    "better-sqlite3": "^13.2.0",
+    "drizzle-orm": "^0.45.4",
+    "fastify": "^5.12.8",
+    "fastify-type-provider-zod": "^7.0.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/better-sqlite3": "^9.6.0",
+    "drizzle-kit": "^0.31.11",
+    "pino-pretty": "^13.2.0",
+    "tsup": "^9.0.0",
+    "tsx": "^4.23.15"
+  }
+}

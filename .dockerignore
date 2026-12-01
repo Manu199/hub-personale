@@ -1,0 +1,26 @@
+# Everything the image does not need (and must never contain).
+**/node_modules
+**/dist
+**/coverage
+**/*.tsbuildinfo
+.git
+.github
+.vscode
+.idea
+data
+.e2e-data
+test-results
+playwright-report
+blob-report
+*.log
+
+# Secrets: the .env file is read by docker compose at run time, never baked into the image.
+.env
+.env.*
+!.env.example
+
+docs
+e2e
+Dockerfile
+docker-compose.yml
+.dockerignore
