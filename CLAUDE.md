@@ -6,11 +6,12 @@ repetition) running in the owner's homelab. Full spec: `docs/PROMPT.md`. Approve
 
 ## Phase status
 
-| Phase                                                                                                | Status                                                                 |
-| ---------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
-| 0 — Plan, scaffolding, Docker                                                                        | done — image verified on Docker Desktop 29.10 (healthy, ~47 MB RAM)    |
-| 1 — Login and shell                                                                                  | done — auth, 2FA, lockout, sessions, settings, PWA; verified in Docker |
-| 2 — Diary · 3 — Calendar/to-do · 4 — Drive · 5 — Stocks · 6 — Home/habits/review/backup · 7 — Extras | to do                                                                  |
+| Phase                                                                                    | Status                                                                                                                           |
+| ---------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| 0 — Plan, scaffolding, Docker                                                            | done — image verified on Docker Desktop 29.10 (healthy, ~47 MB RAM)                                                              |
+| 1 — Login and shell                                                                      | done — auth, 2FA, lockout, sessions, settings, PWA; verified in Docker                                                           |
+| 2 — Diary                                                                                | done — entries, categories, tags, FTS5 search, links, trash, vault, Obsidian ZIP export/import (attachments arrive with Phase 4) |
+| 3 — Calendar/to-do · 4 — Drive · 5 — Stocks · 6 — Home/habits/review/backup · 7 — Extras | to do (owner asked to continue with Phase 3 after Phase 2)                                                                       |
 
 Working rules from the owner: work phase by phase; at the end of each phase run `pnpm check`,
 commit, list what the owner should try, then **stop and wait**. No TODOs, placeholders or fake
@@ -70,6 +71,21 @@ Maintenance CLI inside the container: `docker compose exec qg node dist/cli.js <
 - **Commits**: Conventional Commits (`feat(diary): …`, `fix(api): …`, `chore: …`).
 
 ## Decisions log
+
+- **Diary storage**: `entries.id` INTEGER (stable rowid for the FTS5 external-content index) + `uid`
+  UUIDv7 for URLs and exports. FTS5 (`unicode61 remove_diacritics 2`, prefix 2/3) kept in sync
+  by triggers; user queries go through `buildFtsQuery` (every word quoted → no FTS syntax
+  errors). Tags: `#hashtag` (inline) + manual, hierarchical by path (`#scuola` matches
+  `scuola/*`). `[[links]]` are stored by normalized title and resolved at read time.
+- **Private entries**: envelope encryption (DEK sealed by an Argon2id passphrase key and by an
+  HKDF recovery key), DEK kept only in memory per session for 10 idle minutes; title/body are
+  sealed with the entry uid as AAD; never indexed (in-memory search when unlocked).
+- **Export/import**: Obsidian-compatible ZIP (`Diario/<Categoria>/<anno>/<data ora> <titolo>.md`,
+  YAML frontmatter) + `_qg/*.json` for categories, saved filters and sealed vault material.
+  Import upserts by uid and never deletes; zip-bomb limits (20k files, 200 MB).
+- **Diary attachments** depend on the Nextcloud client: they are part of Phase 4.
+- **Test credentials** live in `apps/api/test/test-credentials.json` and are used by tests,
+  Playwright and `pnpm preview` (throw-away DB) — never the owner's password.
 
 - **Auth (Phase 1)**: own RFC 6238 TOTP (tested on RFC vectors, no dependency); sessions store only SHA-256 of the token; lockout per IP persisted in DB (5 failures → 15 min, doubling to 24 h); global slowdown over 50 failures/hour (push alert arrives in Phase 3); `x-qg-request` header + Origin check for CSRF; e2e use per-test fake IPs via `X-Forwarded-For` with `TRUST_PROXY=127.0.0.1`.
 - **Explicit logout** forgets the current page; an expired session brings you back to it after login.

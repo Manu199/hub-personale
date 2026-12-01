@@ -39,6 +39,11 @@ export function KeyboardShortcuts() {
         return;
       }
       const key = event.key.toLowerCase();
+      if (key === 'n' && pendingG === 0) {
+        event.preventDefault();
+        void navigate('/diario/nuova');
+        return;
+      }
       if (pendingG > 0 && Date.now() - pendingG < SEQUENCE_TIMEOUT_MS) {
         pendingG = 0;
         const item = NAV_ITEMS.find((entry) => entry.shortcut === key);
@@ -69,6 +74,8 @@ export function KeyboardShortcuts() {
           {NAV_ITEMS.map((item) => (
             <ShortcutRow key={item.to} keys={['g', item.shortcut]} label={`Vai a ${item.label}`} />
           ))}
+          <ShortcutRow keys={['n']} label="Nuova voce del diario" />
+          <ShortcutRow keys={['Ctrl', 'S']} label="Salva la voce che stai scrivendo" />
           <ShortcutRow keys={['?']} label="Mostra questo elenco" />
         </dl>
       </DialogContent>

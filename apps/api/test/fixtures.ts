@@ -1,12 +1,12 @@
+import credentials from './test-credentials.json' with { type: 'json' };
+
 /**
- * Test-only credentials. They are NOT the owner's: they exist only in tests and in the e2e
- * server started by Playwright on localhost.
+ * Test-only credentials (see test-credentials.json). They are NOT the owner's: they exist only in
+ * tests, in the e2e servers started by Playwright and in `pnpm preview`, always on localhost.
  */
-export const TEST_PASSWORD = 'qg-test-password-2026';
-export const TEST_PASSWORD_HASH =
-  '$argon2id$v=19$m=19456,t=2,p=1$v69YkioweyCZLUUgF29oxQ$dz6gvEuyGKRbc+yG+R9Gnsm+qebc1VHjgQVRuKirlG4';
-/** Random key used only by tests; real keys come from `pnpm generate-secret`. */
-export const TEST_SECRET_KEY = 'FqV8kRJl8cpetbd1xuF0MgoGyak1OXjSvM5QhKXnKJQ=';
+export const TEST_PASSWORD = credentials.password;
+export const TEST_PASSWORD_HASH = credentials.passwordHash;
+export const TEST_SECRET_KEY = credentials.secretKey;
 
 /** Minimal valid environment for loadConfig() in tests. */
 export const TEST_ENV = {

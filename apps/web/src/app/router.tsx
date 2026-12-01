@@ -27,6 +27,47 @@ export const routes: RouteObject[] = [
         children: [
           { index: true, element: <HomePage /> },
           {
+            path: 'diario',
+            children: [
+              {
+                index: true,
+                lazy: async () => ({
+                  Component: (await import('@/features/diary/diary-page')).DiaryPage,
+                }),
+              },
+              {
+                path: 'nuova',
+                lazy: async () => ({
+                  Component: (await import('@/features/diary/entry-editor-page')).EntryEditorPage,
+                }),
+              },
+              {
+                path: 'categorie',
+                lazy: async () => ({
+                  Component: (await import('@/features/diary/categories-page')).CategoriesPage,
+                }),
+              },
+              {
+                path: 'cestino',
+                lazy: async () => ({
+                  Component: (await import('@/features/diary/trash-page')).TrashPage,
+                }),
+              },
+              {
+                path: ':id',
+                lazy: async () => ({
+                  Component: (await import('@/features/diary/entry-page')).EntryPage,
+                }),
+              },
+              {
+                path: ':id/modifica',
+                lazy: async () => ({
+                  Component: (await import('@/features/diary/entry-editor-page')).EntryEditorPage,
+                }),
+              },
+            ],
+          },
+          {
             path: 'impostazioni',
             lazy: async () => ({
               Component: (await import('@/features/settings/settings-layout')).SettingsLayout,
