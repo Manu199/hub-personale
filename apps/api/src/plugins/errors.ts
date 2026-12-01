@@ -3,14 +3,22 @@ import { hasZodFastifySchemaValidationErrors } from 'fastify-type-provider-zod';
 import type { ApiErrorBody, ErrorCode, FieldIssue } from '@qg/shared';
 import { AppError, DEFAULT_MESSAGES, codeForStatus } from '../lib/errors';
 
+export interface ErrorExtras {
+  issues?: FieldIssue[];
+  retryAfterSeconds?: number;
+}
+
 export function sendError(
   reply: FastifyReply,
   statusCode: number,
   code: ErrorCode,
   message: string = DEFAULT_MESSAGES[code],
-  issues?: FieldIssue[],
+  extras: ErrorExtras = {},
 ): FastifyReply {
-  const body: ApiErrorBody = { error: { code, message, ...(issues ? { issues } : {}) } };
+  const body: ApiErrorBody = { error: { code, message, ...extras } };
+  if (extras.retryAfterSeconds !== undefined) {
+    void reply.header('Retry-After', String(extras.retryAfterSeconds));
+  }
   return reply.code(statusCode).type('application/json; charset=utf-8').send(body);
 }
 
@@ -21,7 +29,13 @@ export function sendError(
 export function registerErrorHandling(app: FastifyInstance): void {
   app.setErrorHandler((error: FastifyError, request, reply) => {
     if (error instanceof AppError) {
-      return sendError(reply, error.statusCode, error.code, error.message);
+      return sendError(
+        reply,
+        error.statusCode,
+        error.code,
+        error.message,
+        error.retryAfterSeconds === undefined ? {} : { retryAfterSeconds: error.retryAfterSeconds },
+      );
     }
 
     if (hasZodFastifySchemaValidationErrors(error)) {
@@ -29,7 +43,7 @@ export function registerErrorHandling(app: FastifyInstance): void {
         path: issue.instancePath.replace(/^\//, '').replaceAll('/', '.'),
         message: issue.message ?? DEFAULT_MESSAGES.VALIDATION_FAILED,
       }));
-      return sendError(reply, 400, 'VALIDATION_FAILED', undefined, issues);
+      return sendError(reply, 400, 'VALIDATION_FAILED', undefined, { issues });
     }
 
     const statusCode = error.statusCode ?? 500;

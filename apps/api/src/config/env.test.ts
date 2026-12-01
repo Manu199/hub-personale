@@ -1,6 +1,11 @@
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { ConfigError, loadConfig } from './env';
+import { TEST_ENV } from '../../test/fixtures';
+import { ConfigError, loadConfig as loadConfigRaw } from './env';
+
+/** Every case starts from the minimal valid environment (secret key + password hash). */
+const loadConfig = (env: Record<string, string>) =>
+  loadConfigRaw({ ...TEST_ENV, NODE_ENV: 'development', ...env });
 
 describe('loadConfig', () => {
   it('applies safe defaults for local development', () => {

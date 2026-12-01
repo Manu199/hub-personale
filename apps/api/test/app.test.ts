@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import { apiErrorSchema, healthSchema, systemStatusSchema } from '@qg/shared';
 import { AppError } from '../src/lib/errors';
-import { createFakeWebDist, createTestApp, type TestContext } from './helpers';
+import { CSRF, createFakeWebDist, createTestApp, login, type TestContext } from './helpers';
 
 let ctx: TestContext | undefined;
 const tempDirs: string[] = [];
@@ -35,9 +35,16 @@ describe('GET /api/health', () => {
 });
 
 describe('GET /api/system/status', () => {
-  it('returns a status that matches the shared schema', async () => {
+  it('requires a session', async () => {
     ctx = await createTestApp();
     const res = await ctx.app.inject({ method: 'GET', url: '/api/system/status' });
+    expect(res.statusCode).toBe(401);
+  });
+
+  it('returns a status that matches the shared schema', async () => {
+    ctx = await createTestApp();
+    const cookies = await login(ctx.app);
+    const res = await ctx.app.inject({ method: 'GET', url: '/api/system/status', cookies });
     expect(res.statusCode).toBe(200);
     const status = systemStatusSchema.parse(res.json());
     expect(status.app).toMatchObject({
@@ -56,7 +63,8 @@ describe('GET /api/system/status', () => {
 describe('error handling', () => {
   it('returns a JSON 404 for unknown API routes, even without the SPA', async () => {
     ctx = await createTestApp();
-    const res = await ctx.app.inject({ method: 'GET', url: '/api/does-not-exist' });
+    const cookies = await login(ctx.app);
+    const res = await ctx.app.inject({ method: 'GET', url: '/api/does-not-exist', cookies });
     expect(res.statusCode).toBe(404);
     expect(res.json()).toEqual({ error: { code: 'NOT_FOUND', message: 'Risorsa non trovata.' } });
   });
@@ -64,7 +72,7 @@ describe('error handling', () => {
   it('turns unexpected errors into a generic 500 without leaking details', async () => {
     ctx = await createTestApp({
       routes: (app) => {
-        app.get('/api/boom', async () => {
+        app.get('/api/boom', { config: { public: true } }, async () => {
           throw new Error('SQLITE_CORRUPT: secret internal detail');
         });
       },
@@ -78,7 +86,7 @@ describe('error handling', () => {
   it('passes AppError messages through unchanged', async () => {
     ctx = await createTestApp({
       routes: (app) => {
-        app.get('/api/conflict', async () => {
+        app.get('/api/conflict', { config: { public: true } }, async () => {
           throw new AppError(
             409,
             'CONFLICT',
@@ -99,12 +107,17 @@ describe('error handling', () => {
       routes: (app) => {
         app.post(
           '/api/echo',
-          { schema: { body: z.object({ title: z.string().min(3) }) } },
+          { config: { public: true }, schema: { body: z.object({ title: z.string().min(3) }) } },
           async (request) => request.body,
         );
       },
     });
-    const res = await ctx.app.inject({ method: 'POST', url: '/api/echo', payload: { title: 'a' } });
+    const res = await ctx.app.inject({
+      method: 'POST',
+      url: '/api/echo',
+      headers: CSRF,
+      payload: { title: 'a' },
+    });
     expect(res.statusCode).toBe(400);
     const body = apiErrorSchema.parse(res.json());
     expect(body.error.code).toBe('VALIDATION_FAILED');
@@ -115,13 +128,13 @@ describe('error handling', () => {
   it('rejects malformed JSON with BAD_REQUEST', async () => {
     ctx = await createTestApp({
       routes: (app) => {
-        app.post('/api/echo', async (request) => request.body);
+        app.post('/api/echo', { config: { public: true } }, async (request) => request.body);
       },
     });
     const res = await ctx.app.inject({
       method: 'POST',
       url: '/api/echo',
-      headers: { 'content-type': 'application/json' },
+      headers: { ...CSRF, 'content-type': 'application/json' },
       payload: '{"broken": ',
     });
     expect(res.statusCode).toBe(400);
@@ -205,7 +218,8 @@ describe('SPA hosting', () => {
 
   it('never answers API routes or non-GET requests with the SPA', async () => {
     const { app } = await withSpa();
-    const api = await app.inject({ method: 'GET', url: '/api/unknown' });
+    const cookies = await login(app);
+    const api = await app.inject({ method: 'GET', url: '/api/unknown', cookies });
     expect(api.statusCode).toBe(404);
     expect(apiErrorSchema.parse(api.json()).error.code).toBe('NOT_FOUND');
 

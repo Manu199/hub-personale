@@ -10,6 +10,8 @@ export class ApiError extends Error {
     public readonly code: ClientErrorCode,
     message: string,
     public readonly issues: FieldIssue[] = [],
+    /** For RATE_LIMITED: seconds before a new attempt is allowed. */
+    public readonly retryAfterSeconds?: number,
   ) {
     super(message);
     this.name = 'ApiError';
@@ -62,8 +64,8 @@ export async function apiRequest<T>(
   if (!response.ok) {
     const parsed = apiErrorSchema.safeParse(payload);
     if (parsed.success) {
-      const { code, message, issues } = parsed.data.error;
-      throw new ApiError(response.status, code, message, issues ?? []);
+      const { code, message, issues, retryAfterSeconds } = parsed.data.error;
+      throw new ApiError(response.status, code, message, issues ?? [], retryAfterSeconds);
     }
     throw new ApiError(
       response.status,
@@ -83,4 +85,9 @@ export async function apiRequest<T>(
     );
   }
   return parsed.data;
+}
+
+/** The Italian message of a failed request, or a generic one for unexpected errors. */
+export function errorMessage(error: unknown): string {
+  return error instanceof ApiError ? error.message : 'Errore imprevisto. Riprova.';
 }

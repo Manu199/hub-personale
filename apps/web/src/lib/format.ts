@@ -38,3 +38,55 @@ export function formatDuration(totalSeconds: number): string {
   if (minutes > 0) return `${minutes} min`;
   return `${s} s`;
 }
+
+const longDateFormatter = new Intl.DateTimeFormat(APP_LOCALE, {
+  timeZone: APP_TIMEZONE,
+  weekday: 'long',
+  day: 'numeric',
+  month: 'long',
+  year: 'numeric',
+});
+
+/** "martedì 1 dicembre 2026". */
+export function formatLongDate(value: Date): string {
+  return longDateFormatter.format(value);
+}
+
+const timeFormatter = new Intl.DateTimeFormat(APP_LOCALE, {
+  timeZone: APP_TIMEZONE,
+  hour: '2-digit',
+  minute: '2-digit',
+});
+
+/** "21:05" in Italian time. */
+export function formatTime(value: Date): string {
+  return timeFormatter.format(value);
+}
+
+const hourFormatter = new Intl.DateTimeFormat('en-GB', {
+  timeZone: APP_TIMEZONE,
+  hour: 'numeric',
+  hourCycle: 'h23',
+});
+
+/** "Buongiorno" (5–13), "Buon pomeriggio" (13–18), "Buonasera" (18–5), in Italian time. */
+export function greetingFor(value: Date): string {
+  const hour = Number(hourFormatter.format(value));
+  if (hour >= 5 && hour < 13) return 'Buongiorno';
+  if (hour >= 13 && hour < 18) return 'Buon pomeriggio';
+  return 'Buonasera';
+}
+
+const relativeFormatter = new Intl.RelativeTimeFormat(APP_LOCALE, { numeric: 'auto' });
+
+/** "adesso", "5 minuti fa", "ieri", "3 giorni fa" relative to `now`. */
+export function formatRelative(value: Date | string, now: Date = new Date()): string {
+  const date = typeof value === 'string' ? new Date(value) : value;
+  const seconds = Math.round((date.getTime() - now.getTime()) / 1000);
+  const abs = Math.abs(seconds);
+  if (abs < 45) return 'adesso';
+  if (abs < 3600) return relativeFormatter.format(Math.round(seconds / 60), 'minute');
+  if (abs < 86_400) return relativeFormatter.format(Math.round(seconds / 3600), 'hour');
+  if (abs < 30 * 86_400) return relativeFormatter.format(Math.round(seconds / 86_400), 'day');
+  return formatDateTime(date);
+}

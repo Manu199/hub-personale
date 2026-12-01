@@ -40,6 +40,9 @@ const trustProxySchema = z
     return entries;
   });
 
+/** Format produced by `cli hash-password` (Argon2id, PHC string). */
+const ARGON2ID_HASH = /^\$argon2id\$v=19\$m=\d+,t=\d+,p=\d+\$[A-Za-z0-9+/]+\$[A-Za-z0-9+/]+$/;
+
 const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
   HOST: z.string().trim().min(1).default('0.0.0.0'),
@@ -50,12 +53,35 @@ const envSchema = z.object({
   TRUST_PROXY: trustProxySchema,
   /**
    * Address the browser uses to reach the site, e.g. https://qg.example.duckdns.org.
-   * Decides HTTPS-only protections (HSTS, upgrade-insecure-requests) and, from Phase 1,
-   * secure cookies and the Origin check. Required in production.
+   * Decides HTTPS-only protections (HSTS, upgrade-insecure-requests, Secure cookies) and the
+   * Origin accepted by the CSRF check. Required in production.
    */
   PUBLIC_URL: z
     .url({ protocol: /^https?$/, error: 'PUBLIC_URL deve essere un URL http(s) completo' })
     .optional(),
+  /**
+   * Argon2id hash of the login password, used until the password is changed from the site
+   * (the new hash then lives in the database). Generate it with `pnpm hash-password`.
+   */
+  QG_PASSWORD_HASH: z
+    .string()
+    .trim()
+    .regex(ARGON2ID_HASH, {
+      error: 'QG_PASSWORD_HASH non è un hash Argon2id valido: generalo con `pnpm hash-password`',
+    })
+    .optional()
+    .or(z.literal('').transform(() => undefined)),
+  /** 32 random bytes (base64) that encrypt the 2FA secret. Generate with `pnpm generate-secret`. */
+  QG_SECRET_KEY: z
+    .string({ error: 'QG_SECRET_KEY è obbligatoria: generala con `pnpm generate-secret`' })
+    .trim()
+    .refine(
+      (value) => Buffer.from(value, 'base64').length === 32 && /^[A-Za-z0-9+/]+={0,2}$/.test(value),
+      {
+        error:
+          'QG_SECRET_KEY deve essere di 32 byte in base64: generala con `pnpm generate-secret`',
+      },
+    ),
   /** Built SPA to serve. Empty in development, where Vite serves the frontend itself. */
   WEB_DIST_DIR: z.string().trim().default(''),
 });
@@ -72,6 +98,12 @@ export interface AppConfig {
   publicOrigin: string;
   /** True when the site is served over HTTPS (behind Nginx Proxy Manager). */
   https: boolean;
+  /** Origins allowed to send state-changing requests (CSRF check). */
+  allowedOrigins: string[];
+  /** Bootstrap password hash from .env (the one in the database wins once set). */
+  envPasswordHash: string | null;
+  /** Key for encrypting secrets at rest (TOTP seed). */
+  secretKey: Buffer;
   webDistDir: string | null;
 }
 
@@ -107,6 +139,13 @@ export function loadConfig(source: NodeJS.ProcessEnv = process.env): AppConfig {
     databasePath: path.join(dataDir, 'qg.db'),
     trustProxy: env.TRUST_PROXY,
     publicOrigin: publicUrl.origin,
+    allowedOrigins:
+      env.NODE_ENV === 'development'
+        ? // Vite dev server forwards API calls with its own Origin.
+          [publicUrl.origin, 'http://localhost:5173', 'http://127.0.0.1:5173']
+        : [publicUrl.origin],
+    envPasswordHash: env.QG_PASSWORD_HASH ?? null,
+    secretKey: Buffer.from(env.QG_SECRET_KEY, 'base64'),
     https: publicUrl.protocol === 'https:',
     webDistDir: env.WEB_DIST_DIR === '' ? null : path.resolve(env.WEB_DIST_DIR),
   };

@@ -50,6 +50,14 @@ export default defineConfig(
     },
   },
 
+  // The service worker is type-checked against the WebWorker lib, in its own tsconfig.
+  {
+    files: ['apps/web/src/sw.ts'],
+    languageOptions: {
+      parserOptions: { projectService: false, project: './apps/web/tsconfig.sw.json' },
+    },
+  },
+
   // Plain JS files (this config) are not part of any tsconfig: lint them without type info.
   {
     files: ['**/*.{js,mjs}'],

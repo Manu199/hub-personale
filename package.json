@@ -21,6 +21,9 @@
     "format:check": "prettier --check .",
     "e2e": "playwright test",
     "migrate": "pnpm --filter @qg/api run migrate",
+    "cli": "pnpm --filter @qg/api run cli",
+    "hash-password": "pnpm --filter @qg/api run hash-password",
+    "generate-secret": "pnpm --filter @qg/api run generate-secret",
     "db:generate": "pnpm --filter @qg/api run db:generate",
     "check": "pnpm run format:check && pnpm run lint && pnpm run typecheck && pnpm run test && pnpm run build && pnpm run e2e",
     "preview": "node scripts/preview.mjs"
