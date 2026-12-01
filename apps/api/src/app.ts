@@ -13,6 +13,11 @@ import type { DatabaseHandle } from './db/client';
 import { AppError } from './lib/errors';
 import { authRoutes } from './modules/auth/routes';
 import { AuthService } from './modules/auth/service';
+import { CategoryService } from './modules/diary/categories';
+import { EntryService } from './modules/diary/entries';
+import { diaryRoutes } from './modules/diary/routes';
+import { DiaryTransfer } from './modules/diary/transfer';
+import { VaultService } from './modules/diary/vault';
 import { systemRoutes } from './modules/system/routes';
 import { registerAuthGuard } from './plugins/auth-guard';
 import { registerCsrfProtection } from './plugins/csrf';
@@ -84,14 +89,27 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
       : { globalBrakeDelayMs: options.globalBrakeDelayMs }),
   });
   auth.initialize();
-  auth.cleanup();
+
+  const now = options.now ?? Date.now;
+  const categories = new CategoryService(database, now);
+  const vault = new VaultService({ db: database.db, now });
+  const entries = new EntryService(database, vault, categories, now);
+  const transfer = new DiaryTransfer(entries, categories, vault, now);
+
+  /** Hourly housekeeping: expired sessions and lockouts, idle vault keys, the 30-day trash. */
+  const cleanup = () => {
+    auth.cleanup();
+    vault.cleanup();
+    entries.purgeExpiredTrash();
+  };
+  cleanup();
   let cleanupTimer: NodeJS.Timeout | undefined;
   app.addHook('onReady', async () => {
     cleanupTimer = setInterval(() => {
       try {
-        auth.cleanup();
+        cleanup();
       } catch (error) {
-        app.log.error({ err: error }, 'auth cleanup failed');
+        app.log.error({ err: error }, 'periodic cleanup failed');
       }
     }, CLEANUP_INTERVAL_MS);
     cleanupTimer.unref();
@@ -104,6 +122,7 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
   registerAuthGuard(app, config, auth);
 
   await app.register(authRoutes, { prefix: '/api/auth', config, auth });
+  await app.register(diaryRoutes, { prefix: '/api/diary', categories, entries, vault, transfer });
   await app.register(systemRoutes, {
     prefix: '/api',
     config,
