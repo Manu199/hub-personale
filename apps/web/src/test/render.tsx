@@ -56,7 +56,8 @@ export const SECURITY: SecurityStatus = {
   rememberDays: 30,
 };
 
-type Handler = Response | ((init: RequestInit | undefined) => Response | Promise<Response>);
+type Handler =
+  Response | ((init: RequestInit | undefined, url: URL) => Response | Promise<Response>);
 
 /**
  * Fake API keyed by "METHOD /path" (query string ignored). Unknown endpoints fail the test
@@ -71,7 +72,7 @@ export function mockApi(routes: Record<string, Handler>) {
     const key = `${init?.method ?? 'GET'} ${url.pathname}`;
     const handler = routes[key];
     if (handler === undefined) throw new Error(`Unexpected API call: ${key}`);
-    return typeof handler === 'function' ? handler(init) : handler.clone();
+    return typeof handler === 'function' ? handler(init, url) : handler.clone();
   });
   vi.stubGlobal('fetch', fetchMock);
   return fetchMock;

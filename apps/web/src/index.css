@@ -128,3 +128,90 @@
     @apply font-sans;
   }
 }
+
+/* --- Diary: rendered Markdown -------------------------------------------------------------- */
+@layer components {
+  .diary-prose {
+    @apply space-y-3 leading-relaxed break-words;
+  }
+  .diary-prose h1 {
+    @apply mt-6 text-2xl font-semibold;
+  }
+  .diary-prose h2 {
+    @apply mt-5 text-xl font-semibold;
+  }
+  .diary-prose h3,
+  .diary-prose h4 {
+    @apply mt-4 text-lg font-semibold;
+  }
+  .diary-prose a {
+    @apply text-primary underline underline-offset-4;
+  }
+  .diary-prose ul {
+    @apply list-disc space-y-1 pl-6;
+  }
+  .diary-prose ol {
+    @apply list-decimal space-y-1 pl-6;
+  }
+  .diary-prose li > ul,
+  .diary-prose li > ol {
+    @apply mt-1;
+  }
+  .diary-prose ul:has(> li > input[type='checkbox']) {
+    @apply list-none pl-1;
+  }
+  .diary-prose input[type='checkbox'] {
+    @apply mr-2 align-middle;
+  }
+  .diary-prose blockquote {
+    @apply border-l-4 pl-4 text-muted-foreground italic;
+  }
+  .diary-prose code {
+    @apply rounded bg-muted px-1 py-0.5 font-mono text-[0.9em];
+  }
+  .diary-prose pre {
+    @apply overflow-x-auto rounded-lg bg-muted p-3 text-sm;
+  }
+  .diary-prose pre code {
+    @apply bg-transparent p-0;
+  }
+  .diary-prose hr {
+    @apply my-6;
+  }
+  .diary-prose table {
+    @apply block w-full overflow-x-auto text-sm;
+  }
+  .diary-prose th,
+  .diary-prose td {
+    @apply border px-2 py-1 text-left;
+  }
+  .diary-prose th {
+    @apply bg-muted font-medium;
+  }
+  .diary-prose img {
+    @apply max-w-full rounded-lg;
+  }
+}
+
+/* --- Diary: heatmap levels ----------------------------------------------------------------- */
+.heatmap-cell {
+  fill: var(--muted);
+}
+.heatmap-cell[data-level='1'] {
+  fill: color-mix(in oklab, var(--chart-heat) 30%, var(--muted));
+}
+.heatmap-cell[data-level='2'] {
+  fill: color-mix(in oklab, var(--chart-heat) 55%, var(--muted));
+}
+.heatmap-cell[data-level='3'] {
+  fill: color-mix(in oklab, var(--chart-heat) 80%, var(--muted));
+}
+.heatmap-cell[data-level='4'] {
+  fill: var(--chart-heat);
+}
+:root {
+  --chart-heat: oklch(0.6 0.15 150);
+}
+.dark {
+  --chart-heat: oklch(0.7 0.16 150);
+}

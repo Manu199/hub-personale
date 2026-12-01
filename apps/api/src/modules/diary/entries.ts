@@ -363,7 +363,8 @@ export class EntryService {
       private: row.is_private === 1,
       locked: row.is_private === 1 && content === null,
       deletedAt: row.deleted_at === null ? null : new Date(row.deleted_at).toISOString(),
-      snippet: row.snippet ?? null,
+      // FTS5 snippets are raw Markdown: show them as plain text (the highlight markers survive).
+      snippet: row.snippet ? plainExcerpt(row.snippet, 1000) : null,
     };
   }
 
