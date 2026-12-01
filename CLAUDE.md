@@ -6,11 +6,11 @@ repetition) running in the owner's homelab. Full spec: `docs/PROMPT.md`. Approve
 
 ## Phase status
 
-| Phase                                                                                                | Status                                                              |
-| ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
-| 0 — Plan, scaffolding, Docker                                                                        | done — image verified on Docker Desktop 29.10 (healthy, ~47 MB RAM) |
-| 1 — Login and shell                                                                                  | next                                                                |
-| 2 — Diary · 3 — Calendar/to-do · 4 — Drive · 5 — Stocks · 6 — Home/habits/review/backup · 7 — Extras | to do                                                               |
+| Phase                                                                                                | Status                                                                 |
+| ---------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| 0 — Plan, scaffolding, Docker                                                                        | done — image verified on Docker Desktop 29.10 (healthy, ~47 MB RAM)    |
+| 1 — Login and shell                                                                                  | done — auth, 2FA, lockout, sessions, settings, PWA; verified in Docker |
+| 2 — Diary · 3 — Calendar/to-do · 4 — Drive · 5 — Stocks · 6 — Home/habits/review/backup · 7 — Extras | to do                                                                  |
 
 Working rules from the owner: work phase by phase; at the end of each phase run `pnpm check`,
 commit, list what the owner should try, then **stop and wait**. No TODOs, placeholders or fake
@@ -70,6 +70,9 @@ Maintenance CLI inside the container: `docker compose exec qg node dist/cli.js <
 - **Commits**: Conventional Commits (`feat(diary): …`, `fix(api): …`, `chore: …`).
 
 ## Decisions log
+
+- **Auth (Phase 1)**: own RFC 6238 TOTP (tested on RFC vectors, no dependency); sessions store only SHA-256 of the token; lockout per IP persisted in DB (5 failures → 15 min, doubling to 24 h); global slowdown over 50 failures/hour (push alert arrives in Phase 3); `x-qg-request` header + Origin check for CSRF; e2e use per-test fake IPs via `X-Forwarded-For` with `TRUST_PROXY=127.0.0.1`.
+- **Explicit logout** forgets the current page; an expired session brings you back to it after login.
 
 - **TypeScript 6.0, not 7**: typescript-eslint supports TS `<6.1`.
 - **ESLint 10 + `eslint-plugin-jsx-a11y-x`**: ESLint 9 is end-of-life; the original

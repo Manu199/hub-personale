@@ -1,0 +1,100 @@
+import { screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it } from 'vitest';
+import { jsonResponse, loggedInApi, renderRoute, SECURITY } from '@/test/render';
+
+describe('app shell', () => {
+  it('opens on the Home with a greeting and a 2FA reminder', async () => {
+    loggedInApi();
+    renderRoute('/');
+    expect(
+      await screen.findByRole('heading', {
+        level: 1,
+        name: /Buongiorno|Buon pomeriggio|Buonasera/,
+      }),
+    ).toBeInTheDocument();
+    expect(await screen.findByText("Proteggi l'accesso")).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Attiva la verifica/ })).toHaveAttribute(
+      'href',
+      '/impostazioni/sicurezza',
+    );
+  });
+
+  it('hides the 2FA reminder once 2FA is active', async () => {
+    loggedInApi({
+      'GET /api/auth/security': jsonResponse({ ...SECURITY, totpEnabled: true }),
+    });
+    renderRoute('/');
+    await screen.findByRole('heading', { level: 1 });
+    await waitFor(() => {
+      expect(screen.queryByText("Proteggi l'accesso")).not.toBeInTheDocument();
+    });
+  });
+
+  it('shows the sections in both navigations (sidebar and bottom bar)', async () => {
+    loggedInApi();
+    renderRoute('/');
+    const navs = await screen.findAllByRole('navigation', { name: 'Sezioni' });
+    expect(navs).toHaveLength(2);
+    for (const nav of navs) {
+      expect(within(nav).getByRole('link', { name: 'Oggi' })).toHaveAttribute(
+        'aria-current',
+        'page',
+      );
+      expect(within(nav).getByRole('link', { name: 'Impostazioni' })).toBeInTheDocument();
+    }
+  });
+
+  it('navigates with "g i" and shows the shortcut list with "?"', async () => {
+    loggedInApi();
+    const { router } = renderRoute('/');
+    await screen.findByRole('heading', { level: 1 });
+
+    await userEvent.keyboard('gi');
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe('/impostazioni/sicurezza');
+    });
+
+    await userEvent.keyboard('?');
+    expect(
+      await screen.findByRole('dialog', { name: 'Scorciatoie da tastiera' }),
+    ).toBeInTheDocument();
+  });
+
+  it('logs out from the sidebar', async () => {
+    let loggedOut = false;
+    loggedInApi({
+      'POST /api/auth/logout': () => {
+        loggedOut = true;
+        return jsonResponse({ ok: true });
+      },
+    });
+    const { router } = renderRoute('/');
+    await userEvent.click(await screen.findByRole('button', { name: 'Esci' }));
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe('/login');
+    });
+    expect(loggedOut).toBe(true);
+  });
+
+  it('shows a friendly 404 page for unknown URLs', async () => {
+    loggedInApi();
+    renderRoute('/non-esiste');
+    expect(await screen.findByRole('heading', { name: 'Pagina non trovata' })).toBeInTheDocument();
+  });
+});
+
+describe('theme', () => {
+  it('switches to dark mode and remembers the choice', async () => {
+    loggedInApi();
+    renderRoute('/impostazioni/aspetto');
+    const dark = await screen.findByRole('radio', { name: /Scuro/ });
+    await userEvent.click(dark);
+    expect(dark).toHaveAttribute('aria-checked', 'true');
+    expect(document.documentElement).toHaveClass('dark');
+    expect(localStorage.getItem('qg-theme')).toBe('dark');
+
+    await userEvent.click(screen.getByRole('radio', { name: /Sistema/ }));
+    expect(localStorage.getItem('qg-theme')).toBeNull();
+  });
+});

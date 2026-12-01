@@ -4,6 +4,7 @@ import { RouterProvider } from 'react-router';
 import { configureItalianZodMessages } from '@qg/shared';
 import { AppProviders } from './app/providers';
 import { createAppRouter } from './app/router';
+import { UpdatePrompt } from './app/update-prompt';
 import './index.css';
 
 configureItalianZodMessages();
@@ -15,6 +16,7 @@ createRoot(container).render(
   <StrictMode>
     <AppProviders>
       <RouterProvider router={createAppRouter()} />
+      <UpdatePrompt />
     </AppProviders>
   </StrictMode>,
 );

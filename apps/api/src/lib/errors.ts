@@ -9,6 +9,8 @@ export class AppError extends Error {
     public readonly statusCode: number,
     public readonly code: ErrorCode,
     message: string,
+    /** For RATE_LIMITED: seconds until the client may retry. */
+    public readonly retryAfterSeconds?: number,
   ) {
     super(message);
     this.name = 'AppError';
@@ -20,6 +22,8 @@ export const DEFAULT_MESSAGES: Record<ErrorCode, string> = {
   BAD_REQUEST: 'La richiesta non è valida.',
   VALIDATION_FAILED: 'Alcuni dati inviati non sono validi.',
   UNAUTHORIZED: 'Devi accedere per continuare.',
+  INVALID_CREDENTIALS: 'Credenziali non corrette.',
+  LOGIN_CHALLENGE_EXPIRED: 'La verifica è scaduta. Inserisci di nuovo la password.',
   FORBIDDEN: 'Non hai i permessi per questa operazione.',
   CSRF_REJECTED: 'Richiesta rifiutata per motivi di sicurezza. Ricarica la pagina e riprova.',
   NOT_FOUND: 'Risorsa non trovata.',

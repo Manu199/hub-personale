@@ -18,12 +18,16 @@ export const systemRoutes: FastifyPluginAsyncZod<SystemRoutesOptions> = async (a
   const { config, database, version, startedAt, migrationsDir } = options;
 
   /** Liveness for the Docker healthcheck: public, and says nothing beyond "ok". */
-  app.get('/health', { schema: { response: { 200: healthSchema } } }, async () => {
-    if (!isDatabaseAlive(database)) {
-      throw new AppError(503, 'SERVICE_UNAVAILABLE', 'Il database non risponde.');
-    }
-    return { status: 'ok' as const };
-  });
+  app.get(
+    '/health',
+    { config: { public: true, rateLimit: false }, schema: { response: { 200: healthSchema } } },
+    async () => {
+      if (!isDatabaseAlive(database)) {
+        throw new AppError(503, 'SERVICE_UNAVAILABLE', 'Il database non risponde.');
+      }
+      return { status: 'ok' as const };
+    },
+  );
 
   app.get('/system/status', { schema: { response: { 200: systemStatusSchema } } }, async () => {
     const { sqlite } = database;

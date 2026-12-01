@@ -1,19 +1,72 @@
 import { Navigate, createBrowserRouter, type RouteObject } from 'react-router';
-import { StatusPage } from '@/features/system/status-page';
-import { RootLayout } from './root-layout';
+import { HomePage } from '@/features/home/home-page';
+import { AppShell } from './app-shell';
+import { RequireAuth } from './require-auth';
 import { NotFound, RouteError } from './route-error';
 
+/*
+ * The Home ships in the main bundle (it is the first page after login); the login page and the
+ * settings are loaded on demand, so the app opens faster on a phone.
+ */
 export const routes: RouteObject[] = [
   {
-    element: <RootLayout />,
+    path: '/login',
+    errorElement: <RouteError />,
+    lazy: async () => ({ Component: (await import('@/features/auth/login-page')).LoginPage }),
+  },
+  {
+    element: (
+      <RequireAuth>
+        <AppShell />
+      </RequireAuth>
+    ),
     errorElement: <RouteError />,
     children: [
       {
         errorElement: <RouteError />,
         children: [
-          // Until the Home page exists (Phase 1), the root opens the system status.
-          { index: true, element: <Navigate to="/sistema" replace /> },
-          { path: 'sistema', element: <StatusPage /> },
+          { index: true, element: <HomePage /> },
+          {
+            path: 'impostazioni',
+            lazy: async () => ({
+              Component: (await import('@/features/settings/settings-layout')).SettingsLayout,
+            }),
+            children: [
+              { index: true, element: <Navigate to="sicurezza" replace /> },
+              {
+                path: 'sicurezza',
+                lazy: async () => ({
+                  Component: (await import('@/features/settings/security-page')).SecurityPage,
+                }),
+              },
+              {
+                path: 'dispositivi',
+                lazy: async () => ({
+                  Component: (await import('@/features/settings/devices-page')).DevicesPage,
+                }),
+              },
+              {
+                path: 'accessi',
+                lazy: async () => ({
+                  Component: (await import('@/features/settings/login-log-page')).LoginLogPage,
+                }),
+              },
+              {
+                path: 'aspetto',
+                lazy: async () => ({
+                  Component: (await import('@/features/settings/appearance-page')).AppearancePage,
+                }),
+              },
+              {
+                path: 'sistema',
+                lazy: async () => ({
+                  Component: (await import('@/features/system/status-page')).StatusPage,
+                }),
+              },
+            ],
+          },
+          // Old address of the status page (Phase 0).
+          { path: 'sistema', element: <Navigate to="/impostazioni/sistema" replace /> },
           { path: '*', element: <NotFound /> },
         ],
       },

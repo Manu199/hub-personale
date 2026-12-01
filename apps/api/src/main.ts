@@ -2,6 +2,7 @@ import { buildApp } from './app';
 import { ConfigError, loadConfig } from './config/env';
 import { openDatabase } from './db/client';
 import { runMigrations } from './db/migrate';
+import { PasswordNotConfiguredError } from './modules/auth/service';
 
 const SHUTDOWN_TIMEOUT_MS = 10_000;
 
@@ -39,7 +40,7 @@ async function main(): Promise<void> {
 }
 
 main().catch((error: unknown) => {
-  if (error instanceof ConfigError) {
+  if (error instanceof ConfigError || error instanceof PasswordNotConfiguredError) {
     console.error(error.message);
   } else {
     console.error('Avvio fallito:', error);

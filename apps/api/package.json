@@ -10,21 +10,29 @@
     "start": "node --env-file-if-exists=../../.env dist/main.js",
     "typecheck": "tsc --noEmit -p .",
     "migrate": "tsx --env-file-if-exists=../../.env src/cli.ts migrate",
-    "db:generate": "drizzle-kit generate"
+    "db:generate": "drizzle-kit generate",
+    "cli": "tsx --env-file-if-exists=../../.env src/cli.ts",
+    "hash-password": "tsx src/cli.ts hash-password",
+    "generate-secret": "tsx src/cli.ts generate-secret"
   },
   "dependencies": {
     "@fastify/compress": "^9.3.1",
+    "@fastify/cookie": "^11.1.5",
     "@fastify/helmet": "^13.2.0",
+    "@fastify/rate-limit": "^11.3.0",
     "@fastify/static": "^11.0.0",
+    "@node-rs/argon2": "^2.2.2",
     "@qg/shared": "workspace:*",
     "better-sqlite3": "^13.2.0",
     "drizzle-orm": "^0.45.4",
     "fastify": "^5.12.8",
     "fastify-type-provider-zod": "^7.0.0",
+    "qrcode": "^1.5.4",
     "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/better-sqlite3": "^9.6.0",
+    "@types/qrcode": "^1.5.6",
     "drizzle-kit": "^0.31.11",
     "pino-pretty": "^13.2.0",
     "tsup": "^9.0.0",

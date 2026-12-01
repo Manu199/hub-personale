@@ -1,4 +1,6 @@
 import compress from '@fastify/compress';
+import cookie from '@fastify/cookie';
+import rateLimit from '@fastify/rate-limit';
 import Fastify, { type FastifyInstance } from 'fastify';
 import {
   serializerCompiler,
@@ -8,7 +10,12 @@ import {
 import { configureItalianZodMessages } from '@qg/shared';
 import type { AppConfig } from './config/env';
 import type { DatabaseHandle } from './db/client';
+import { AppError } from './lib/errors';
+import { authRoutes } from './modules/auth/routes';
+import { AuthService } from './modules/auth/service';
 import { systemRoutes } from './modules/system/routes';
+import { registerAuthGuard } from './plugins/auth-guard';
+import { registerCsrfProtection } from './plugins/csrf';
 import { registerErrorHandling } from './plugins/errors';
 import { registerSecurityHeaders } from './plugins/security';
 import { registerSpa } from './plugins/spa';
@@ -20,7 +27,13 @@ export interface BuildAppOptions {
   startedAt?: Date;
   version?: string;
   migrationsDir?: string;
+  /** Clock override for tests (ms since epoch). */
+  now?: () => number;
+  /** Login slowdown under a distributed attack; tests set 0. */
+  globalBrakeDelayMs?: number;
 }
+
+const CLEANUP_INTERVAL_MS = 60 * 60 * 1000;
 
 /**
  * Builds the Fastify instance without listening, so tests can drive it with `app.inject()`.
@@ -45,7 +58,52 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
   registerErrorHandling(app);
   await registerSecurityHeaders(app, config);
   await app.register(compress, { global: true, threshold: 1024 });
+  await app.register(cookie);
+  // Coarse per-IP limit for everything; credential routes add a stricter one of their own.
+  await app.register(rateLimit, {
+    global: true,
+    max: 600,
+    timeWindow: '1 minute',
+    keyGenerator: (request) => request.ip,
+    errorResponseBuilder: (_request, context) =>
+      new AppError(
+        429,
+        'RATE_LIMITED',
+        `Troppe richieste. Riprova tra ${context.after}.`,
+        Math.ceil(context.ttl / 1000),
+      ),
+  });
 
+  const auth = new AuthService({
+    db: database.db,
+    config,
+    log: app.log,
+    now: options.now ?? Date.now,
+    ...(options.globalBrakeDelayMs === undefined
+      ? {}
+      : { globalBrakeDelayMs: options.globalBrakeDelayMs }),
+  });
+  auth.initialize();
+  auth.cleanup();
+  let cleanupTimer: NodeJS.Timeout | undefined;
+  app.addHook('onReady', async () => {
+    cleanupTimer = setInterval(() => {
+      try {
+        auth.cleanup();
+      } catch (error) {
+        app.log.error({ err: error }, 'auth cleanup failed');
+      }
+    }, CLEANUP_INTERVAL_MS);
+    cleanupTimer.unref();
+  });
+  app.addHook('onClose', async () => {
+    clearInterval(cleanupTimer);
+  });
+
+  registerCsrfProtection(app, config);
+  registerAuthGuard(app, config, auth);
+
+  await app.register(authRoutes, { prefix: '/api/auth', config, auth });
   await app.register(systemRoutes, {
     prefix: '/api',
     config,
@@ -68,9 +126,13 @@ function buildLoggerOptions(config: AppConfig) {
       paths: [
         'req.headers.cookie',
         'req.headers.authorization',
+        'req.headers["x-forwarded-for"]',
         'res.headers["set-cookie"]',
         '*.password',
         '*.passphrase',
+        '*.currentPassword',
+        '*.newPassword',
+        '*.recoveryCode',
       ],
       censor: '[redacted]',
     },

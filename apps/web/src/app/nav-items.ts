@@ -1,0 +1,17 @@
+import { Home, Settings, type LucideIcon } from 'lucide-react';
+
+export interface NavItem {
+  to: string;
+  label: string;
+  icon: LucideIcon;
+  /** Second key of the "g + key" shortcut. */
+  shortcut: string;
+  /** Match only the exact path (the Home would otherwise match everything). */
+  end?: boolean;
+}
+
+/** Main sections. Each module adds its entry here when it ships. */
+export const NAV_ITEMS: NavItem[] = [
+  { to: '/', label: 'Oggi', icon: Home, shortcut: 'o', end: true },
+  { to: '/impostazioni', label: 'Impostazioni', icon: Settings, shortcut: 'i' },
+];

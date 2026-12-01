@@ -23,9 +23,9 @@ export function StatusPage() {
     <section aria-labelledby="status-title" className="space-y-6">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 id="status-title" className="text-2xl font-semibold tracking-tight">
+          <h2 id="status-title" className="text-lg font-semibold">
             Stato del sistema
-          </h1>
+          </h2>
           <p className="text-sm text-muted-foreground">
             Versione dell&apos;app, database e orologio del server.
           </p>

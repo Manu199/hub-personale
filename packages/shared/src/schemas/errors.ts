@@ -8,6 +8,10 @@ export const ERROR_CODES = [
   'BAD_REQUEST',
   'VALIDATION_FAILED',
   'UNAUTHORIZED',
+  /** Wrong password or code (not the same as UNAUTHORIZED: the session is still valid). */
+  'INVALID_CREDENTIALS',
+  /** The 2FA step of a login took too long: start again from the password. */
+  'LOGIN_CHALLENGE_EXPIRED',
   'FORBIDDEN',
   'CSRF_REJECTED',
   'NOT_FOUND',
@@ -34,6 +38,8 @@ export const apiErrorSchema = z.object({
     code: errorCodeSchema,
     message: z.string(),
     issues: z.array(fieldIssueSchema).optional(),
+    /** For RATE_LIMITED: seconds until the client may retry (also in the Retry-After header). */
+    retryAfterSeconds: z.number().int().nonnegative().optional(),
   }),
 });
 export type ApiErrorBody = z.infer<typeof apiErrorSchema>;

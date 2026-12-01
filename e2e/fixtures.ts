@@ -1,0 +1,57 @@
+import { test as base, expect, type ConsoleMessage, type Page } from '@playwright/test';
+import { TEST_PASSWORD } from '../apps/api/test/fixtures';
+
+export { expect };
+export { TEST_PASSWORD };
+
+let ipCounter = 0;
+
+/**
+ * Every test gets its own fake client IP (see playwright.config.ts) and fails on any console
+ * error: CSP violations and runtime crashes show up there.
+ */
+export const test = base.extend<{ consoleErrors: string[] }>({
+  extraHTTPHeaders: async ({ extraHTTPHeaders }, use, testInfo) => {
+    ipCounter += 1;
+    const ip = `10.${String(testInfo.workerIndex % 250)}.${String(Math.floor(ipCounter / 250))}.${String((ipCounter % 250) + 1)}`;
+    await use({ ...extraHTTPHeaders, 'x-forwarded-for': ip });
+  },
+  consoleErrors: [
+    async ({ page }, use) => {
+      const errors: string[] = [];
+      page.on('console', (message: ConsoleMessage) => {
+        // Failed API calls (401 before login, 429 when locked) and network errors while
+        // offline are expected in some tests.
+        const expected = /status of 4\d\d|ERR_INTERNET_DISCONNECTED/.test(message.text());
+        if (message.type() === 'error' && !expected) {
+          errors.push(message.text());
+        }
+      });
+      page.on('pageerror', (error) => errors.push(error.message));
+      await use(errors);
+      expect(errors, 'console errors').toEqual([]);
+    },
+    { auto: true },
+  ],
+});
+
+/** Logs in through the real form. */
+export async function login(page: Page, options: { remember?: boolean } = {}) {
+  await page.goto('/login');
+  await page.getByLabel('Password', { exact: true }).fill(TEST_PASSWORD);
+  if (options.remember) await page.getByLabel('Ricordami su questo dispositivo').check();
+  await page.getByRole('button', { name: 'Accedi' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+    /Buongiorno|Buon pomeriggio|Buonasera/,
+  );
+}
+
+/** Clicks a link in whichever navigation is visible (sidebar on desktop, bottom bar on phones). */
+export async function goToSection(page: Page, name: string) {
+  await page
+    .getByRole('navigation', { name: 'Sezioni' })
+    .getByRole('link', { name })
+    .locator('visible=true')
+    .first()
+    .click();
+}
