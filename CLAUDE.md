@@ -6,11 +6,11 @@ repetition) running in the owner's homelab. Full spec: `docs/PROMPT.md`. Approve
 
 ## Phase status
 
-| Phase                                                                                                | Status                                             |
-| ---------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
-| 0 — Plan, scaffolding, Docker                                                                        | done (Docker check pending Docker Desktop install) |
-| 1 — Login and shell                                                                                  | next                                               |
-| 2 — Diary · 3 — Calendar/to-do · 4 — Drive · 5 — Stocks · 6 — Home/habits/review/backup · 7 — Extras | to do                                              |
+| Phase                                                                                                | Status                                                              |
+| ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| 0 — Plan, scaffolding, Docker                                                                        | done — image verified on Docker Desktop 29.10 (healthy, ~47 MB RAM) |
+| 1 — Login and shell                                                                                  | next                                                                |
+| 2 — Diary · 3 — Calendar/to-do · 4 — Drive · 5 — Stocks · 6 — Home/habits/review/backup · 7 — Extras | to do                                                               |
 
 Working rules from the owner: work phase by phase; at the end of each phase run `pnpm check`,
 commit, list what the owner should try, then **stop and wait**. No TODOs, placeholders or fake
