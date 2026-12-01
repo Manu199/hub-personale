@@ -27,6 +27,7 @@ export const DEFAULT_MESSAGES: Record<ErrorCode, string> = {
   FORBIDDEN: 'Non hai i permessi per questa operazione.',
   CSRF_REJECTED: 'Richiesta rifiutata per motivi di sicurezza. Ricarica la pagina e riprova.',
   NOT_FOUND: 'Risorsa non trovata.',
+  VAULT_LOCKED: 'Le voci private sono bloccate: sbloccale con la passphrase.',
   CONFLICT: 'La risorsa è stata modificata nel frattempo. Ricarica e riprova.',
   PAYLOAD_TOO_LARGE: 'I dati inviati sono troppo grandi.',
   RATE_LIMITED: 'Troppe richieste. Attendi qualche istante e riprova.',

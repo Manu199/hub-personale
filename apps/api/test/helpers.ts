@@ -33,6 +33,8 @@ export interface TestAppOptions {
   routes?: (app: FastifyInstance) => void;
   /** Reuse a database (to simulate a restart). */
   database?: DatabaseHandle;
+  /** Start the clock at this instant (ms) instead of the default test date. */
+  clockStart?: number;
 }
 
 /** A fully migrated app on an in-memory database, ready for `app.inject()`. */
@@ -40,7 +42,7 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestC
   const config = loadConfig({ ...TEST_ENV, ...options.env });
   const database = options.database ?? openDatabase(':memory:');
   runMigrations(database);
-  const clock = new TestClock();
+  const clock = new TestClock(options.clockStart);
   const app = await buildApp({
     config,
     database,

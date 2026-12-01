@@ -15,6 +15,8 @@ export const ERROR_CODES = [
   'FORBIDDEN',
   'CSRF_REJECTED',
   'NOT_FOUND',
+  /** Private diary entries: the vault must be unlocked with the passphrase first. */
+  'VAULT_LOCKED',
   'CONFLICT',
   'PAYLOAD_TOO_LARGE',
   'RATE_LIMITED',
