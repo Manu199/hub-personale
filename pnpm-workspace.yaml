@@ -1,0 +1,10 @@
+packages:
+  - apps/*
+  - packages/*
+
+engineStrict: true
+
+# Supply-chain hygiene: only these dependencies may run install scripts.
+# (better-sqlite3 >= 13 ships N-API prebuilds inside the package and needs no script.)
+allowBuilds:
+  esbuild: true

@@ -1,0 +1,38 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+coverage/
+*.tsbuildinfo
+
+# Runtime data (SQLite database, backups, temp files)
+data/
+*.db
+*.db-shm
+*.db-wal
+
+# Environment (secrets!) — only .env.example is committed
+.env
+.env.*
+!.env.example
+
+# Test artifacts
+test-results/
+playwright-report/
+blob-report/
+playwright/.cache/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+.idea/
+
+# Logs
+*.log
+
+# E2E throw-away database
+.e2e-data/
+.preview-data/

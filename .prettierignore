@@ -1,0 +1,10 @@
+pnpm-lock.yaml
+dist/
+coverage/
+apps/api/src/db/migrations/
+docs/PROMPT.md
+test-results/
+playwright-report/
+.e2e-data/
+pnpm-workspace.yaml
+.preview-data/

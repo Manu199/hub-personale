@@ -1,0 +1,47 @@
+# Quartier Generale — production deployment.
+#
+#   cp .env.example .env      # then edit .env
+#   docker compose up -d --build
+#
+# The container is meant to sit behind Nginx Proxy Manager (HTTPS). Do not expose port 3000
+# to the internet directly: by default it is published on 127.0.0.1 only (see QG_BIND).
+
+name: quartier-generale
+
+services:
+  qg:
+    build: .
+    image: quartier-generale:latest
+    container_name: qg
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      # Fixed paths inside the image: not configurable from .env on purpose.
+      NODE_ENV: production
+      DATA_DIR: /data
+      WEB_DIST_DIR: /app/web
+      PORT: '3000'
+    ports:
+      - '${QG_BIND:-127.0.0.1}:${QG_PORT:-3000}:3000'
+    volumes:
+      - qg-data:/data
+    # Hardening: read-only root filesystem, no privilege escalation, no Linux capabilities.
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    mem_limit: 512m
+    stop_grace_period: 15s
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: '3'
+
+volumes:
+  qg-data:
+    name: qg-data

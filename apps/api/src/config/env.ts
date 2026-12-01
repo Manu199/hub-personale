@@ -1,0 +1,126 @@
+import path from 'node:path';
+import { z } from 'zod';
+
+const LOG_LEVELS = ['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'] as const;
+
+/**
+ * Accepted forms for TRUST_PROXY:
+ * - empty / "false"  → do not trust any proxy (direct exposure, local dev)
+ * - list of IPs/CIDRs → trust only those hops, e.g. "172.18.0.0/16" for the Docker network of NPM
+ *
+ * `true` (trust everyone) is rejected on purpose: anyone reaching the port directly could then
+ * spoof X-Forwarded-For and bypass the login rate limit.
+ */
+const trustProxySchema = z
+  .string()
+  .trim()
+  .default('')
+  .transform((value, ctx): false | string[] => {
+    if (value === '' || value.toLowerCase() === 'false') return false;
+    if (value.toLowerCase() === 'true') {
+      ctx.addIssue({
+        code: 'custom',
+        message:
+          "TRUST_PROXY=true non è ammesso: indica l'IP o la subnet di Nginx Proxy Manager (es. 172.18.0.0/16)",
+      });
+      return z.NEVER;
+    }
+    const entries = value
+      .split(',')
+      .map((entry) => entry.trim())
+      .filter(Boolean);
+    const invalid = entries.filter((entry) => !isIpOrCidr(entry));
+    if (invalid.length > 0) {
+      ctx.addIssue({
+        code: 'custom',
+        message: `TRUST_PROXY contiene valori non validi: ${invalid.join(', ')}`,
+      });
+      return z.NEVER;
+    }
+    return entries;
+  });
+
+const envSchema = z.object({
+  NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
+  HOST: z.string().trim().min(1).default('0.0.0.0'),
+  PORT: z.coerce.number().int().min(1).max(65_535).default(3000),
+  LOG_LEVEL: z.enum(LOG_LEVELS).default('info'),
+  /** Directory holding the SQLite database (a Docker volume in production). */
+  DATA_DIR: z.string().trim().min(1).default('./data'),
+  TRUST_PROXY: trustProxySchema,
+  /**
+   * Address the browser uses to reach the site, e.g. https://qg.example.duckdns.org.
+   * Decides HTTPS-only protections (HSTS, upgrade-insecure-requests) and, from Phase 1,
+   * secure cookies and the Origin check. Required in production.
+   */
+  PUBLIC_URL: z
+    .url({ protocol: /^https?$/, error: 'PUBLIC_URL deve essere un URL http(s) completo' })
+    .optional(),
+  /** Built SPA to serve. Empty in development, where Vite serves the frontend itself. */
+  WEB_DIST_DIR: z.string().trim().default(''),
+});
+
+export interface AppConfig {
+  env: 'development' | 'production' | 'test';
+  host: string;
+  port: number;
+  logLevel: (typeof LOG_LEVELS)[number];
+  dataDir: string;
+  databasePath: string;
+  trustProxy: false | string[];
+  /** Origin of the site as seen by the browser (no trailing slash). */
+  publicOrigin: string;
+  /** True when the site is served over HTTPS (behind Nginx Proxy Manager). */
+  https: boolean;
+  webDistDir: string | null;
+}
+
+export class ConfigError extends Error {
+  constructor(public readonly problems: string[]) {
+    super(`Configurazione non valida:\n${problems.map((p) => `  - ${p}`).join('\n')}`);
+    this.name = 'ConfigError';
+  }
+}
+
+/** Reads and validates the environment once at startup: the app refuses to start on bad config. */
+export function loadConfig(source: NodeJS.ProcessEnv = process.env): AppConfig {
+  const parsed = envSchema.safeParse(source);
+  if (!parsed.success) {
+    throw new ConfigError(
+      parsed.error.issues.map((issue) => `${issue.path.join('.') || '(env)'}: ${issue.message}`),
+    );
+  }
+  const env = parsed.data;
+  if (env.NODE_ENV === 'production' && env.PUBLIC_URL === undefined) {
+    throw new ConfigError([
+      'PUBLIC_URL: obbligatorio in produzione (es. https://qg.tuodominio.duckdns.org)',
+    ]);
+  }
+  const publicUrl = new URL(env.PUBLIC_URL ?? `http://localhost:${env.PORT}`);
+  const dataDir = path.resolve(env.DATA_DIR);
+  return {
+    env: env.NODE_ENV,
+    host: env.HOST,
+    port: env.PORT,
+    logLevel: env.LOG_LEVEL,
+    dataDir,
+    databasePath: path.join(dataDir, 'qg.db'),
+    trustProxy: env.TRUST_PROXY,
+    publicOrigin: publicUrl.origin,
+    https: publicUrl.protocol === 'https:',
+    webDistDir: env.WEB_DIST_DIR === '' ? null : path.resolve(env.WEB_DIST_DIR),
+  };
+}
+
+const IPV4 = /^(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(\.(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3}$/;
+
+function isIpOrCidr(value: string): boolean {
+  const [address, prefix, ...rest] = value.split('/');
+  if (address === undefined || rest.length > 0) return false;
+  const isV4 = IPV4.test(address);
+  const isV6 = !isV4 && address.includes(':') && /^[0-9a-f:.]+$/i.test(address);
+  if (!isV4 && !isV6) return false;
+  if (prefix === undefined) return true;
+  if (!/^\d{1,3}$/.test(prefix)) return false;
+  return Number(prefix) <= (isV4 ? 32 : 128);
+}

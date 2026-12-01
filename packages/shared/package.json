@@ -1,0 +1,16 @@
+{
+  "name": "@qg/shared",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Zod schemas, types and pure helpers shared by the QG API and web app.",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p ."
+  },
+  "dependencies": {
+    "zod": "^4.6.7"
+  }
+}
