@@ -23,7 +23,12 @@ export function registerCsrfProtection(app: FastifyInstance, config: AppConfig) 
     const origin = request.headers.origin;
     if (origin !== undefined && !allowed.has(origin)) {
       request.log.warn({ origin }, 'request from a foreign origin rejected');
-      return sendError(reply, 403, 'CSRF_REJECTED');
+      return sendError(
+        reply,
+        403,
+        'CSRF_REJECTED',
+        `Richiesta rifiutata: apri il sito dal suo indirizzo, ${config.publicOrigin}`,
+      );
     }
   });
 }
