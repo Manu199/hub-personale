@@ -1,5 +1,13 @@
 import readline from 'node:readline';
 
+/** The user pressed Ctrl-C (or closed the input) while being asked for something. */
+export class PromptCancelledError extends Error {
+  constructor() {
+    super('Operazione annullata.');
+    this.name = 'PromptCancelledError';
+  }
+}
+
 /** Piped input (scripts, tests): one shared reader, so consecutive prompts get consecutive lines. */
 let pipedLines: AsyncIterator<string> | undefined;
 
@@ -8,7 +16,7 @@ async function readPipedLine(): Promise<string> {
     .createInterface({ input: process.stdin, terminal: false })
     [Symbol.asyncIterator]();
   const result = await pipedLines.next();
-  if (result.done === true) throw new Error('Nessun input ricevuto.');
+  if (result.done === true) throw new PromptCancelledError();
   return result.value;
 }
 
@@ -25,17 +33,24 @@ export async function promptHidden(question: string): Promise<string> {
     return line;
   }
 
-  return new Promise((resolve) => {
+  return new Promise((resolve, reject) => {
     const rl = readline.createInterface({ input: process.stdin, output, terminal: true });
     // Swallow everything readline would echo after the question itself.
     let muted = false;
     const writeOriginal = output.write.bind(output);
     output.write = (chunk: string | Uint8Array, ...rest: unknown[]) =>
       muted ? true : writeOriginal(chunk, ...(rest as []));
-    rl.question(question, (answer) => {
+    const restore = () => {
       output.write = writeOriginal;
       writeOriginal('\n');
       rl.close();
+    };
+    rl.on('SIGINT', () => {
+      restore();
+      reject(new PromptCancelledError());
+    });
+    rl.question(question, (answer) => {
+      restore();
       resolve(answer);
     });
     muted = true;
