@@ -12,7 +12,7 @@ import { ConfigError, loadConfig } from './config/env';
 import { openDatabase, type DatabaseHandle } from './db/client';
 import { getMigrationStatus, runMigrations } from './db/migrate';
 import { sha256Hex } from './lib/crypto';
-import { promptHidden } from './lib/prompt';
+import { PromptCancelledError, promptHidden } from './lib/prompt';
 import { hashPassword } from './modules/auth/password';
 import * as authRepo from './modules/auth/repo';
 
@@ -33,17 +33,31 @@ async function withDatabase(fn: (database: DatabaseHandle) => Promise<void> | vo
   }
 }
 
-/** Asks for a new password twice and validates it. */
+const MAX_PASSWORD_ATTEMPTS = 3;
+
+/**
+ * Asks for a new password twice and validates it. Typing is invisible, so mistakes are common:
+ * on a too-short password or a mismatch it explains what happened and asks again.
+ */
 async function askNewPassword(): Promise<string> {
-  const password = await promptHidden(`Nuova password (almeno ${PASSWORD_MIN_LENGTH} caratteri): `);
-  if (password.length < PASSWORD_MIN_LENGTH || password.length > PASSWORD_MAX_LENGTH) {
-    throw new CliError(
-      `La password deve avere tra ${PASSWORD_MIN_LENGTH} e ${PASSWORD_MAX_LENGTH} caratteri.`,
+  console.log('Mentre scrivi la password non vedrai nessun carattere: è normale.');
+  for (let attempt = 1; attempt <= MAX_PASSWORD_ATTEMPTS; attempt += 1) {
+    const password = await promptHidden(
+      `Nuova password (almeno ${PASSWORD_MIN_LENGTH} caratteri): `,
     );
+    if (password.length < PASSWORD_MIN_LENGTH || password.length > PASSWORD_MAX_LENGTH) {
+      console.log(
+        `Hai inserito ${password.length === 0 ? 'nessun carattere' : `${password.length} caratteri`}: ` +
+          `ne servono tra ${PASSWORD_MIN_LENGTH} e ${PASSWORD_MAX_LENGTH}. ` +
+          'Una frase di più parole è più sicura e più facile da ricordare.\n',
+      );
+      continue;
+    }
+    const confirmation = await promptHidden('Ripeti la password: ');
+    if (confirmation === password) return password;
+    console.log('Le due password non coincidono: ricominciamo.\n');
   }
-  const confirmation = await promptHidden('Ripeti la password: ');
-  if (confirmation !== password) throw new CliError('Le due password non coincidono.');
-  return password;
+  throw new CliError(`Nessuna password valida dopo ${MAX_PASSWORD_ATTEMPTS} tentativi.`);
 }
 
 class CliError extends Error {}
@@ -166,7 +180,11 @@ if (!command) {
 try {
   await command.run(args);
 } catch (error) {
-  if (error instanceof ConfigError || error instanceof CliError) {
+  if (
+    error instanceof ConfigError ||
+    error instanceof CliError ||
+    error instanceof PromptCancelledError
+  ) {
     console.error(error.message);
   } else {
     console.error(error);
