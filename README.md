@@ -4,11 +4,12 @@ Centro di comando personale, mono-utente, per l'homelab: diario, calendario e to
 Nextcloud, azioni in tempo reale, abitudini e ripasso. Una sola immagine Docker (Fastify + React
 PWA + SQLite).
 
-> **Stato:** Fase 0 completata (scaffolding, pagina "Stato del sistema", Docker). Login e moduli
-> arrivano nelle fasi successive — vedi [`docs/PIANO.md`](docs/PIANO.md).
+> **Stato:** Fasi 0–3 completate: login con 2FA, diario, calendario con ricorrenze, to-do,
+> notifiche (Web Push e ntfy) e feed `.ics`. Drive, azioni, abitudini e ripasso arrivano nelle
+> fasi successive — vedi [`docs/PIANO.md`](docs/PIANO.md).
 
-> **Sicurezza:** finché non c'è il login (Fase 1) **non esporre il sito su internet**. Anche dopo,
-> il modo consigliato per raggiungerlo è la VPN WireGuard; se resta pubblico, attiva la 2FA.
+> **Sicurezza:** il modo consigliato per raggiungere il sito da fuori casa è la VPN WireGuard;
+> se lo esponi su internet, attiva la verifica in due passaggi.
 
 ## Requisiti
 
@@ -88,6 +89,27 @@ Le scelte già valide:
   imposta `TRUST_PROXY` con l'IP di NPM.
 - **Nginx Proxy Manager:** proxy host verso `http://<host>:3000`, certificato Let's Encrypt,
   "Force SSL" attivo, supporto WebSocket attivo; poi imposta `PUBLIC_URL=https://…` nel `.env`.
+
+## Calendario, notifiche e feed `.ics`
+
+- **Notifiche push del browser:** Impostazioni → Notifiche → «Attiva le notifiche», su ogni
+  dispositivo. Funzionano solo su HTTPS (o su `localhost`): da un indirizzo `http://192.168…`
+  il browser non le permette. Su iPhone e iPad servono iOS 16.4+ e l'app aggiunta alla
+  schermata Home (Condividi → «Aggiungi alla schermata Home»).
+- **ntfy:** alternativa o aggiunta alle notifiche del browser. Indica server, argomento e (se
+  l'argomento è protetto) un token, che viene salvato cifrato.
+- **Promemoria:** vengono pianificati due giorni in anticipo e inviati entro 15 secondi
+  dall'orario. Se il server è stato spento, quelli in ritardo di più di un'ora non vengono più
+  mandati (sarebbero inutili).
+- **Avvisi di sicurezza:** una notifica a ogni accesso da un browser mai visto e quando molti
+  accessi falliti rallentano il login.
+- **Feed `.ics`:** Impostazioni → Feed calendario. L'indirizzo viene mostrato una volta sola:
+  copialo nel calendario del telefono. L'iPhone lo scarica dal telefono stesso (basta la VPN o
+  la rete di casa); Google Calendar lo scarica dai suoi server, quindi funziona solo se il sito
+  è raggiungibile da internet. `PUBLIC_URL` deve essere l'indirizzo con cui il telefono vede
+  il sito.
+- **`VAPID_SUBJECT`** (facoltativo nel `.env`): il contatto inviato ai servizi push. Se manca
+  si usa `PUBLIC_URL` quando è un indirizzo HTTPS pubblico.
 
 ## Struttura
 

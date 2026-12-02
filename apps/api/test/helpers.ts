@@ -18,11 +18,56 @@ export class TestClock {
   }
 }
 
+export interface RecordedRequest {
+  url: string;
+  method: string;
+  headers: Record<string, string>;
+  body: Uint8Array | string | null;
+}
+
+/**
+ * Stands in for the network (Web Push services, ntfy): records every request and answers with
+ * the status set for its host (201 by default).
+ */
+export class FakeHttp {
+  readonly requests: RecordedRequest[] = [];
+  private readonly statuses = new Map<string, number>();
+  private readonly failing = new Set<string>();
+
+  respond(host: string, status: number): void {
+    this.statuses.set(host, status);
+  }
+
+  /** Requests to this host fail at the network level. */
+  unreachable(host: string): void {
+    this.failing.add(host);
+  }
+
+  fetch = (async (input: string | URL | Request, init?: RequestInit): Promise<Response> => {
+    const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+    const host = new URL(url).host;
+    const body = init?.body;
+    this.requests.push({
+      url,
+      method: init?.method ?? 'GET',
+      headers: Object.fromEntries(new Headers(init?.headers).entries()),
+      body: typeof body === 'string' || body instanceof Uint8Array ? body : null,
+    });
+    if (this.failing.has(host)) throw new TypeError('fetch failed');
+    return new Response(null, { status: this.statuses.get(host) ?? 201 });
+  }) as typeof fetch;
+
+  to(host: string): RecordedRequest[] {
+    return this.requests.filter((request) => new URL(request.url).host === host);
+  }
+}
+
 export interface TestContext {
   app: FastifyInstance;
   database: DatabaseHandle;
   config: AppConfig;
   clock: TestClock;
+  http: FakeHttp;
   close(): Promise<void>;
 }
 
@@ -43,12 +88,16 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestC
   const database = options.database ?? openDatabase(':memory:');
   runMigrations(database);
   const clock = new TestClock(options.clockStart);
+  const http = new FakeHttp();
   const app = await buildApp({
     config,
     database,
     version: '0.0.0-test',
     now: clock.now,
     globalBrakeDelayMs: 0,
+    fetch: http.fetch,
+    // Scheduled jobs would run on the real clock: tests call the services instead.
+    jobs: false,
   });
   options.routes?.(app);
   await app.ready();
@@ -57,6 +106,7 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestC
     database,
     config,
     clock,
+    http,
     async close() {
       await app.close();
       if (!options.database) database.close();

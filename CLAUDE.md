@@ -6,12 +6,13 @@ repetition) running in the owner's homelab. Full spec: `docs/PROMPT.md`. Approve
 
 ## Phase status
 
-| Phase                                                                                    | Status                                                                                                                           |
-| ---------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| 0 — Plan, scaffolding, Docker                                                            | done — image verified on Docker Desktop 29.10 (healthy, ~47 MB RAM)                                                              |
-| 1 — Login and shell                                                                      | done — auth, 2FA, lockout, sessions, settings, PWA; verified in Docker                                                           |
-| 2 — Diary                                                                                | done — entries, categories, tags, FTS5 search, links, trash, vault, Obsidian ZIP export/import (attachments arrive with Phase 4) |
-| 3 — Calendar/to-do · 4 — Drive · 5 — Stocks · 6 — Home/habits/review/backup · 7 — Extras | to do (owner asked to continue with Phase 3 after Phase 2)                                                                       |
+| Phase                                                               | Status                                                                                                                           |
+| ------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| 0 — Plan, scaffolding, Docker                                       | done — image verified on Docker Desktop 29.10 (healthy, ~47 MB RAM)                                                              |
+| 1 — Login and shell                                                 | done — auth, 2FA, lockout, sessions, settings, PWA; verified in Docker                                                           |
+| 2 — Diary                                                           | done — entries, categories, tags, FTS5 search, links, trash, vault, Obsidian ZIP export/import (attachments arrive with Phase 4) |
+| 3 — Calendar/to-do                                                  | done — events with RRULE + exceptions, to-do with subtasks, reminders (Web Push + ntfy), private .ics feed, login alerts         |
+| 4 — Drive · 5 — Stocks · 6 — Home/habits/review/backup · 7 — Extras | to do (owner asked to go straight on to the next phase after each one)                                                           |
 
 Working rules from the owner: work phase by phase; at the end of each phase run `pnpm check`,
 commit, list what the owner should try, then **stop and wait**. No TODOs, placeholders or fake
@@ -110,4 +111,25 @@ Maintenance CLI inside the container: `docker compose exec qg node dist/cli.js <
 - Private 🔒 diary entries: encrypted at rest (envelope encryption, passphrase + recovery key),
   see `docs/PIANO.md` §5. Login password: changeable from the UI (DB hash overrides the `.env`
   bootstrap hash).
-- Calendar: FullCalendar (check v7 API in Phase 3, fall back to 6.1). Editor: CodeMirror 6.
+- **Calendar (Phase 3)**: FullCalendar **7** React connector (plugins from
+  `@fullcalendar/react/*`, "breezy" theme wired to our tokens in `index.css`, custom toolbar via
+  `useCalendarController`); never install v6 packages. Server-side recurrence only, in
+  `modules/calendar/recurrence.ts` (rrule-temporal + temporal-polyfill, evaluated in the event's
+  zone): recurrence ids are the UTC ISO start (timed) or the date (all-day); deletions are EXDATE,
+  single edits are `event_overrides`; "this and following" splits the series (COUNT → UNTIL);
+  series edits remap exceptions to the same day. `span_start/span_end` prefilter range queries.
+  The UI edits a subset of RRULE (`packages/shared/src/calendar/recurrence.ts`); others stay
+  "custom" and untouched.
+- **Reminders**: `reminder_queue` planned 2 days ahead (unique on source/occurrence/offset/fire
+  time), re-planned on every change through `ChangeBus`; croner jobs send every 15 s; >1 h late =
+  `missed`. All-day reminders count from 09:00. Web Push requests are built with `web-push`
+  (own typings in `src/types`) and sent with injectable `fetch` (tests use `FakeHttp`); VAPID
+  keys and the ntfy token are sealed with `QG_SECRET_KEY`.
+- **.ics feed**: token = credential in the URL (stored as SHA-256, masked in logs), RRULE/EXDATE/
+  RECURRENCE-ID published as-is with a generated VTIMEZONE; lines folded at 75 octets.
+- **Login alerts**: `qg_device` cookie (random, 400 days, hash in `known_devices`).
+- `app.qg` exposes services to tests; `buildApp({ jobs: false, fetch })` in tests.
+- The SPA plugin reads `index.html` at startup: restart the server after a web build.
+- TanStack mutations whose success removes the item on screen (delete, complete, "following")
+  use `mutateAsync().then(...)`: `mutate` callbacks do not run once the component unmounts.
+- Editor: CodeMirror 6.

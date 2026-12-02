@@ -13,6 +13,8 @@ export function cookieNames(config: AppConfig) {
   return {
     session: `${prefix}qg_session`,
     challenge: `${prefix}qg_login_challenge`,
+    /** Recognises a browser across logins (for "new device" alerts). */
+    device: `${prefix}qg_device`,
   };
 }
 
@@ -37,4 +39,11 @@ export function challengeCookieOptions(config: AppConfig): CookieSerializeOption
 
 export function clearCookieOptions(config: AppConfig): CookieSerializeOptions {
   return baseOptions(config);
+}
+
+export function deviceCookieOptions(
+  config: AppConfig,
+  maxAgeSeconds: number,
+): CookieSerializeOptions {
+  return { ...baseOptions(config), maxAge: maxAgeSeconds };
 }

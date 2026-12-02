@@ -5,6 +5,8 @@ const SECTIONS = [
   { to: 'sicurezza', label: 'Sicurezza' },
   { to: 'dispositivi', label: 'Dispositivi' },
   { to: 'accessi', label: 'Registro accessi' },
+  { to: 'notifiche', label: 'Notifiche' },
+  { to: 'calendario', label: 'Feed calendario' },
   { to: 'aspetto', label: 'Aspetto' },
   { to: 'sistema', label: 'Sistema' },
 ] as const;

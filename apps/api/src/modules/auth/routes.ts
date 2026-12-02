@@ -1,4 +1,4 @@
-import type { FastifyReply } from 'fastify';
+import type { FastifyReply, FastifyRequest } from 'fastify';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import {
@@ -25,13 +25,16 @@ import {
   challengeCookieOptions,
   clearCookieOptions,
   cookieNames,
+  deviceCookieOptions,
   sessionCookieOptions,
 } from './cookies';
+import { DEVICE_COOKIE_MAX_AGE_S, type SecurityAlerts } from '../notifications/security-alerts';
 import type { AuthService, LoginResult } from './service';
 
 export interface AuthRoutesOptions {
   config: AppConfig;
   auth: AuthService;
+  alerts: SecurityAlerts;
 }
 
 const okSchema = z.object({ ok: z.literal(true) });
@@ -42,17 +45,29 @@ const credentialRateLimit = { rateLimit: { max: 20, timeWindow: '1 minute' } };
 
 export const authRoutes: FastifyPluginAsyncZod<AuthRoutesOptions> = async (
   app,
-  { config, auth },
+  { config, auth, alerts },
 ) => {
   const names = cookieNames(config);
 
   /** Turns a login result into cookies + the JSON body the login page expects. */
-  function respondToLogin(reply: FastifyReply, result: LoginResult): LoginResponse {
+  function respondToLogin(
+    request: FastifyRequest,
+    reply: FastifyReply,
+    result: LoginResult,
+  ): LoginResponse {
     if (result.kind === 'challenge') {
       void reply.setCookie(names.challenge, result.token, challengeCookieOptions(config));
       return { status: 'totp_required' };
     }
     void reply.clearCookie(names.challenge, clearCookieOptions(config));
+    const client = clientContext(request);
+    const device = alerts.recognizeDevice(request.cookies[names.device], client);
+    void reply.setCookie(
+      names.device,
+      device.deviceId,
+      deviceCookieOptions(config, DEVICE_COOKIE_MAX_AGE_S),
+    );
+    if (device.isNew) alerts.newDeviceLogin(client);
     void reply.setCookie(
       names.session,
       result.token,
@@ -79,7 +94,7 @@ export const authRoutes: FastifyPluginAsyncZod<AuthRoutesOptions> = async (
         request.body.remember,
         clientContext(request),
       );
-      return respondToLogin(reply, result);
+      return respondToLogin(request, reply, result);
     },
   );
 
@@ -95,7 +110,7 @@ export const authRoutes: FastifyPluginAsyncZod<AuthRoutesOptions> = async (
         request.body,
         clientContext(request),
       );
-      return respondToLogin(reply, result);
+      return respondToLogin(request, reply, result);
     },
   );
 

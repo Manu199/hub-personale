@@ -10,15 +10,27 @@ import {
 import { configureItalianZodMessages } from '@qg/shared';
 import type { AppConfig } from './config/env';
 import type { DatabaseHandle } from './db/client';
+import { startJobs } from './jobs/scheduler';
+import { ChangeBus } from './lib/change-bus';
 import { AppError } from './lib/errors';
 import { authRoutes } from './modules/auth/routes';
 import { AuthService } from './modules/auth/service';
+import { CalendarService } from './modules/calendar/calendars';
+import { EventService } from './modules/calendar/events';
+import { IcsFeedService } from './modules/calendar/feeds';
+import { calendarRoutes, icsRoutes } from './modules/calendar/routes';
 import { CategoryService } from './modules/diary/categories';
 import { EntryService } from './modules/diary/entries';
 import { diaryRoutes } from './modules/diary/routes';
 import { DiaryTransfer } from './modules/diary/transfer';
 import { VaultService } from './modules/diary/vault';
+import { notificationRoutes } from './modules/notifications/routes';
+import { SecurityAlerts } from './modules/notifications/security-alerts';
+import { NotificationService } from './modules/notifications/service';
+import { ReminderService } from './modules/reminders/service';
 import { systemRoutes } from './modules/system/routes';
+import { taskRoutes } from './modules/tasks/routes';
+import { TaskService } from './modules/tasks/service';
 import { registerAuthGuard } from './plugins/auth-guard';
 import { registerCsrfProtection } from './plugins/csrf';
 import { registerErrorHandling } from './plugins/errors';
@@ -36,9 +48,28 @@ export interface BuildAppOptions {
   now?: () => number;
   /** Login slowdown under a distributed attack; tests set 0. */
   globalBrakeDelayMs?: number;
+  /** Outgoing HTTP (Web Push, ntfy); tests pass a fake. */
+  fetch?: typeof fetch;
+  /** Run scheduled jobs (reminders, cleanup). Tests turn them off and call the services. */
+  jobs?: boolean;
 }
 
-const CLEANUP_INTERVAL_MS = 60 * 60 * 1000;
+/** Services reachable from tests (and future modules) through `app.qg`. */
+export interface AppServices {
+  auth: AuthService;
+  events: EventService;
+  tasks: TaskService;
+  feeds: IcsFeedService;
+  notifications: NotificationService;
+  reminders: ReminderService;
+  alerts: SecurityAlerts;
+}
+
+declare module 'fastify' {
+  interface FastifyInstance {
+    qg: AppServices;
+  }
+}
 
 /**
  * Builds the Fastify instance without listening, so tests can drive it with `app.inject()`.
@@ -79,50 +110,98 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
       ),
   });
 
+  const now = options.now ?? Date.now;
+  const notifications = new NotificationService({
+    database,
+    config,
+    log: app.log,
+    now,
+    fetch: options.fetch ?? fetch,
+  });
+  const alerts = new SecurityAlerts({ database, notifications, log: app.log, now });
   const auth = new AuthService({
     db: database.db,
     config,
     log: app.log,
-    now: options.now ?? Date.now,
+    now,
+    onGlobalBrake: (failures) => {
+      alerts.bruteForce(failures);
+    },
     ...(options.globalBrakeDelayMs === undefined
       ? {}
       : { globalBrakeDelayMs: options.globalBrakeDelayMs }),
   });
   auth.initialize();
 
-  const now = options.now ?? Date.now;
   const categories = new CategoryService(database, now);
   const vault = new VaultService({ db: database.db, now });
   const entries = new EntryService(database, vault, categories, now);
   const transfer = new DiaryTransfer(entries, categories, vault, now);
 
-  /** Hourly housekeeping: expired sessions and lockouts, idle vault keys, the 30-day trash. */
+  const bus = new ChangeBus((error) => {
+    app.log.error({ err: error }, 'change listener failed');
+  });
+  const calendars = new CalendarService(database, now);
+  const events = new EventService(database, calendars, bus, now);
+  const tasks = new TaskService(database, bus, now);
+  const feeds = new IcsFeedService({
+    database,
+    calendars,
+    events,
+    tasks,
+    publicOrigin: config.publicOrigin,
+    now,
+  });
+  const reminders = new ReminderService({
+    database,
+    events,
+    tasks,
+    notifications,
+    bus,
+    log: app.log,
+    now,
+  });
+  app.decorate('qg', { auth, events, tasks, feeds, notifications, reminders, alerts });
+
+  /** Housekeeping: sessions, lockouts, idle vault keys, the 30-day trashes, old reminders. */
   const cleanup = () => {
     auth.cleanup();
     vault.cleanup();
     entries.purgeExpiredTrash();
+    events.purgeExpiredTrash();
+    tasks.purgeExpiredTrash();
+    reminders.cleanup();
+    alerts.cleanup();
   };
   cleanup();
-  let cleanupTimer: NodeJS.Timeout | undefined;
-  app.addHook('onReady', async () => {
-    cleanupTimer = setInterval(() => {
-      try {
-        cleanup();
-      } catch (error) {
-        app.log.error({ err: error }, 'periodic cleanup failed');
-      }
-    }, CLEANUP_INTERVAL_MS);
-    cleanupTimer.unref();
-  });
-  app.addHook('onClose', async () => {
-    clearInterval(cleanupTimer);
-  });
+  reminders.planAll();
+  if (options.jobs ?? true) {
+    let stopJobs: (() => void) | undefined;
+    app.addHook('onReady', async () => {
+      stopJobs = startJobs(
+        [
+          { name: 'cleanup', pattern: '17 * * * *', run: cleanup },
+          // Re-plans the next two days: picks up occurrences entering the window.
+          { name: 'reminders-plan', pattern: '*/10 * * * *', run: () => reminders.planAll() },
+          { name: 'reminders-send', pattern: '*/15 * * * * *', run: () => reminders.dispatchDue() },
+        ],
+        app.log,
+      );
+    });
+    app.addHook('onClose', async () => {
+      stopJobs?.();
+    });
+  }
 
   registerCsrfProtection(app, config);
   registerAuthGuard(app, config, auth);
 
-  await app.register(authRoutes, { prefix: '/api/auth', config, auth });
+  await app.register(authRoutes, { prefix: '/api/auth', config, auth, alerts });
   await app.register(diaryRoutes, { prefix: '/api/diary', categories, entries, vault, transfer });
+  await app.register(calendarRoutes, { prefix: '/api/calendar', calendars, events, tasks, feeds });
+  await app.register(taskRoutes, { prefix: '/api/tasks', tasks });
+  await app.register(notificationRoutes, { prefix: '/api/notifications', notifications });
+  await app.register(icsRoutes, { feeds });
   await app.register(systemRoutes, {
     prefix: '/api',
     config,
@@ -140,6 +219,14 @@ function buildLoggerOptions(config: AppConfig) {
   if (config.env === 'test') return false;
   return {
     level: config.logLevel,
+    serializers: {
+      // The .ics token is a credential: never write it to the logs.
+      req: (request: { method: string; url: string; ip?: string }) => ({
+        method: request.method,
+        url: request.url.replace(/^\/ics\/[^/?#]+/, '/ics/[redacted]'),
+        remoteAddress: request.ip ?? '',
+      }),
+    },
     // Never log credentials, even at debug level.
     redact: {
       paths: [

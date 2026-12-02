@@ -90,3 +90,25 @@ export function formatRelative(value: Date | string, now: Date = new Date()): st
   if (abs < 30 * 86_400) return relativeFormatter.format(Math.round(seconds / 86_400), 'day');
   return formatDateTime(date);
 }
+
+const shortDateFormatter = new Intl.DateTimeFormat(APP_LOCALE, {
+  timeZone: 'UTC',
+  weekday: 'short',
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+});
+
+/** A calendar date ("2026-12-07") as "lun 7 dic 2026" (no time zone involved). */
+export function formatCalendarDate(date: string): string {
+  const [year = 1970, month = 1, day = 1] = date.split('-').map(Number);
+  return shortDateFormatter.format(new Date(Date.UTC(year, month - 1, day)));
+}
+
+/**
+ * When something happens: "lun 7 dic 2026, 18:00" for instants, "lun 7 dic 2026" for dates
+ * (`allDay`), in Italian time.
+ */
+export function formatWhen(value: string, allDay: boolean): string {
+  return allDay ? formatCalendarDate(value.slice(0, 10)) : formatDateTime(value);
+}
