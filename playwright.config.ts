@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { defineConfig, devices } from '@playwright/test';
+import { FAKE_NEXTCLOUD } from './apps/api/test/fake-nextcloud';
 import { TEST_PASSWORD_HASH, TEST_SECRET_KEY } from './apps/api/test/fixtures';
 
 /**
@@ -12,8 +13,8 @@ import { TEST_PASSWORD_HASH, TEST_SECRET_KEY } from './apps/api/test/fixtures';
  * X-Forwarded-For (the server trusts 127.0.0.1 as its proxy), so lockouts stay per test.
  */
 const SERVERS = [
-  { project: 'desktop-chrome', port: 4173, device: devices['Desktop Chrome'] },
-  { project: 'mobile-safari', port: 4174, device: devices['iPhone 15'] },
+  { project: 'desktop-chrome', port: 4173, nextcloudPort: 4183, device: devices['Desktop Chrome'] },
+  { project: 'mobile-safari', port: 4174, nextcloudPort: 4184, device: devices['iPhone 15'] },
 ] as const;
 
 const DATA_ROOT = path.resolve('.e2e-data');
@@ -39,22 +40,34 @@ export default defineConfig({
     name: project,
     use: { ...device, baseURL: `http://localhost:${String(port)}` },
   })),
-  webServer: SERVERS.map(({ project, port }) => ({
-    command: 'node apps/api/dist/main.js',
-    url: `http://localhost:${String(port)}/api/health`,
-    reuseExistingServer: false,
-    timeout: 30_000,
-    env: {
-      NODE_ENV: 'production',
-      HOST: '127.0.0.1',
-      PORT: String(port),
-      LOG_LEVEL: 'warn',
-      DATA_DIR: path.join(DATA_ROOT, project),
-      WEB_DIST_DIR: 'apps/web/dist',
-      PUBLIC_URL: `http://localhost:${String(port)}`,
-      TRUST_PROXY: '127.0.0.1',
-      QG_PASSWORD_HASH: TEST_PASSWORD_HASH,
-      QG_SECRET_KEY: TEST_SECRET_KEY,
-    },
-  })),
+  webServer: [
+    // An in-memory Nextcloud per project (see e2e/fake-nextcloud-server.ts).
+    ...SERVERS.map(({ nextcloudPort }) => ({
+      command: `pnpm exec tsx e2e/fake-nextcloud-server.ts ${String(nextcloudPort)}`,
+      url: `http://127.0.0.1:${String(nextcloudPort)}/health`,
+      reuseExistingServer: false,
+      timeout: 30_000,
+    })),
+    ...SERVERS.map(({ project, port, nextcloudPort }) => ({
+      command: 'node apps/api/dist/main.js',
+      url: `http://localhost:${String(port)}/api/health`,
+      reuseExistingServer: false,
+      timeout: 30_000,
+      env: {
+        NODE_ENV: 'production',
+        HOST: '127.0.0.1',
+        PORT: String(port),
+        LOG_LEVEL: 'warn',
+        DATA_DIR: path.join(DATA_ROOT, project),
+        WEB_DIST_DIR: 'apps/web/dist',
+        PUBLIC_URL: `http://localhost:${String(port)}`,
+        TRUST_PROXY: '127.0.0.1',
+        QG_PASSWORD_HASH: TEST_PASSWORD_HASH,
+        QG_SECRET_KEY: TEST_SECRET_KEY,
+        NEXTCLOUD_URL: `http://127.0.0.1:${String(nextcloudPort)}`,
+        NEXTCLOUD_USER: FAKE_NEXTCLOUD.user,
+        NEXTCLOUD_APP_PASSWORD: FAKE_NEXTCLOUD.password,
+      },
+    })),
+  ],
 });

@@ -33,6 +33,10 @@ export const DEFAULT_MESSAGES: Record<ErrorCode, string> = {
   RATE_LIMITED: 'Troppe richieste. Attendi qualche istante e riprova.',
   INTERNAL_ERROR: 'Si è verificato un errore interno. Riprova tra poco.',
   SERVICE_UNAVAILABLE: 'Il servizio non è al momento disponibile.',
+  NEXTCLOUD_OFFLINE: 'Nextcloud non è raggiungibile. Il resto del sito funziona: riprova tra poco.',
+  NEXTCLOUD_NOT_CONFIGURED:
+    'Il Drive non è configurato: imposta NEXTCLOUD_URL, NEXTCLOUD_USER e NEXTCLOUD_APP_PASSWORD nel file .env.',
+  INSUFFICIENT_STORAGE: 'Spazio esaurito su Nextcloud.',
 };
 
 /** Maps an HTTP status coming from Fastify or a plugin to our error codes. */

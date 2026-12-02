@@ -4,9 +4,9 @@ Centro di comando personale, mono-utente, per l'homelab: diario, calendario e to
 Nextcloud, azioni in tempo reale, abitudini e ripasso. Una sola immagine Docker (Fastify + React
 PWA + SQLite).
 
-> **Stato:** Fasi 0–3 completate: login con 2FA, diario, calendario con ricorrenze, to-do,
-> notifiche (Web Push e ntfy) e feed `.ics`. Drive, azioni, abitudini e ripasso arrivano nelle
-> fasi successive — vedi [`docs/PIANO.md`](docs/PIANO.md).
+> **Stato:** Fasi 0–4 completate: login con 2FA, diario (con allegati), calendario con
+> ricorrenze, to-do, notifiche (Web Push e ntfy), feed `.ics` e Drive su Nextcloud. Azioni,
+> abitudini e ripasso arrivano nelle fasi successive — vedi [`docs/PIANO.md`](docs/PIANO.md).
 
 > **Sicurezza:** il modo consigliato per raggiungere il sito da fuori casa è la VPN WireGuard;
 > se lo esponi su internet, attiva la verifica in due passaggi.
@@ -110,6 +110,30 @@ Le scelte già valide:
   il sito.
 - **`VAPID_SUBJECT`** (facoltativo nel `.env`): il contatto inviato ai servizi push. Se manca
   si usa `PUBLIC_URL` quando è un indirizzo HTTPS pubblico.
+
+## Drive (Nextcloud)
+
+1. In Nextcloud: Impostazioni personali → Sicurezza → «Crea nuova password per l'applicazione»
+   (nome: QG). Copiala.
+2. Nel `.env` di QG (non in chat): `NEXTCLOUD_URL` (l'indirizzo con cui il **server** di QG
+   raggiunge Nextcloud, anche interno), `NEXTCLOUD_USER` e `NEXTCLOUD_APP_PASSWORD`. Poi
+   `docker compose up -d`.
+3. Apri **Drive**: vedi i tuoi file, carichi trascinandoli o con «Carica», crei cartelle,
+   rinomini, sposti, elimini (finiscono nel cestino di Nextcloud), condividi con un link
+   pubblico (scadenza e password facoltative).
+
+- **File grandi:** il browser invia pezzi da 10 MiB che QG inoltra a Nextcloud senza tenerli in
+  memoria (chunked upload v2). Se la connessione cade, il caricamento riprende da solo; se
+  ricarichi la pagina, ricarica lo stesso file e riparte dai pezzi mancanti (entro 23 ore).
+  Durante il caricamento lo schermo del telefono resta acceso.
+- **Nginx Proxy Manager:** ogni pezzo è di 10 MiB. Se i caricamenti falliscono con «413», nella
+  scheda _Advanced_ del proxy host aggiungi `client_max_body_size 20m;`.
+- **Nextcloud spento:** il Drive lo dice subito e il resto del sito funziona; torna da solo appena
+  Nextcloud risponde (controllo ogni 30 secondi).
+- **Allegati del diario:** stanno in `/QG/Diario/Allegati/<voce>/` su Nextcloud. Quelli delle voci
+  private sono cifrati (contenuto e nome) e si aprono solo con le voci private sbloccate.
+  L'esportazione ZIP del diario contiene i testi, non gli allegati (che restano su Nextcloud).
+- **Prova senza Nextcloud:** `pnpm preview` avvia anche un Nextcloud finto in memoria.
 
 ## Struttura
 

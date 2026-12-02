@@ -20,9 +20,9 @@ export const test = base.extend<{ consoleErrors: string[] }>({
     async ({ page }, use) => {
       const errors: string[] = [];
       page.on('console', (message: ConsoleMessage) => {
-        // Failed API calls (401 before login, 429 when locked) and network errors while
-        // offline are expected in some tests.
-        const expected = /status of 4\d\d|ERR_INTERNET_DISCONNECTED/.test(message.text());
+        // Failed API calls (401 before login, 429 when locked, 503 while Nextcloud is down)
+        // and network errors while offline are expected in some tests.
+        const expected = /status of (4\d\d|503)|ERR_INTERNET_DISCONNECTED/.test(message.text());
         if (message.type() === 'error' && !expected) {
           errors.push(message.text());
         }
@@ -51,12 +51,20 @@ export async function login(page: Page, options: { remember?: boolean } = {}) {
   );
 }
 
-/** Clicks a link in whichever navigation is visible (sidebar on desktop, bottom bar on phones). */
+/**
+ * Clicks a link in whichever navigation is visible (sidebar on desktop, bottom bar on phones,
+ * where the less used sections are under "Altro").
+ */
 export async function goToSection(page: Page, name: string) {
-  await page
+  const link = page
     .getByRole('navigation', { name: 'Sezioni' })
     .getByRole('link', { name })
     .locator('visible=true')
-    .first()
-    .click();
+    .first();
+  if ((await link.count()) === 0) {
+    await page.getByRole('button', { name: 'Altro' }).click();
+    await page.getByRole('menuitem', { name }).click();
+    return;
+  }
+  await link.click();
 }

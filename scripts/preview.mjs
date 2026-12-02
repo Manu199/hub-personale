@@ -1,6 +1,7 @@
 // Serves the production build locally exactly as the container does (Fastify + built SPA),
 // with a throw-away database and the TEST password (apps/api/test/test-credentials.json),
-// never your real one. Run `pnpm build` first.
+// never your real one, and the in-memory Nextcloud of the tests for the Drive (port 4185).
+// Run `pnpm build` first.
 //
 //   pnpm preview            → http://localhost:4173
 import { spawn } from 'node:child_process';
@@ -17,6 +18,12 @@ if (!fs.existsSync('apps/api/dist/main.js') || !fs.existsSync('apps/web/dist/ind
   process.exit(1);
 }
 
+const nextcloudPort = '4185';
+const nextcloud = spawn('pnpm', ['exec', 'tsx', 'e2e/fake-nextcloud-server.ts', nextcloudPort], {
+  stdio: 'inherit',
+  shell: true,
+});
+
 const child = spawn(process.execPath, ['apps/api/dist/main.js'], {
   stdio: 'inherit',
   env: {
@@ -29,10 +36,19 @@ const child = spawn(process.execPath, ['apps/api/dist/main.js'], {
     WEB_DIST_DIR: path.resolve('apps/web/dist'),
     QG_PASSWORD_HASH: credentials.passwordHash,
     QG_SECRET_KEY: credentials.secretKey,
+    NEXTCLOUD_URL: `http://127.0.0.1:${nextcloudPort}`,
+    NEXTCLOUD_USER: 'qg',
+    NEXTCLOUD_APP_PASSWORD: 'app-password-test',
   },
 });
 
 for (const signal of ['SIGINT', 'SIGTERM']) {
-  process.on(signal, () => child.kill(signal));
+  process.on(signal, () => {
+    child.kill(signal);
+    nextcloud.kill(signal);
+  });
 }
-child.on('exit', (code) => process.exit(code ?? 0));
+child.on('exit', (code) => {
+  nextcloud.kill();
+  process.exit(code ?? 0);
+});

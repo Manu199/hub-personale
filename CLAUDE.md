@@ -6,13 +6,14 @@ repetition) running in the owner's homelab. Full spec: `docs/PROMPT.md`. Approve
 
 ## Phase status
 
-| Phase                                                               | Status                                                                                                                           |
-| ------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| 0 — Plan, scaffolding, Docker                                       | done — image verified on Docker Desktop 29.10 (healthy, ~47 MB RAM)                                                              |
-| 1 — Login and shell                                                 | done — auth, 2FA, lockout, sessions, settings, PWA; verified in Docker                                                           |
-| 2 — Diary                                                           | done — entries, categories, tags, FTS5 search, links, trash, vault, Obsidian ZIP export/import (attachments arrive with Phase 4) |
-| 3 — Calendar/to-do                                                  | done — events with RRULE + exceptions, to-do with subtasks, reminders (Web Push + ntfy), private .ics feed, login alerts         |
-| 4 — Drive · 5 — Stocks · 6 — Home/habits/review/backup · 7 — Extras | to do (owner asked to go straight on to the next phase after each one)                                                           |
+| Phase                                                   | Status                                                                                                                                           |
+| ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 0 — Plan, scaffolding, Docker                           | done — image verified on Docker Desktop 29.10 (healthy, ~47 MB RAM)                                                                              |
+| 1 — Login and shell                                     | done — auth, 2FA, lockout, sessions, settings, PWA; verified in Docker                                                                           |
+| 2 — Diary                                               | done — entries, categories, tags, FTS5 search, links, trash, vault, Obsidian ZIP export/import (attachments arrive with Phase 4)                 |
+| 3 — Calendar/to-do                                      | done — events with RRULE + exceptions, to-do with subtasks, reminders (Web Push + ntfy), private .ics feed, login alerts                         |
+| 4 — Drive                                               | done — Nextcloud WebDAV browser, chunked upload v2 with resume, public links, circuit breaker, diary attachments (encrypted for private entries) |
+| 5 — Stocks · 6 — Home/habits/review/backup · 7 — Extras | to do (owner asked to go straight on to the next phase after each one)                                                                           |
 
 Working rules from the owner: work phase by phase; at the end of each phase run `pnpm check`,
 commit, list what the owner should try, then **stop and wait**. No TODOs, placeholders or fake
@@ -133,3 +134,17 @@ Maintenance CLI inside the container: `docker compose exec qg node dist/cli.js <
 - TanStack mutations whose success removes the item on screen (delete, complete, "following")
   use `mutateAsync().then(...)`: `mutate` callbacks do not run once the component unmounts.
 - Editor: CodeMirror 6.
+- **Drive (Phase 4)**: `integrations/nextcloud/client.ts` (fetch-based WebDAV + OCS, injectable
+  fetch, never returns 401 to the browser) behind `CircuitBreaker` (3 failures → open 30 s,
+  `nextcloud-health` job closes it). Chunked upload v2 rules: `Destination` on MKCOL/PUT/MOVE,
+  chunks `00001…`, ≥5 MB except the last, folder expires after 24 h (we stop at 23 h). Chunk
+  routes stream the raw request body (`application/octet-stream` parser passes the stream).
+  Files served through `/api/drive/file`: inline only for an allowlist, sandbox CSP except PDF.
+  Paths validated by `normalizeDrivePath`; `/QG` and attachment folders are not editable.
+- **Attachments of private entries**: `lib/block-cipher.ts` (64 KiB blocks, random IV, AAD =
+  file id + index + last flag), key = HKDF(vault DEK, upload id); name/type sealed in the DB.
+- Tests: `test/fake-nextcloud.ts` (in-memory Nextcloud behind fetch, enforces the v2 rules);
+  `e2e/fake-nextcloud-server.ts` serves it over HTTP for Playwright (ports 4183/4184) and
+  `pnpm preview` (4185); `/__control/offline|online` simulates an outage.
+- Response schemas must not contain zod transforms (the serializer encodes): keep separate
+  input schemas (e.g. `quickFoldersInputSchema`).
