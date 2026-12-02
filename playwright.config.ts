@@ -67,6 +67,7 @@ export default defineConfig({
         NEXTCLOUD_URL: `http://127.0.0.1:${String(nextcloudPort)}`,
         NEXTCLOUD_USER: FAKE_NEXTCLOUD.user,
         NEXTCLOUD_APP_PASSWORD: FAKE_NEXTCLOUD.password,
+        OPEN_METEO_URL: `http://127.0.0.1:${String(nextcloudPort)}`,
       },
     })),
   ],

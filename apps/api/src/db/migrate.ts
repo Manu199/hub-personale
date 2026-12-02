@@ -43,7 +43,7 @@ export function getMigrationStatus(
   return { applied: row.n, latest };
 }
 
-function readJournal(migrationsDir: string): JournalEntry[] {
+export function readJournal(migrationsDir: string): JournalEntry[] {
   const file = path.join(migrationsDir, 'meta', '_journal.json');
   const parsed = JSON.parse(fs.readFileSync(file, 'utf8')) as { entries: JournalEntry[] };
   return [...parsed.entries].sort((a, b) => a.idx - b.idx);

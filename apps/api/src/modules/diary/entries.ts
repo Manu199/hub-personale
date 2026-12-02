@@ -9,6 +9,7 @@ import {
   type EntryFilter,
   type EntryPage,
   type EntrySummary,
+  type OnThisDayEntry,
   type Heatmap,
   type SavedFilter,
   type TagSummary,
@@ -95,7 +96,7 @@ function splitTags(value: string | null): string[] {
   return value ? value.split(TAG_SEPARATOR) : [];
 }
 
-function escapeLike(value: string): string {
+export function escapeLike(value: string): string {
   return value.replace(/[\\%_]/g, (char) => `\\${char}`);
 }
 
@@ -589,6 +590,38 @@ export class EntryService {
   }
 
   // --- Saved filters ------------------------------------------------------------------------
+
+  /**
+   * "Un anno fa oggi": entries written on this calendar day in previous years, newest first.
+   * On 28 February of a non-leap year, entries of a 29 February are included too.
+   */
+  onThisDay(today: string, sessionId: string, limit = 10): OnThisDayEntry[] {
+    const monthDay = today.slice(5);
+    const year = Number(today.slice(0, 4));
+    const leap = (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;
+    const days = monthDay === '02-28' && !leap ? ['02-28', '02-29'] : [monthDay];
+    const rows = this.sqlite
+      .prepare(
+        `${SELECT_ENTRY} FROM entries e
+         WHERE e.deleted_at IS NULL AND substr(e.local_date, 6) IN (${days.map(() => '?').join(',')})
+           AND e.local_date < ?
+         ORDER BY e.occurred_at DESC LIMIT ?`,
+      )
+      .all(...days, `${today.slice(0, 4)}-01-01`, limit) as EntryRow[];
+    const dek = this.vault.key(sessionId);
+    return rows.map((row) => {
+      const summary = this.toSummary(row, dek);
+      return {
+        id: summary.id,
+        title: summary.title,
+        excerpt: summary.excerpt,
+        occurredAt: summary.occurredAt,
+        categoryId: summary.categoryId,
+        yearsAgo: year - Number(row.local_date.slice(0, 4)),
+        locked: summary.locked,
+      };
+    });
+  }
 
   savedFilters(): SavedFilter[] {
     return (

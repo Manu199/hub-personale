@@ -108,6 +108,39 @@ export const routes: RouteObject[] = [
             ],
           },
           {
+            path: 'abitudini',
+            lazy: async () => ({
+              Component: (await import('@/features/habits/habits-page')).HabitsPage,
+            }),
+          },
+          {
+            path: 'ripasso',
+            lazy: async () => ({
+              Component: (await import('@/features/review/review-layout')).ReviewLayout,
+            }),
+            children: [
+              {
+                index: true,
+                lazy: async () => ({
+                  Component: (await import('@/features/review/review-session-page'))
+                    .ReviewSessionPage,
+                }),
+              },
+              {
+                path: 'schede',
+                lazy: async () => ({
+                  Component: (await import('@/features/review/cards-page')).CardsPage,
+                }),
+              },
+              {
+                path: 'statistiche',
+                lazy: async () => ({
+                  Component: (await import('@/features/review/stats-page')).StatsPage,
+                }),
+              },
+            ],
+          },
+          {
             path: 'attivita',
             lazy: async () => ({
               Component: (await import('@/features/tasks/tasks-page')).TasksPage,
@@ -150,6 +183,26 @@ export const routes: RouteObject[] = [
                 lazy: async () => ({
                   Component: (await import('@/features/settings/calendar-feeds-page'))
                     .CalendarFeedsPage,
+                }),
+              },
+              {
+                path: 'home',
+                lazy: async () => ({
+                  Component: (await import('@/features/settings/home-widgets-page'))
+                    .HomeWidgetsPage,
+                }),
+              },
+              {
+                path: 'ripasso',
+                lazy: async () => ({
+                  Component: (await import('@/features/settings/review-settings-page'))
+                    .ReviewSettingsPage,
+                }),
+              },
+              {
+                path: 'backup',
+                lazy: async () => ({
+                  Component: (await import('@/features/settings/backup-page')).BackupPage,
                 }),
               },
               {

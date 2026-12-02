@@ -97,6 +97,12 @@ const envSchema = z.object({
   NEXTCLOUD_APP_PASSWORD: z.string().trim().min(1).optional(),
   /** Finnhub API key (free plan): real-time US prices. Without it everything comes from Yahoo. */
   FINNHUB_API_KEY: z.string().trim().min(10).optional(),
+  /** Place of the Home weather (Open-Meteo, no key). Defaults to Roma. */
+  WEATHER_LOCATION: z.string().trim().min(1).max(60).default('Roma'),
+  WEATHER_LATITUDE: z.coerce.number().min(-90).max(90).default(41.9),
+  WEATHER_LONGITUDE: z.coerce.number().min(-180).max(180).default(12.5),
+  /** Open-Meteo address (tests and `pnpm preview` point it at a local fake). */
+  OPEN_METEO_URL: z.url().default('https://api.open-meteo.com'),
   VAPID_SUBJECT: z
     .string()
     .trim()
@@ -131,6 +137,8 @@ export interface AppConfig {
   nextcloud: { url: string; user: string; password: string } | null;
   /** Finnhub key for real-time US quotes; null = Yahoo only (delayed). */
   finnhubApiKey: string | null;
+  /** Where the Home weather is for. */
+  weather: { location: string; latitude: number; longitude: number; baseUrl: string };
 }
 
 export class ConfigError extends Error {
@@ -185,6 +193,12 @@ export function loadConfig(source: NodeJS.ProcessEnv = process.env): AppConfig {
         ? publicUrl.origin
         : 'mailto:qg@example.com'),
     finnhubApiKey: env.FINNHUB_API_KEY ?? null,
+    weather: {
+      location: env.WEATHER_LOCATION,
+      latitude: env.WEATHER_LATITUDE,
+      longitude: env.WEATHER_LONGITUDE,
+      baseUrl: env.OPEN_METEO_URL,
+    },
     nextcloud:
       env.NEXTCLOUD_URL && env.NEXTCLOUD_USER && env.NEXTCLOUD_APP_PASSWORD
         ? {

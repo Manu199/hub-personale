@@ -31,6 +31,9 @@ export const test = base.extend<{ consoleErrors: string[] }>({
         // WebKit reports this harmless notice when a layout (the calendar grid) resizes inside
         // a ResizeObserver callback; it is not an application error.
         if (error.message.includes('ResizeObserver loop')) return;
+        // WebKit reports the app's own API requests still in flight when the test navigates
+        // away (page.goto) as an "access control" failure; the page is already gone.
+        if (/localhost:\d+\/api\/\S+ due to access control checks/.test(error.message)) return;
         errors.push(error.message);
       });
       await use(errors);

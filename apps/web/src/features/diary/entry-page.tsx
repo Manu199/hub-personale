@@ -16,6 +16,7 @@ import {
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
+import { EntryCardsSection } from '@/features/review/entry-cards-section';
 import { AttachmentsSection } from './attachments-section';
 import { Skeleton } from '@/components/ui/skeleton';
 import { errorMessage } from '@/lib/api';
@@ -201,6 +202,10 @@ function EntryView({ entry }: { entry: EntryDetail }) {
       )}
 
       <AttachmentsSection entryUid={entry.id} locked={entry.locked} />
+
+      {category?.srsEnabled && !entry.private && entry.deletedAt === null && (
+        <EntryCardsSection entryId={entry.id} />
+      )}
 
       {(entry.backlinks.length > 0 || entry.links.some((link) => link.targets.length > 0)) && (
         <footer className="grid gap-4 border-t pt-4 md:grid-cols-2">
