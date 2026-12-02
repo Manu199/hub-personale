@@ -91,6 +91,23 @@ export const routes: RouteObject[] = [
             }),
           },
           {
+            path: 'mercati',
+            children: [
+              {
+                index: true,
+                lazy: async () => ({
+                  Component: (await import('@/features/market/market-page')).MarketPage,
+                }),
+              },
+              {
+                path: ':symbol',
+                lazy: async () => ({
+                  Component: (await import('@/features/market/symbol-page')).SymbolPage,
+                }),
+              },
+            ],
+          },
+          {
             path: 'attivita',
             lazy: async () => ({
               Component: (await import('@/features/tasks/tasks-page')).TasksPage,

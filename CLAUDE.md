@@ -6,14 +6,15 @@ repetition) running in the owner's homelab. Full spec: `docs/PROMPT.md`. Approve
 
 ## Phase status
 
-| Phase                                                   | Status                                                                                                                                           |
-| ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| 0 — Plan, scaffolding, Docker                           | done — image verified on Docker Desktop 29.10 (healthy, ~47 MB RAM)                                                                              |
-| 1 — Login and shell                                     | done — auth, 2FA, lockout, sessions, settings, PWA; verified in Docker                                                                           |
-| 2 — Diary                                               | done — entries, categories, tags, FTS5 search, links, trash, vault, Obsidian ZIP export/import (attachments arrive with Phase 4)                 |
-| 3 — Calendar/to-do                                      | done — events with RRULE + exceptions, to-do with subtasks, reminders (Web Push + ntfy), private .ics feed, login alerts                         |
-| 4 — Drive                                               | done — Nextcloud WebDAV browser, chunked upload v2 with resume, public links, circuit breaker, diary attachments (encrypted for private entries) |
-| 5 — Stocks · 6 — Home/habits/review/backup · 7 — Extras | to do (owner asked to go straight on to the next phase after each one)                                                                           |
+| Phase                                      | Status                                                                                                                                           |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 0 — Plan, scaffolding, Docker              | done — image verified on Docker Desktop 29.10 (healthy, ~47 MB RAM)                                                                              |
+| 1 — Login and shell                        | done — auth, 2FA, lockout, sessions, settings, PWA; verified in Docker                                                                           |
+| 2 — Diary                                  | done — entries, categories, tags, FTS5 search, links, trash, vault, Obsidian ZIP export/import (attachments arrive with Phase 4)                 |
+| 3 — Calendar/to-do                         | done — events with RRULE + exceptions, to-do with subtasks, reminders (Web Push + ntfy), private .ics feed, login alerts                         |
+| 4 — Drive                                  | done — Nextcloud WebDAV browser, chunked upload v2 with resume, public links, circuit breaker, diary attachments (encrypted for private entries) |
+| 5 — Stocks                                 | done — watchlist, Yahoo + Finnhub WS real time, exchange calendar, SSE stream, portfolio (big.js, ECB rates), price alerts                       |
+| 6 — Home/habits/review/backup · 7 — Extras | to do (owner asked to go straight on to the next phase after each one)                                                                           |
 
 Working rules from the owner: work phase by phase; at the end of each phase run `pnpm check`,
 commit, list what the owner should try, then **stop and wait**. No TODOs, placeholders or fake
@@ -146,5 +147,14 @@ Maintenance CLI inside the container: `docker compose exec qg node dist/cli.js <
 - Tests: `test/fake-nextcloud.ts` (in-memory Nextcloud behind fetch, enforces the v2 rules);
   `e2e/fake-nextcloud-server.ts` serves it over HTTP for Playwright (ports 4183/4184) and
   `pnpm preview` (4185); `/__control/offline|online` simulates an outage.
+- **Markets (Phase 5)**: `integrations/market/` — `MarketDataProvider` (Yahoo via yahoo-finance2:
+  every exchange, delayed, history, search; Finnhub REST for US previous close/market status,
+  1.1 s call queue) + `FinnhubStream` (one WebSocket, backoff 1→60 s, ≤50 symbols, idle 120 s) +
+  `calendar.ts` (NYSE/Milan/Xetra hours, computed holidays, early closes) + `fx.ts` (Frankfurter,
+  saved in settings). `MarketService` keeps quotes in memory, persists `quote_snapshots`,
+  groups updates (1 s) and emits `quotes`; `AlertService` listens (armed flag, stale never
+  fires); `PortfolioService` uses big.js, decimal strings everywhere. `/api/stream` (SSE,
+  `plugins/stream.ts`) is the single live channel: closed after 15 min so the session is
+  rechecked; web side `lib/live.ts` (`useLiveQuote`). Tests: `FakeMarketProvider`, `FakeSocket`.
 - Response schemas must not contain zod transforms (the serializer encodes): keep separate
   input schemas (e.g. `quickFoldersInputSchema`).

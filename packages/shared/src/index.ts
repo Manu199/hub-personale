@@ -6,6 +6,7 @@ export * from './schemas/diary';
 export * from './schemas/drive';
 export * from './schemas/auth';
 export * from './schemas/errors';
+export * from './schemas/market';
 export * from './schemas/notifications';
 export * from './schemas/system';
 export * from './zod-locale';
