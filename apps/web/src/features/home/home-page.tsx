@@ -1,15 +1,31 @@
-import { ArrowRight, CalendarDays, ShieldAlert } from 'lucide-react';
+import { ArrowRight, ShieldAlert } from 'lucide-react';
+import { Fragment } from 'react';
 import { Link } from 'react-router';
+import type { HomeData, HomeWidgetId } from '@qg/shared';
+import { QueryState } from '@/components/query-state';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Skeleton } from '@/components/ui/skeleton';
 import { useSecurityStatus } from '@/features/auth/api';
 import { formatLongDate, formatTime, greetingFor } from '@/lib/format';
 import { useNow } from '@/lib/use-now';
+import { useHome } from './api';
+import {
+  AgendaWidget,
+  CaptureWidget,
+  HabitsWidget,
+  MarketsWidget,
+  OnThisDayWidget,
+  ReviewWidget,
+  TasksWidget,
+  WeatherWidget,
+} from './widgets';
 
-/** "Oggi": the landing page. Each module adds its own actionable widget here as it ships. */
+/** "Oggi": the landing page, with the widgets chosen in Impostazioni → Home. */
 export function HomePage() {
   const now = useNow();
   const security = useSecurityStatus();
+  const home = useHome();
 
   return (
     <div className="space-y-6">
@@ -49,20 +65,55 @@ export function HomePage() {
         </Card>
       )}
 
-      <Card className="border-dashed">
-        <CardContent className="flex flex-col items-center gap-3 py-10 text-center">
-          <span className="flex size-12 items-center justify-center rounded-full bg-muted text-muted-foreground">
-            <CalendarDays className="size-6" aria-hidden />
-          </span>
-          <div className="space-y-1">
-            <h2 className="font-medium">La tua giornata, in un colpo d&apos;occhio</h2>
-            <p className="max-w-md text-sm text-muted-foreground">
-              Impegni, cose da fare, abitudini, schede da ripassare e mercati compariranno qui man
-              mano che attiverai i moduli.
-            </p>
+      <QueryState
+        query={home}
+        label="la giornata"
+        skeleton={
+          <div
+            role="status"
+            aria-label="Caricamento in corso"
+            className="grid gap-4 md:grid-cols-2"
+          >
+            <Skeleton className="h-24 md:col-span-2" />
+            <Skeleton className="h-48" />
+            <Skeleton className="h-48" />
           </div>
-        </CardContent>
-      </Card>
+        }
+      >
+        {(data) => <Widgets home={data} />}
+      </QueryState>
+    </div>
+  );
+}
+
+function Widgets({ home }: { home: HomeData }) {
+  const visible = home.widgets.filter((widget) => widget.visible);
+  if (visible.length === 0) {
+    return (
+      <p className="rounded-xl border border-dashed px-4 py-10 text-center text-sm text-muted-foreground">
+        Hai nascosto tutti i riquadri.{' '}
+        <Link to="/impostazioni/home" className="underline underline-offset-2">
+          Scegli cosa mostrare
+        </Link>
+        .
+      </p>
+    );
+  }
+  const render: Record<HomeWidgetId, () => React.ReactNode> = {
+    capture: () => <CaptureWidget />,
+    weather: () => <WeatherWidget />,
+    agenda: () => <AgendaWidget home={home} />,
+    tasks: () => <TasksWidget home={home} />,
+    habits: () => <HabitsWidget home={home} />,
+    review: () => <ReviewWidget home={home} />,
+    markets: () => <MarketsWidget />,
+    onThisDay: () => <OnThisDayWidget home={home} />,
+  };
+  return (
+    <div className="grid gap-4 md:grid-cols-2">
+      {visible.map((widget) => (
+        <Fragment key={widget.id}>{render[widget.id]()}</Fragment>
+      ))}
     </div>
   );
 }

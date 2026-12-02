@@ -34,6 +34,7 @@
     "qrcode": "^1.5.4",
     "rrule-temporal": "2.3.0",
     "temporal-polyfill": "1.0.9",
+    "ts-fsrs": "6.0.1",
     "web-push": "4.0.0",
     "yahoo-finance2": "4.0.6",
     "yaml": "^2.9.1",

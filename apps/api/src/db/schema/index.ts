@@ -5,3 +5,4 @@ export * from './calendar';
 export * from './notifications';
 export * from './drive';
 export * from './market';
+export * from './daily';

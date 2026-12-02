@@ -1,10 +1,18 @@
 import fs from 'node:fs';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
-import { APP_NAME, APP_TIMEZONE, healthSchema, systemStatusSchema } from '@qg/shared';
+import {
+  APP_NAME,
+  APP_TIMEZONE,
+  backupListSchema,
+  backupSchema,
+  healthSchema,
+  systemStatusSchema,
+} from '@qg/shared';
 import type { AppConfig } from '../../config/env';
 import type { DatabaseHandle } from '../../db/client';
 import { getMigrationStatus } from '../../db/migrate';
 import { AppError } from '../../lib/errors';
+import type { BackupService } from '../backup/service';
 
 export interface SystemRoutesOptions {
   config: AppConfig;
@@ -12,10 +20,11 @@ export interface SystemRoutesOptions {
   version: string;
   startedAt: Date;
   migrationsDir?: string;
+  backups: BackupService;
 }
 
 export const systemRoutes: FastifyPluginAsyncZod<SystemRoutesOptions> = async (app, options) => {
-  const { config, database, version, startedAt, migrationsDir } = options;
+  const { config, database, version, startedAt, migrationsDir, backups } = options;
 
   /** Liveness for the Docker healthcheck: public, and says nothing beyond "ok". */
   app.get(
@@ -57,6 +66,17 @@ export const systemRoutes: FastifyPluginAsyncZod<SystemRoutesOptions> = async (a
       time: { now: now.toISOString(), timezone: APP_TIMEZONE },
     };
   });
+
+  app.get('/system/backups', { schema: { response: { 200: backupListSchema } } }, async () =>
+    backups.list(),
+  );
+
+  /** A manual backup; answers when it is on Nextcloud (or has failed: see `status`). */
+  app.post(
+    '/system/backups',
+    { schema: { response: { 201: backupSchema } } },
+    async (_request, reply) => reply.code(201).send(await backups.run('manual')),
+  );
 };
 
 function isDatabaseAlive({ sqlite }: DatabaseHandle): boolean {

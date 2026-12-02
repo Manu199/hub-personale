@@ -1,0 +1,179 @@
+import { screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it } from 'vitest';
+import { HOME_WIDGET_IDS, addDays, type HomeData, type Weather } from '@qg/shared';
+import { romeToday } from '@/lib/rome-time';
+import { habit } from '@/test/fixtures';
+import { findCall, jsonResponse, loggedInApi, renderRoute } from '@/test/render';
+
+const today = romeToday();
+
+const HOME: HomeData = {
+  date: today,
+  agenda: {
+    today: [
+      {
+        key: 'e1',
+        uid: '01937a00-0000-7000-8000-0000000000e1',
+        recurrenceId: null,
+        calendarId: 1,
+        title: 'Verifica di reti',
+        description: '',
+        location: 'Aula 12',
+        allDay: false,
+        start: `${today}T08:00:00.000Z`,
+        end: `${today}T09:00:00.000Z`,
+        reminders: [],
+        recurring: false,
+        overridden: false,
+        sequence: 0,
+      },
+    ],
+    tomorrow: [],
+  },
+  tasks: {
+    overdue: [
+      {
+        key: 't1',
+        uid: '01937a00-0000-7000-8000-0000000000t1',
+        parentUid: null,
+        title: 'Pagare la bolletta',
+        allDay: true,
+        start: addDays(today, -2),
+        priority: 0,
+        project: null,
+        completed: false,
+      },
+    ],
+    today: [],
+    tomorrow: [],
+  },
+  habits: [habit()],
+  review: { new: 3, learning: 1, review: 5, total: 9 },
+  onThisDay: [
+    {
+      id: '01937a00-0000-7000-8000-0000000000d1',
+      title: 'Gita al lago',
+      excerpt: 'Giornata di sole sul Garda.',
+      occurredAt: '2025-12-02T10:00:00.000Z',
+      categoryId: 1,
+      yearsAgo: 1,
+      locked: false,
+    },
+  ],
+  widgets: HOME_WIDGET_IDS.map((id) => ({ id, visible: true })),
+};
+
+const WEATHER: Weather = {
+  location: 'Roma',
+  current: {
+    temperature: 7.4,
+    apparentTemperature: 5.1,
+    code: 2,
+    isDay: true,
+    windSpeed: 9,
+    precipitation: 0,
+  },
+  days: [0, 1, 2].map((offset) => ({
+    date: addDays(today, offset),
+    code: offset === 1 ? 61 : 2,
+    min: 1,
+    max: 10,
+    precipitationProbability: offset === 1 ? 80 : 0,
+    sunrise: '07:38',
+    sunset: '16:41',
+  })),
+  updatedAt: '2026-12-02T09:00:00.000Z',
+  stale: false,
+};
+
+const homeApi = (extra: Parameters<typeof loggedInApi>[0] = {}) =>
+  loggedInApi({
+    'GET /api/home': jsonResponse(HOME),
+    'GET /api/home/weather': jsonResponse(WEATHER),
+    'GET /api/market/watchlist': jsonResponse({ items: [] }),
+    ...extra,
+  });
+
+describe('home', () => {
+  it('shows the day from every module', async () => {
+    homeApi();
+    renderRoute('/');
+    expect(await screen.findByText('Verifica di reti')).toBeInTheDocument();
+    expect(screen.getByText('Pagare la bolletta')).toBeInTheDocument();
+    expect(screen.getByText('Bere acqua')).toBeInTheDocument();
+    expect(screen.getByText('9 schede')).toBeInTheDocument();
+    expect(screen.getByText('Gita al lago')).toBeInTheDocument();
+    expect(await screen.findByText('7°')).toBeInTheDocument();
+    expect(screen.getByText('pioggia 80%')).toBeInTheDocument();
+    expect(screen.getByText('La lista dei titoli è vuota.')).toBeInTheDocument();
+  });
+
+  it('hides the widgets turned off in the settings', async () => {
+    homeApi({
+      'GET /api/home': jsonResponse({
+        ...HOME,
+        widgets: HOME_WIDGET_IDS.map((id) => ({ id, visible: id !== 'onThisDay' })),
+      }),
+    });
+    renderRoute('/');
+    await screen.findByText('Verifica di reti');
+    expect(screen.queryByText('Gita al lago')).not.toBeInTheDocument();
+  });
+
+  it('previews and saves a quick capture', async () => {
+    const fetchMock = homeApi({
+      'POST /api/home/capture': jsonResponse(
+        {
+          kind: 'task',
+          id: '01937a00-0000-7000-8000-0000000000aa',
+          message: 'To-do aggiunto per domani.',
+          url: '/attivita',
+        },
+        201,
+      ),
+    });
+    renderRoute('/');
+    const input = await screen.findByRole('textbox', { name: /Scrivi un appunto/ });
+    await userEvent.type(input, 't: domani compra il latte');
+    expect(screen.getByText(/To-do «compra il latte», scadenza/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Salva' }));
+    expect(await screen.findByText('To-do aggiunto per domani.')).toBeInTheDocument();
+    expect(findCall(fetchMock, 'POST', '/api/home/capture')?.body).toEqual({
+      text: 't: domani compra il latte',
+    });
+    expect(input).toHaveValue('');
+  });
+
+  it('ticks a habit from the Home', async () => {
+    const fetchMock = homeApi({
+      [`PUT /api/habits/1/days/${today}`]: jsonResponse(
+        habit({ today: { date: today, count: 1, due: true, done: true } }),
+      ),
+    });
+    renderRoute('/');
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Segna «Bere acqua» come fatta' }),
+    );
+    await waitFor(() => {
+      expect(findCall(fetchMock, 'PUT', `/api/habits/1/days/${today}`)?.body).toEqual({
+        count: 1,
+      });
+    });
+  });
+
+  it('completes an overdue to-do', async () => {
+    const fetchMock = homeApi({
+      'PUT /api/tasks/01937a00-0000-7000-8000-0000000000t1/completed': jsonResponse({}),
+    });
+    renderRoute('/');
+    const row = (await screen.findByText('Pagare la bolletta')).closest('li');
+    await userEvent.click(within(row!).getByRole('checkbox'));
+    await waitFor(() => {
+      expect(
+        findCall(fetchMock, 'PUT', '/api/tasks/01937a00-0000-7000-8000-0000000000t1/completed')
+          ?.body,
+      ).toEqual({ completed: true });
+    });
+  });
+});

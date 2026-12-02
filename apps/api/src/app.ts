@@ -1,3 +1,4 @@
+import path from 'node:path';
 import compress from '@fastify/compress';
 import cookie from '@fastify/cookie';
 import rateLimit from '@fastify/rate-limit';
@@ -15,10 +16,12 @@ import { FxService } from './integrations/market/fx';
 import type { MarketDataProvider } from './integrations/market/provider';
 import { YahooProvider } from './integrations/market/yahoo';
 import { NextcloudClient } from './integrations/nextcloud/client';
+import { WeatherClient } from './integrations/weather/open-meteo';
 import { startJobs } from './jobs/scheduler';
 import { ChangeBus } from './lib/change-bus';
 import { AppError } from './lib/errors';
 import { authRoutes } from './modules/auth/routes';
+import { BackupService, NIGHTLY_HOUR, NIGHTLY_MINUTE } from './modules/backup/service';
 import { AuthService } from './modules/auth/service';
 import { CalendarService } from './modules/calendar/calendars';
 import { EventService } from './modules/calendar/events';
@@ -30,6 +33,10 @@ import { diaryRoutes } from './modules/diary/routes';
 import { DiaryTransfer } from './modules/diary/transfer';
 import { VaultService } from './modules/diary/vault';
 import { AttachmentService } from './modules/drive/attachments';
+import { habitRoutes } from './modules/habits/routes';
+import { HabitService } from './modules/habits/service';
+import { homeRoutes } from './modules/home/routes';
+import { HomeService } from './modules/home/service';
 import { attachmentRoutes, driveRoutes } from './modules/drive/routes';
 import { DriveService } from './modules/drive/service';
 import { UploadService } from './modules/drive/uploads';
@@ -41,6 +48,8 @@ import { notificationRoutes } from './modules/notifications/routes';
 import { SecurityAlerts } from './modules/notifications/security-alerts';
 import { NotificationService } from './modules/notifications/service';
 import { ReminderService } from './modules/reminders/service';
+import { reviewRoutes } from './modules/review/routes';
+import { ReviewService } from './modules/review/service';
 import { systemRoutes } from './modules/system/routes';
 import { taskRoutes } from './modules/tasks/routes';
 import { TaskService } from './modules/tasks/service';
@@ -87,6 +96,10 @@ export interface AppServices {
   market: MarketService;
   portfolio: PortfolioService;
   priceAlerts: AlertService;
+  habits: HabitService;
+  review: ReviewService;
+  home: HomeService;
+  backups: BackupService;
 }
 
 declare module 'fastify' {
@@ -230,6 +243,29 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
   app.addHook('onClose', async () => {
     market.stop();
   });
+
+  const habits = new HabitService(database, now);
+  const review = await ReviewService.create(database, now);
+  const home = new HomeService({
+    database,
+    entries,
+    categories,
+    calendars,
+    events,
+    tasks,
+    habits,
+    review,
+    now,
+  });
+  const weather = new WeatherClient(config.weather, outbound, now);
+  const backups = new BackupService({
+    database,
+    drive,
+    notifications,
+    log: app.log,
+    now,
+    workDir: path.join(config.dataDir, 'backups'),
+  });
   entries.onPurged = (uids) => {
     for (const uid of uids) void attachments.removeEntryFolder(uid);
   };
@@ -247,6 +283,10 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
     market,
     portfolio,
     priceAlerts,
+    habits,
+    review,
+    home,
+    backups,
   });
 
   /** Housekeeping: sessions, lockouts, idle vault keys, the 30-day trashes, old reminders. */
@@ -260,6 +300,7 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
     alerts.cleanup();
     uploads.cleanup();
     market.cleanup();
+    backups.cleanup();
   };
   cleanup();
   reminders.planAll();
@@ -276,6 +317,14 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
           { name: 'nextcloud-health', pattern: '*/30 * * * * *', run: () => drive.healthCheck() },
           // Prices: Yahoo polling (and Finnhub previous close); real-time trades arrive anyway.
           { name: 'market-refresh', pattern: '5 * * * * *', run: () => market.refresh() },
+          // Nightly backup to Nextcloud (Italian time: the container runs with TZ=Europe/Rome).
+          {
+            name: 'backup',
+            pattern: `${String(NIGHTLY_MINUTE)} ${String(NIGHTLY_HOUR)} * * *`,
+            run: () => backups.nightly(),
+          },
+          // Missed the night (server off, Nextcloud down): try again later.
+          { name: 'backup-catch-up', pattern: '45 * * * *', run: () => backups.catchUp() },
         ],
         app.log,
       );
@@ -301,6 +350,9 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
     portfolio,
     alerts: priceAlerts,
   });
+  await app.register(habitRoutes, { prefix: '/api/habits', habits });
+  await app.register(reviewRoutes, { prefix: '/api/review', review });
+  await app.register(homeRoutes, { prefix: '/api/home', home, weather });
   registerStream(app, market);
   await app.register(icsRoutes, { feeds });
   await app.register(systemRoutes, {
@@ -309,6 +361,7 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
     database,
     version: options.version ?? packageJson.version,
     startedAt: options.startedAt ?? new Date(),
+    backups,
     ...(options.migrationsDir ? { migrationsDir: options.migrationsDir } : {}),
   });
 

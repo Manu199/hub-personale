@@ -162,6 +162,15 @@ describe('browsing and managing files', () => {
     expect(res.headers['content-range']).toBe('bytes 0-2/7');
     expect(res.body).toBe('PNG');
 
+    // Files go out as they are: compressing them broke the forwarded Content-Length.
+    const big = 'x'.repeat(50_000);
+    nc.addFile('/Doc/grande.txt', big);
+    res = await call('GET', '/api/drive/file?path=/Doc/grande.txt', undefined, {
+      'accept-encoding': 'br, gzip',
+    });
+    expect(res.headers['content-encoding']).toBeUndefined();
+    expect(res.body).toBe(big);
+
     expect(
       (await call('GET', '/api/drive/preview?path=/Foto/gatto.png')).headers['content-type'],
     ).toBe('image/png');

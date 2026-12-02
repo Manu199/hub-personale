@@ -1,10 +1,12 @@
 import {
   CalendarDays,
+  GraduationCap,
   HardDrive,
   Home,
   LineChart,
   ListChecks,
   NotebookPen,
+  Repeat,
   Settings,
   type LucideIcon,
 } from 'lucide-react';
@@ -27,6 +29,8 @@ export const NAV_ITEMS: NavItem[] = [
   { to: '/diario', label: 'Diario', icon: NotebookPen, shortcut: 'd', bottomBar: true },
   { to: '/calendario', label: 'Calendario', icon: CalendarDays, shortcut: 'c', bottomBar: true },
   { to: '/attivita', label: 'Attività', icon: ListChecks, shortcut: 't' },
+  { to: '/abitudini', label: 'Abitudini', icon: Repeat, shortcut: 'a' },
+  { to: '/ripasso', label: 'Ripasso', icon: GraduationCap, shortcut: 'r' },
   { to: '/drive', label: 'Drive', icon: HardDrive, shortcut: 'f', bottomBar: true },
   { to: '/mercati', label: 'Mercati', icon: LineChart, shortcut: 'm' },
   { to: '/impostazioni', label: 'Impostazioni', icon: Settings, shortcut: 'i' },

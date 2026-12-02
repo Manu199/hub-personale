@@ -1,0 +1,216 @@
+import { z } from 'zod';
+import {
+  addDays,
+  entryInputSchema,
+  eventInputSchema,
+  homeWidgetSchema,
+  normalizeHomeWidgets,
+  parseCapture,
+  taskInputSchema,
+  type CaptureResult,
+  type HomeData,
+  type HomeWidget,
+} from '@qg/shared';
+import type { DatabaseHandle } from '../../db/client';
+import { AppError } from '../../lib/errors';
+import { fromRomeWallTime, localDateOf } from '../../lib/time';
+import type { CalendarService } from '../calendar/calendars';
+import type { EventService } from '../calendar/events';
+import type { CategoryService } from '../diary/categories';
+import type { EntryService } from '../diary/entries';
+import type { HabitService } from '../habits/service';
+import type { ReviewService } from '../review/service';
+import { getSetting, setSetting } from '../settings/repo';
+import { toTaskOccurrence, type TaskService } from '../tasks/service';
+
+const WIDGETS_KEY = 'home.widgets';
+/** Diary category of quick-capture entries (the first category if it was renamed). */
+const CAPTURE_CATEGORY = 'Appunti';
+
+const dayFormat = new Intl.DateTimeFormat('it-IT', {
+  weekday: 'long',
+  day: 'numeric',
+  month: 'long',
+  timeZone: 'UTC',
+});
+
+export interface HomeDeps {
+  database: DatabaseHandle;
+  entries: EntryService;
+  categories: CategoryService;
+  calendars: CalendarService;
+  events: EventService;
+  tasks: TaskService;
+  habits: HabitService;
+  review: ReviewService;
+  now: () => number;
+}
+
+/** "Oggi": one request with everything the Home shows, and the quick-capture field. */
+export class HomeService {
+  constructor(private readonly deps: HomeDeps) {}
+
+  private today(): string {
+    return localDateOf(this.deps.now());
+  }
+
+  widgets(): HomeWidget[] {
+    return normalizeHomeWidgets(
+      getSetting(this.deps.database.db, WIDGETS_KEY, z.array(homeWidgetSchema), []),
+    );
+  }
+
+  setWidgets(widgets: HomeWidget[]): HomeWidget[] {
+    const normalized = normalizeHomeWidgets(widgets);
+    setSetting(this.deps.database.db, WIDGETS_KEY, normalized, new Date(this.deps.now()));
+    return normalized;
+  }
+
+  home(sessionId: string): HomeData {
+    const today = this.today();
+    const tomorrow = addDays(today, 1);
+    const startOf = (date: string) => fromRomeWallTime(date, 0, 0);
+    const { events, tasks, habits, review, entries } = this.deps;
+
+    const agendaEvents = events.occurrences(today, addDays(today, 2));
+    const startsOn = (start: string, allDay: boolean, end: string, date: string) => {
+      if (allDay) return start <= date && end > date;
+      const from = startOf(date);
+      const to = startOf(addDays(date, 1));
+      return Date.parse(start) < to && Date.parse(end) > from;
+    };
+    const openTasks = (from: number, to: number) =>
+      tasks.dueBetween(from, to, { includeCompleted: false }).map(toTaskOccurrence);
+
+    return {
+      date: today,
+      agenda: {
+        today: agendaEvents.filter((event) =>
+          startsOn(event.start, event.allDay, event.end, today),
+        ),
+        tomorrow: agendaEvents.filter((event) =>
+          startsOn(event.start, event.allDay, event.end, tomorrow),
+        ),
+      },
+      tasks: {
+        // Due before today, or earlier today at a time already gone.
+        overdue: openTasks(0, startOf(today)).concat(
+          openTasks(startOf(today), this.deps.now()).filter((task) => !task.allDay),
+        ),
+        today: openTasks(startOf(today), startOf(tomorrow)).filter(
+          (task) => task.allDay || Date.parse(task.start) >= this.deps.now(),
+        ),
+        tomorrow: openTasks(startOf(tomorrow), startOf(addDays(today, 2))),
+      },
+      habits: habits.dueToday(),
+      review: review.counts(),
+      onThisDay: entries.onThisDay(today, sessionId),
+      widgets: this.widgets(),
+    };
+  }
+
+  /** Creates a diary entry, a to-do or an event from one line (see parseCapture). */
+  capture(text: string, sessionId: string): CaptureResult {
+    const now = this.deps.now();
+    const today = this.today();
+    const parsed = parseCapture(text, today);
+    const when = (date: string) => {
+      if (date === today) return 'oggi';
+      if (date === addDays(today, 1)) return 'domani';
+      return dayFormat.format(new Date(`${date}T00:00:00Z`));
+    };
+
+    switch (parsed.kind) {
+      case 'invalid':
+        throw new AppError(400, 'BAD_REQUEST', parsed.message);
+      case 'entry': {
+        const categories = this.deps.categories.list();
+        const category =
+          this.deps.categories.findByName(CAPTURE_CATEGORY) ?? categories.at(0) ?? null;
+        if (!category) {
+          throw new AppError(400, 'BAD_REQUEST', 'Crea prima una categoria del diario.');
+        }
+        const entry = this.deps.entries.create(
+          entryInputSchema.parse({
+            title: null,
+            body: parsed.body,
+            occurredAt: new Date(now).toISOString(),
+            categoryId: category.id,
+            important: false,
+            pinned: false,
+            review: false,
+            private: false,
+            tags: [],
+          }),
+          sessionId,
+        );
+        return {
+          kind: 'entry',
+          id: entry.id,
+          message: `Voce salvata nel diario («${category.name}»).`,
+          url: `/diario/${entry.id}`,
+        };
+      }
+      case 'task': {
+        const dueAt =
+          parsed.dueDate !== null && parsed.dueTime !== null
+            ? new Date(fromRomeWallTime(parsed.dueDate, ...hoursAndMinutes(parsed.dueTime)))
+            : null;
+        const task = this.deps.tasks.create(
+          taskInputSchema.parse({
+            title: parsed.title,
+            notes: '',
+            dueDate: dueAt === null ? parsed.dueDate : null,
+            dueAt: dueAt?.toISOString() ?? null,
+            priority: 0,
+            project: null,
+            reminders: [],
+            parentUid: null,
+          }),
+        );
+        const due =
+          parsed.dueDate === null
+            ? ''
+            : ` per ${when(parsed.dueDate)}${parsed.dueTime === null ? '' : ` alle ${parsed.dueTime}`}`;
+        return { kind: 'task', id: task.uid, message: `To-do aggiunta${due}.`, url: '/attivita' };
+      }
+      case 'event': {
+        const calendar = this.deps.calendars.list().at(0);
+        if (!calendar) throw new AppError(400, 'BAD_REQUEST', 'Crea prima un calendario.');
+        const allDay = parsed.startTime === null;
+        const input = eventInputSchema.parse({
+          calendarId: calendar.id,
+          title: parsed.title,
+          description: '',
+          location: '',
+          allDay,
+          start: allDay
+            ? parsed.date
+            : new Date(
+                fromRomeWallTime(parsed.date, ...hoursAndMinutes(parsed.startTime ?? '00:00')),
+              ).toISOString(),
+          end: allDay
+            ? addDays(parsed.date, 1)
+            : new Date(
+                fromRomeWallTime(parsed.date, ...hoursAndMinutes(parsed.endTime ?? '23:59')),
+              ).toISOString(),
+          rrule: null,
+          reminders: [],
+        });
+        const event = this.deps.events.create(input);
+        const time = allDay ? ' (tutto il giorno)' : ` alle ${parsed.startTime ?? ''}`;
+        return {
+          kind: 'event',
+          id: event.event.uid,
+          message: `Evento aggiunto in «${calendar.name}» per ${when(parsed.date)}${time}.`,
+          url: `/calendario?data=${parsed.date}`,
+        };
+      }
+    }
+  }
+}
+
+function hoursAndMinutes(time: string): [number, number] {
+  const [hours = 0, minutes = 0] = time.split(':').map(Number);
+  return [hours, minutes];
+}

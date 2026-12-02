@@ -7,19 +7,10 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import { isTyping } from '@/lib/is-typing';
 import { NAV_ITEMS } from './nav-items';
 
 const SEQUENCE_TIMEOUT_MS = 1200;
-
-/** True when the user is typing: shortcuts must never steal keystrokes from a field. */
-function isTyping(target: EventTarget | null): boolean {
-  if (!(target instanceof HTMLElement)) return false;
-  return (
-    target.isContentEditable ||
-    ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName) ||
-    target.closest('[role="dialog"]') !== null
-  );
-}
 
 /**
  * Global keyboard shortcuts: `g` then a letter to jump to a section, `?` for the list.

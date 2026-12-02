@@ -39,6 +39,7 @@ const child = spawn(process.execPath, ['apps/api/dist/main.js'], {
     NEXTCLOUD_URL: `http://127.0.0.1:${nextcloudPort}`,
     NEXTCLOUD_USER: 'qg',
     NEXTCLOUD_APP_PASSWORD: 'app-password-test',
+    OPEN_METEO_URL: `http://127.0.0.1:${nextcloudPort}`,
   },
 });
 

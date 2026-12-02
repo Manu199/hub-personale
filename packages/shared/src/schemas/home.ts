@@ -1,0 +1,158 @@
+import { z } from 'zod';
+import { eventOccurrenceSchema, taskOccurrenceSchema } from './calendar';
+import { ENTRY_BODY_MAX } from './diary';
+import { habitSchema } from './habits';
+import { reviewCountsSchema } from './review';
+
+export const HOME_WIDGET_IDS = [
+  'capture',
+  'weather',
+  'agenda',
+  'tasks',
+  'habits',
+  'review',
+  'markets',
+  'onThisDay',
+] as const;
+export type HomeWidgetId = (typeof HOME_WIDGET_IDS)[number];
+export const HOME_WIDGET_LABELS: Record<HomeWidgetId, string> = {
+  capture: 'Cattura rapida',
+  weather: 'Meteo',
+  agenda: 'Impegni di oggi e domani',
+  tasks: 'To-do in scadenza',
+  habits: 'Abitudini di oggi',
+  review: 'Da ripassare oggi',
+  markets: 'Mercati',
+  onThisDay: 'Un anno fa oggi',
+};
+
+export const homeWidgetSchema = z.object({ id: z.enum(HOME_WIDGET_IDS), visible: z.boolean() });
+export type HomeWidget = z.infer<typeof homeWidgetSchema>;
+export const homeWidgetsSchema = z.object({ widgets: z.array(homeWidgetSchema) });
+
+/** Saved order with unknown ids dropped, duplicates removed and new widgets appended (visible). */
+export function normalizeHomeWidgets(widgets: readonly HomeWidget[]): HomeWidget[] {
+  const seen = new Set<HomeWidgetId>();
+  const result: HomeWidget[] = [];
+  for (const widget of widgets) {
+    if (!HOME_WIDGET_IDS.includes(widget.id) || seen.has(widget.id)) continue;
+    seen.add(widget.id);
+    result.push({ id: widget.id, visible: widget.visible });
+  }
+  for (const id of HOME_WIDGET_IDS) if (!seen.has(id)) result.push({ id, visible: true });
+  return result;
+}
+
+export const onThisDayEntrySchema = z.object({
+  id: z.string(),
+  title: z.string().nullable(),
+  excerpt: z.string().nullable(),
+  occurredAt: z.iso.datetime(),
+  categoryId: z.number().int(),
+  yearsAgo: z.number().int(),
+  /** Private entry while the vault is locked: only the date is shown. */
+  locked: z.boolean(),
+});
+export type OnThisDayEntry = z.infer<typeof onThisDayEntrySchema>;
+
+export const homeSchema = z.object({
+  /** Today in Italy. */
+  date: z.string(),
+  agenda: z.object({
+    today: z.array(eventOccurrenceSchema),
+    tomorrow: z.array(eventOccurrenceSchema),
+  }),
+  tasks: z.object({
+    overdue: z.array(taskOccurrenceSchema),
+    today: z.array(taskOccurrenceSchema),
+    tomorrow: z.array(taskOccurrenceSchema),
+  }),
+  /** Active habits due today (daily on one of their days, weekly ones always). */
+  habits: z.array(habitSchema),
+  review: reviewCountsSchema,
+  onThisDay: z.array(onThisDayEntrySchema),
+  widgets: z.array(homeWidgetSchema),
+});
+export type HomeData = z.infer<typeof homeSchema>;
+
+export const captureInputSchema = z.object({
+  text: z
+    .string()
+    .trim()
+    .min(1, { error: 'Scrivi qualcosa.' })
+    .max(ENTRY_BODY_MAX, { error: 'Testo troppo lungo.' }),
+});
+
+export const captureResultSchema = z.object({
+  kind: z.enum(['entry', 'task', 'event']),
+  /** Entry, task or event uid. */
+  id: z.string(),
+  /** "Voce di diario salvata", "To-do per domani"… */
+  message: z.string(),
+  /** Where to open what was created. */
+  url: z.string(),
+});
+export type CaptureResult = z.infer<typeof captureResultSchema>;
+
+// --- Weather --------------------------------------------------------------------------------
+
+export const weatherDaySchema = z.object({
+  date: z.string(),
+  code: z.number().int(),
+  min: z.number(),
+  max: z.number(),
+  /** Highest hourly probability of rain, percent. */
+  precipitationProbability: z.number().nullable(),
+  sunrise: z.string().nullable(),
+  sunset: z.string().nullable(),
+});
+
+export const weatherSchema = z.object({
+  location: z.string(),
+  current: z.object({
+    temperature: z.number(),
+    apparentTemperature: z.number(),
+    code: z.number().int(),
+    isDay: z.boolean(),
+    windSpeed: z.number(),
+    precipitation: z.number(),
+  }),
+  /** Today and the next two days. */
+  days: z.array(weatherDaySchema),
+  /** When Open-Meteo answered. */
+  updatedAt: z.iso.datetime(),
+  /** Open-Meteo did not answer: these are the last known values. */
+  stale: z.boolean(),
+});
+export type Weather = z.infer<typeof weatherSchema>;
+
+export type WeatherIcon =
+  | 'clear'
+  | 'partly-cloudy'
+  | 'cloudy'
+  | 'fog'
+  | 'drizzle'
+  | 'rain'
+  | 'snow'
+  | 'showers'
+  | 'thunderstorm';
+
+/** WMO weather codes (as used by Open-Meteo) in Italian. */
+export function describeWeather(code: number): { label: string; icon: WeatherIcon } {
+  if (code === 0) return { label: 'Sereno', icon: 'clear' };
+  if (code === 1) return { label: 'Poco nuvoloso', icon: 'partly-cloudy' };
+  if (code === 2) return { label: 'Parzialmente nuvoloso', icon: 'partly-cloudy' };
+  if (code === 3) return { label: 'Coperto', icon: 'cloudy' };
+  if (code === 45 || code === 48) return { label: 'Nebbia', icon: 'fog' };
+  if (code >= 51 && code <= 57) return { label: 'Pioviggine', icon: 'drizzle' };
+  if (code === 61) return { label: 'Pioggia debole', icon: 'rain' };
+  if (code === 63) return { label: 'Pioggia', icon: 'rain' };
+  if (code === 65) return { label: 'Pioggia forte', icon: 'rain' };
+  if (code === 66 || code === 67) return { label: 'Pioggia gelata', icon: 'rain' };
+  if (code === 71 || code === 73 || code === 75 || code === 77)
+    return { label: 'Neve', icon: 'snow' };
+  if (code >= 80 && code <= 82) return { label: 'Rovesci', icon: 'showers' };
+  if (code === 85 || code === 86) return { label: 'Rovesci di neve', icon: 'snow' };
+  if (code >= 95) return { label: 'Temporale', icon: 'thunderstorm' };
+  return { label: 'Variabile', icon: 'partly-cloudy' };
+}

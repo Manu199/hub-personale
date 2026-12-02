@@ -6,15 +6,16 @@ repetition) running in the owner's homelab. Full spec: `docs/PROMPT.md`. Approve
 
 ## Phase status
 
-| Phase                                      | Status                                                                                                                                           |
-| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| 0 — Plan, scaffolding, Docker              | done — image verified on Docker Desktop 29.10 (healthy, ~47 MB RAM)                                                                              |
-| 1 — Login and shell                        | done — auth, 2FA, lockout, sessions, settings, PWA; verified in Docker                                                                           |
-| 2 — Diary                                  | done — entries, categories, tags, FTS5 search, links, trash, vault, Obsidian ZIP export/import (attachments arrive with Phase 4)                 |
-| 3 — Calendar/to-do                         | done — events with RRULE + exceptions, to-do with subtasks, reminders (Web Push + ntfy), private .ics feed, login alerts                         |
-| 4 — Drive                                  | done — Nextcloud WebDAV browser, chunked upload v2 with resume, public links, circuit breaker, diary attachments (encrypted for private entries) |
-| 5 — Stocks                                 | done — watchlist, Yahoo + Finnhub WS real time, exchange calendar, SSE stream, portfolio (big.js, ECB rates), price alerts                       |
-| 6 — Home/habits/review/backup · 7 — Extras | to do (owner asked to go straight on to the next phase after each one)                                                                           |
+| Phase                         | Status                                                                                                                                           |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 0 — Plan, scaffolding, Docker | done — image verified on Docker Desktop 29.10 (healthy, ~47 MB RAM)                                                                              |
+| 1 — Login and shell           | done — auth, 2FA, lockout, sessions, settings, PWA; verified in Docker                                                                           |
+| 2 — Diary                     | done — entries, categories, tags, FTS5 search, links, trash, vault, Obsidian ZIP export/import (attachments arrive with Phase 4)                 |
+| 3 — Calendar/to-do            | done — events with RRULE + exceptions, to-do with subtasks, reminders (Web Push + ntfy), private .ics feed, login alerts                         |
+| 4 — Drive                     | done — Nextcloud WebDAV browser, chunked upload v2 with resume, public links, circuit breaker, diary attachments (encrypted for private entries) |
+| 5 — Stocks                    | done — watchlist, Yahoo + Finnhub WS real time, exchange calendar, SSE stream, portfolio (big.js, ECB rates), price alerts                       |
+| 6 — Home/habits/review/backup | done — Home widgets + quick capture, weather, habits, FSRS review (basic/cloze), nightly backup to Nextcloud + CLI restore                       |
+| 7 — Extras                    | to do (owner asked to go straight on to the next phase after each one)                                                                           |
 
 Working rules from the owner: work phase by phase; at the end of each phase run `pnpm check`,
 commit, list what the owner should try, then **stop and wait**. No TODOs, placeholders or fake
@@ -158,3 +159,18 @@ Maintenance CLI inside the container: `docker compose exec qg node dist/cli.js <
   rechecked; web side `lib/live.ts` (`useLiveQuote`). Tests: `FakeMarketProvider`, `FakeSocket`.
 - Response schemas must not contain zod transforms (the serializer encodes): keep separate
   input schemas (e.g. `quickFoldersInputSchema`).
+- **Home/habits/review/backup (Phase 6)**: `/api/home` aggregates every module (widgets order in
+  setting `home.widgets`, `normalizeHomeWidgets`); quick capture parsed by shared
+  `parseCapture` (web preview = server behaviour). Weather: `WeatherClient` (Open-Meteo, 15 min
+  cache, stale fallback); `OPEN_METEO_URL` points e2e/preview at the fake Nextcloud server, which
+  also answers `/v1/forecast`. Habits: weekdays bitmask, logs per day, stats in
+  `habits/stats.ts` (today never breaks a streak; weekly = Mon-Sun weeks). Review: ts-fsrs 6
+  `DefaultScheduler({ version: 'FSRS-7' })`, Date objects only; cloze `{{cN::…::hint}}` → one
+  card per ordinal sharing `group_id`; never for private entries or categories without
+  `srs_enabled`; undo restores the previous state from `card_reviews`. Backup: `VACUUM INTO` +
+  `quick_check` + gzip → `/QG/Backup`, 7 daily / 4 weekly / 5 manual, 03:30 job + hourly catch-up;
+  restore only via CLI with the server stopped (`restore --nextcloud|--locale|<file> --conferma`).
+- **File downloads are never compressed** (`compress: false` on drive file/preview/attachment
+  routes): @fastify/compress kept the forwarded Content-Length and broke the body.
+- Review session timing uses `event.timeStamp - performance.now()` at mount (react-hooks purity
+  forbids `Date.now()` in render-scope handlers).

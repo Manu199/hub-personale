@@ -154,6 +154,46 @@ Le scelte già valide:
   Proxy Manager funziona senza impostazioni extra (QG invia `X-Accel-Buffering: no`).
 - Dati solo informativi, non consulenza finanziaria.
 
+## Home, abitudini e ripasso
+
+- **Oggi** (pagina iniziale): cattura rapida, meteo (Open-Meteo, senza chiave; località in
+  `WEATHER_LOCATION`/`WEATHER_LATITUDE`/`WEATHER_LONGITUDE`), impegni di oggi e domani, to-do in
+  scadenza, abitudini da spuntare, schede da ripassare, mercati in diretta e «Un anno fa oggi».
+  Quali riquadri vedere e in che ordine: Impostazioni → Home.
+- **Cattura rapida:** senza prefisso diventa una voce di diario (categoria «Appunti»);
+  `t: domani 18:00 chiama Marco` crea un to-do, `e: ven 9-11 verifica` un evento. Capisce oggi,
+  domani, dopodomani, i giorni della settimana, `12/12` e `24 dicembre`.
+- **Abitudini:** giornaliere (su alcuni giorni, anche più volte al giorno) o settimanali (N volte
+  a settimana, da lunedì a domenica). Serie, record, costanza degli ultimi 30 giorni / 12
+  settimane e storico dell'anno; un giorno dimenticato si segna dalla striscia degli ultimi 7.
+- **Ripasso:** schede «domanda e risposta» o «testo con lacune» (`{{c1::parola}}`, una scheda per
+  lacuna) create dalle voci delle categorie con il ripasso attivo (mai dalle voci 🔒). Algoritmo
+  FSRS (ts-fsrs): nuove schede al giorno e ritenzione desiderata in Impostazioni → Ripasso.
+  Durante il ripasso: spazio mostra la risposta, 1–4 valuta, Z annulla l'ultima.
+
+## Backup e ripristino
+
+Ogni notte alle 03:30 QG copia il database (`VACUUM INTO`, a caldo), lo verifica, lo comprime e
+lo carica su Nextcloud in `/QG/Backup`: 7 copie giornaliere, 4 settimanali (domenica) e le ultime
+5 manuali. Se il server era spento, il backup recupera da solo entro qualche ora; se fallisce
+arriva una notifica. L'ultima copia resta anche nel volume dei dati (`/data/backups`). Elenco,
+download e «Esegui un backup ora» sono in Impostazioni → Backup. I file del Drive sono già su
+Nextcloud e non fanno parte del backup.
+
+Per ripristinare (sul server, nella cartella di QG):
+
+```powershell
+docker compose stop qg
+docker compose run --rm qg node dist/cli.js restore --elenco
+docker compose run --rm qg node dist/cli.js restore --nextcloud --conferma
+docker compose start qg
+```
+
+`--nextcloud nome-del-file` sceglie un backup preciso, `--locale` usa la copia nel volume (se
+Nextcloud non risponde), oppure si passa il percorso di un file `.sqlite.gz`. Senza `--conferma`
+il comando dice solo cosa farebbe. Il database sostituito resta accanto come
+`qg.db.before-restore-<data>`; le migrazioni mancanti si applicano al riavvio.
+
 ## Struttura
 
 ```

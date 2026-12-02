@@ -7,14 +7,21 @@
  * During development: pnpm cli <command>   (e.g. pnpm hash-password)
  */
 import { randomBytes } from 'node:crypto';
-import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from '@qg/shared';
+import fs from 'node:fs';
+import path from 'node:path';
+import { Readable } from 'node:stream';
+import { pipeline } from 'node:stream/promises';
+import type { ReadableStream as WebReadableStream } from 'node:stream/web';
+import { BACKUP_FOLDER, PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from '@qg/shared';
 import { ConfigError, loadConfig } from './config/env';
 import { openDatabase, type DatabaseHandle } from './db/client';
 import { getMigrationStatus, runMigrations } from './db/migrate';
+import { NextcloudClient } from './integrations/nextcloud/client';
 import { sha256Hex } from './lib/crypto';
 import { PromptCancelledError, promptHidden } from './lib/prompt';
 import { hashPassword } from './modules/auth/password';
 import * as authRepo from './modules/auth/repo';
+import { restoreDatabase, RestoreError } from './modules/backup/restore';
 
 interface Command {
   description: string;
@@ -61,6 +68,76 @@ async function askNewPassword(): Promise<string> {
 }
 
 class CliError extends Error {}
+
+function nextcloudClient(): NextcloudClient {
+  const config = loadConfig();
+  if (!config.nextcloud) {
+    throw new CliError('Nextcloud non è configurato nel file .env (NEXTCLOUD_URL, …).');
+  }
+  return new NextcloudClient(config.nextcloud, fetch, Date.now);
+}
+
+async function remoteBackups() {
+  const { entries } = await nextcloudClient().list(BACKUP_FOLDER);
+  return entries
+    .filter((entry) => entry.kind === 'file' && entry.name.endsWith('.sqlite.gz'))
+    .sort((a, b) => (b.modifiedAt ?? '').localeCompare(a.modifiedAt ?? ''));
+}
+
+function formatSize(bytes: number): string {
+  return bytes < 1024 * 1024
+    ? `${(bytes / 1024).toFixed(0)} KB`
+    : `${(bytes / 1024 / 1024).toFixed(1)} MB`;
+}
+
+/** Picks the backup to restore and returns a local file. */
+async function restoreSource(args: string[]): Promise<string> {
+  const config = loadConfig();
+  const workDir = path.join(config.dataDir, 'backups');
+  const flagIndex = args.indexOf('--nextcloud');
+  if (flagIndex !== -1) {
+    const wanted = args[flagIndex + 1]?.startsWith('--') ? undefined : args[flagIndex + 1];
+    const backups = await remoteBackups();
+    const chosen = wanted ? backups.find((entry) => entry.name === wanted) : backups[0];
+    if (!chosen) {
+      throw new CliError(
+        wanted
+          ? `Backup «${wanted}» non trovato in ${BACKUP_FOLDER} (vedi: restore --elenco).`
+          : `Nessun backup in ${BACKUP_FOLDER} su Nextcloud.`,
+      );
+    }
+    fs.mkdirSync(workDir, { recursive: true });
+    const target = path.join(workDir, chosen.name);
+    console.log(`Scarico ${chosen.name} (${formatSize(chosen.size)}) da Nextcloud…`);
+    const response = await nextcloudClient().download(chosen.path);
+    if (!response.ok || !response.body) {
+      throw new CliError(`Download non riuscito (HTTP ${String(response.status)}).`);
+    }
+    await pipeline(
+      Readable.fromWeb(response.body as WebReadableStream<Uint8Array>),
+      fs.createWriteStream(target),
+    );
+    return target;
+  }
+  if (args.includes('--locale')) {
+    const local = fs.existsSync(workDir)
+      ? fs
+          .readdirSync(workDir)
+          .filter((name) => /^qg-.*\.sqlite\.gz$/.test(name))
+          .sort()
+      : [];
+    const latest = local.at(-1);
+    if (!latest) throw new CliError(`Nessun backup locale in ${workDir}.`);
+    return path.join(workDir, latest);
+  }
+  const file = args.find((arg) => !arg.startsWith('--'));
+  if (!file) {
+    throw new CliError(
+      'Indica cosa ripristinare: un file, --nextcloud [nome] oppure --locale (vedi: restore --elenco).',
+    );
+  }
+  return path.resolve(file);
+}
 
 const COMMANDS: Record<string, Command> = {
   'hash-password': {
@@ -150,6 +227,51 @@ const COMMANDS: Record<string, Command> = {
         console.log(`Verifica in due passaggi disattivata. Sessioni chiuse: ${revoked}.`);
         console.log('Accedi con la sola password e riattivala dalle Impostazioni.');
       });
+    },
+  },
+
+  restore: {
+    description:
+      'Ripristina il database da un backup, a server fermo: <file> | --nextcloud [nome] | --locale | --elenco',
+    async run(args) {
+      if (args.includes('--elenco')) {
+        const backups = await remoteBackups();
+        if (backups.length === 0) console.log(`Nessun backup in ${BACKUP_FOLDER}.`);
+        for (const entry of backups) {
+          console.log(`  ${entry.name.padEnd(48)} ${formatSize(entry.size)}`);
+        }
+        return;
+      }
+      const config = loadConfig();
+      // While QG runs, SQLite keeps the -shm file next to the database.
+      if (fs.existsSync(`${config.databasePath}-shm`) && !args.includes('--forza')) {
+        throw new CliError(
+          'Sembra che QG sia in esecuzione: fermalo prima (docker compose stop qg) e ripeti il ' +
+            'comando con docker compose run --rm qg node dist/cli.js restore …\n' +
+            'Se sei sicuro che sia fermo (era andato in crash), aggiungi --forza.',
+        );
+      }
+      const source = await restoreSource(args);
+      if (!args.includes('--conferma')) {
+        console.log(`\nRipristinerei ${source}`);
+        console.log(`al posto di ${config.databasePath} (che verrebbe conservato a parte).`);
+        console.log('Tutto quello che hai scritto dopo questo backup andrebbe perso.');
+        console.log('Per procedere ripeti il comando aggiungendo --conferma.');
+        return;
+      }
+      try {
+        const result = await restoreDatabase(source, config.databasePath);
+        console.log(`Database ripristinato da ${path.basename(source)}.`);
+        if (result.previousCopy) {
+          console.log(`Il database precedente è conservato in ${result.previousCopy}.`);
+        }
+        console.log(
+          'Ora riavvia QG (docker compose start qg): eventuali migrazioni si applicano da sole.',
+        );
+      } catch (error) {
+        if (error instanceof RestoreError) throw new CliError(error.message);
+        throw error;
+      }
     },
   },
 

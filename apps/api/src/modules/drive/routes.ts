@@ -116,6 +116,8 @@ export const driveRoutes: FastifyPluginAsyncZod<{
   app.get(
     '/file',
     {
+      // Files are streamed as they are (already compressed, or a byte range of them).
+      compress: false,
       schema: {
         querystring: z.object({ path: drivePathSchema, inline: z.enum(['0', '1']).default('0') }),
       },
@@ -149,6 +151,7 @@ export const driveRoutes: FastifyPluginAsyncZod<{
   app.get(
     '/preview',
     {
+      compress: false,
       schema: {
         querystring: z.object({
           path: drivePathSchema,
@@ -293,6 +296,7 @@ export const attachmentRoutes: FastifyPluginAsyncZod<{
   app.get(
     '/attachments/:id',
     {
+      compress: false,
       schema: {
         params: z.object({ id: z.coerce.number().int().positive() }),
         querystring: z.object({ inline: z.enum(['0', '1']).default('0') }),
@@ -311,6 +315,7 @@ export const attachmentRoutes: FastifyPluginAsyncZod<{
   app.delete(
     '/attachments/:id',
     {
+      compress: false,
       schema: {
         params: z.object({ id: z.coerce.number().int().positive() }),
         response: { 200: ok },
