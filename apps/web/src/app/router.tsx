@@ -85,6 +85,12 @@ export const routes: RouteObject[] = [
             ],
           },
           {
+            path: 'drive',
+            lazy: async () => ({
+              Component: (await import('@/features/drive/drive-page')).DrivePage,
+            }),
+          },
+          {
             path: 'attivita',
             lazy: async () => ({
               Component: (await import('@/features/tasks/tasks-page')).TasksPage,

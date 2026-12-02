@@ -22,6 +22,12 @@ export const ERROR_CODES = [
   'RATE_LIMITED',
   'INTERNAL_ERROR',
   'SERVICE_UNAVAILABLE',
+  /** The Drive module: Nextcloud does not answer (the rest of the site works). */
+  'NEXTCLOUD_OFFLINE',
+  /** The Drive module: NEXTCLOUD_URL / USER / APP_PASSWORD are not set in .env. */
+  'NEXTCLOUD_NOT_CONFIGURED',
+  /** Nextcloud quota exceeded. */
+  'INSUFFICIENT_STORAGE',
 ] as const;
 
 export const errorCodeSchema = z.enum(ERROR_CODES);

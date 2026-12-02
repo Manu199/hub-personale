@@ -3,3 +3,4 @@ export * from './auth';
 export * from './diary';
 export * from './calendar';
 export * from './notifications';
+export * from './drive';

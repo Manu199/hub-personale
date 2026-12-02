@@ -10,6 +10,7 @@ import {
 import { configureItalianZodMessages } from '@qg/shared';
 import type { AppConfig } from './config/env';
 import type { DatabaseHandle } from './db/client';
+import { NextcloudClient } from './integrations/nextcloud/client';
 import { startJobs } from './jobs/scheduler';
 import { ChangeBus } from './lib/change-bus';
 import { AppError } from './lib/errors';
@@ -24,6 +25,10 @@ import { EntryService } from './modules/diary/entries';
 import { diaryRoutes } from './modules/diary/routes';
 import { DiaryTransfer } from './modules/diary/transfer';
 import { VaultService } from './modules/diary/vault';
+import { AttachmentService } from './modules/drive/attachments';
+import { attachmentRoutes, driveRoutes } from './modules/drive/routes';
+import { DriveService } from './modules/drive/service';
+import { UploadService } from './modules/drive/uploads';
 import { notificationRoutes } from './modules/notifications/routes';
 import { SecurityAlerts } from './modules/notifications/security-alerts';
 import { NotificationService } from './modules/notifications/service';
@@ -63,6 +68,9 @@ export interface AppServices {
   notifications: NotificationService;
   reminders: ReminderService;
   alerts: SecurityAlerts;
+  drive: DriveService;
+  uploads: UploadService;
+  attachments: AttachmentService;
 }
 
 declare module 'fastify' {
@@ -161,7 +169,37 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
     log: app.log,
     now,
   });
-  app.decorate('qg', { auth, events, tasks, feeds, notifications, reminders, alerts });
+  const nextcloud = config.nextcloud
+    ? new NextcloudClient(config.nextcloud, options.fetch ?? fetch, now)
+    : null;
+  const drive = new DriveService({ database, client: nextcloud, log: app.log, now });
+  const attachments = new AttachmentService({ database, drive, vault, log: app.log, now });
+  const uploads = new UploadService({
+    database,
+    drive,
+    vault,
+    log: app.log,
+    now,
+    onAttachmentUploaded: (row, sessionId) => {
+      attachments.register(row, sessionId);
+    },
+  });
+  attachments.uploads = uploads;
+  entries.onPurged = (uids) => {
+    for (const uid of uids) void attachments.removeEntryFolder(uid);
+  };
+  app.decorate('qg', {
+    auth,
+    events,
+    tasks,
+    feeds,
+    notifications,
+    reminders,
+    alerts,
+    drive,
+    uploads,
+    attachments,
+  });
 
   /** Housekeeping: sessions, lockouts, idle vault keys, the 30-day trashes, old reminders. */
   const cleanup = () => {
@@ -172,6 +210,7 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
     tasks.purgeExpiredTrash();
     reminders.cleanup();
     alerts.cleanup();
+    uploads.cleanup();
   };
   cleanup();
   reminders.planAll();
@@ -184,6 +223,8 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
           // Re-plans the next two days: picks up occurrences entering the window.
           { name: 'reminders-plan', pattern: '*/10 * * * *', run: () => reminders.planAll() },
           { name: 'reminders-send', pattern: '*/15 * * * * *', run: () => reminders.dispatchDue() },
+          // While Nextcloud is down, retry it so the Drive comes back by itself.
+          { name: 'nextcloud-health', pattern: '*/30 * * * * *', run: () => drive.healthCheck() },
         ],
         app.log,
       );
@@ -201,6 +242,8 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
   await app.register(calendarRoutes, { prefix: '/api/calendar', calendars, events, tasks, feeds });
   await app.register(taskRoutes, { prefix: '/api/tasks', tasks });
   await app.register(notificationRoutes, { prefix: '/api/notifications', notifications });
+  await app.register(driveRoutes, { prefix: '/api/drive', drive, uploads, entries });
+  await app.register(attachmentRoutes, { prefix: '/api/diary', attachments, entries });
   await app.register(icsRoutes, { feeds });
   await app.register(systemRoutes, {
     prefix: '/api',

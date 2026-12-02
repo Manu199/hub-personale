@@ -1,9 +1,16 @@
-import { Loader2, LogOut } from 'lucide-react';
-import { NavLink, Outlet } from 'react-router';
+import { Loader2, LogOut, MoreHorizontal } from 'lucide-react';
+import { Link, NavLink, Outlet, useLocation } from 'react-router';
 import { APP_NAME, APP_SHORT_NAME } from '@qg/shared';
 import { Button } from '@/components/ui/button';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { useLogout } from '@/features/auth/api';
 import { cn } from '@/lib/utils';
+import { UploadPanel } from '@/features/drive/upload-panel';
 import { NAV_ITEMS } from './nav-items';
 import { OfflineBanner } from './offline-banner';
 import { KeyboardShortcuts } from './shortcuts';
@@ -33,6 +40,7 @@ export function AppShell() {
         </main>
       </div>
       <BottomNav />
+      <UploadPanel />
       <KeyboardShortcuts />
     </div>
   );
@@ -111,30 +119,47 @@ function MobileHeader() {
 }
 
 function BottomNav() {
+  const location = useLocation();
+  const others = NAV_ITEMS.filter((item) => !item.bottomBar);
+  const otherActive = others.some((item) => location.pathname.startsWith(item.to));
+  const itemClass = (active: boolean) =>
+    cn(
+      'flex min-h-14 w-full flex-col items-center justify-center gap-0.5 text-xs font-medium transition-colors',
+      'focus-visible:bg-accent focus-visible:outline-none',
+      active ? 'text-foreground' : 'text-muted-foreground',
+    );
   return (
     <nav
       aria-label="Sezioni"
       className="fixed inset-x-0 bottom-0 z-20 border-t bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
     >
       <ul className="flex">
-        {NAV_ITEMS.map(({ to, label, icon: Icon, end }) => (
+        {NAV_ITEMS.filter((item) => item.bottomBar).map(({ to, label, icon: Icon, end }) => (
           <li key={to} className="flex-1">
-            <NavLink
-              to={to}
-              end={end ?? false}
-              className={({ isActive }) =>
-                cn(
-                  'flex min-h-14 flex-col items-center justify-center gap-0.5 text-xs font-medium transition-colors',
-                  'focus-visible:bg-accent focus-visible:outline-none',
-                  isActive ? 'text-foreground' : 'text-muted-foreground',
-                )
-              }
-            >
+            <NavLink to={to} end={end ?? false} className={({ isActive }) => itemClass(isActive)}>
               <Icon className="size-5" aria-hidden />
               {label}
             </NavLink>
           </li>
         ))}
+        <li className="flex-1">
+          <DropdownMenu>
+            <DropdownMenuTrigger className={itemClass(otherActive)}>
+              <MoreHorizontal className="size-5" aria-hidden />
+              Altro
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" side="top" className="w-48">
+              {others.map(({ to, label, icon: Icon }) => (
+                <DropdownMenuItem key={to} asChild>
+                  <Link to={to}>
+                    <Icon aria-hidden />
+                    {label}
+                  </Link>
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </li>
       </ul>
     </nav>
   );

@@ -7,6 +7,7 @@ import { buildApp } from '../src/app';
 import { loadConfig, type AppConfig } from '../src/config/env';
 import { openDatabase, type DatabaseHandle } from '../src/db/client';
 import { runMigrations } from '../src/db/migrate';
+import { FAKE_NEXTCLOUD, FakeNextcloud } from './fake-nextcloud';
 import { TEST_ENV, TEST_PASSWORD } from './fixtures';
 
 /** A controllable clock: tests move time forward instead of sleeping. */
@@ -31,6 +32,8 @@ export interface RecordedRequest {
  */
 export class FakeHttp {
   readonly requests: RecordedRequest[] = [];
+  /** Requests to nextcloud.test go to this in-memory Nextcloud (not recorded in `requests`). */
+  readonly nextcloud = new FakeNextcloud();
   private readonly statuses = new Map<string, number>();
   private readonly failing = new Set<string>();
 
@@ -46,6 +49,7 @@ export class FakeHttp {
   fetch = (async (input: string | URL | Request, init?: RequestInit): Promise<Response> => {
     const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
     const host = new URL(url).host;
+    if (host === new URL(FAKE_NEXTCLOUD.url).host) return this.nextcloud.fetch(input, init);
     const body = init?.body;
     this.requests.push({
       url,
@@ -80,11 +84,20 @@ export interface TestAppOptions {
   database?: DatabaseHandle;
   /** Start the clock at this instant (ms) instead of the default test date. */
   clockStart?: number;
+  /** Leave the Drive unconfigured (no NEXTCLOUD_* variables). */
+  withoutNextcloud?: boolean;
 }
 
 /** A fully migrated app on an in-memory database, ready for `app.inject()`. */
 export async function createTestApp(options: TestAppOptions = {}): Promise<TestContext> {
-  const config = loadConfig({ ...TEST_ENV, ...options.env });
+  const nextcloudEnv = options.withoutNextcloud
+    ? {}
+    : {
+        NEXTCLOUD_URL: FAKE_NEXTCLOUD.url,
+        NEXTCLOUD_USER: FAKE_NEXTCLOUD.user,
+        NEXTCLOUD_APP_PASSWORD: FAKE_NEXTCLOUD.password,
+      };
+  const config = loadConfig({ ...TEST_ENV, ...nextcloudEnv, ...options.env });
   const database = options.database ?? openDatabase(':memory:');
   runMigrations(database);
   const clock = new TestClock(options.clockStart);

@@ -1,5 +1,6 @@
 import {
   CalendarDays,
+  HardDrive,
   Home,
   ListChecks,
   NotebookPen,
@@ -15,13 +16,16 @@ export interface NavItem {
   shortcut: string;
   /** Match only the exact path (the Home would otherwise match everything). */
   end?: boolean;
+  /** Shown in the phone's bottom bar; the others are under "Altro". */
+  bottomBar?: boolean;
 }
 
 /** Main sections. Each module adds its entry here when it ships. */
 export const NAV_ITEMS: NavItem[] = [
-  { to: '/', label: 'Oggi', icon: Home, shortcut: 'o', end: true },
-  { to: '/diario', label: 'Diario', icon: NotebookPen, shortcut: 'd' },
-  { to: '/calendario', label: 'Calendario', icon: CalendarDays, shortcut: 'c' },
+  { to: '/', label: 'Oggi', icon: Home, shortcut: 'o', end: true, bottomBar: true },
+  { to: '/diario', label: 'Diario', icon: NotebookPen, shortcut: 'd', bottomBar: true },
+  { to: '/calendario', label: 'Calendario', icon: CalendarDays, shortcut: 'c', bottomBar: true },
   { to: '/attivita', label: 'Attività', icon: ListChecks, shortcut: 't' },
+  { to: '/drive', label: 'Drive', icon: HardDrive, shortcut: 'f', bottomBar: true },
   { to: '/impostazioni', label: 'Impostazioni', icon: Settings, shortcut: 'i' },
 ];

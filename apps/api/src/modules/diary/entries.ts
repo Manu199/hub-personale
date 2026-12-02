@@ -292,10 +292,19 @@ export class EntryService {
       this.sqlite.prepare('DELETE FROM entries WHERE id = ?').run(row.id);
       this.pruneTags();
     })();
+    this.onPurged?.([row.uid]);
   }
 
+  /** Called with the uids of entries deleted for good (their attachments go too). */
+  onPurged: ((uids: string[]) => void) | null = null;
+
   emptyTrash(olderThan?: number): number {
-    return this.sqlite.transaction(() => {
+    const uids = (
+      olderThan === undefined
+        ? this.sqlite.prepare('SELECT uid FROM entries WHERE deleted_at IS NOT NULL').all()
+        : this.sqlite.prepare('SELECT uid FROM entries WHERE deleted_at < ?').all(olderThan)
+    ) as { uid: string }[];
+    const deleted = this.sqlite.transaction(() => {
       const result =
         olderThan === undefined
           ? this.sqlite.prepare('DELETE FROM entries WHERE deleted_at IS NOT NULL').run()
@@ -303,6 +312,8 @@ export class EntryService {
       this.pruneTags();
       return result.changes;
     })();
+    if (uids.length > 0) this.onPurged?.(uids.map((row) => row.uid));
+    return deleted;
   }
 
   /** Housekeeping: the trash keeps entries for 30 days. */

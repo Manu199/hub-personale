@@ -88,6 +88,13 @@ const envSchema = z.object({
    * Contact sent to push services with every Web Push message (mailto: or https:). Defaults to
    * PUBLIC_URL when it is a public HTTPS address; Apple refuses https://localhost.
    */
+  /** Nextcloud as seen from the server (internal address is fine), e.g. http://192.168.1.50:8080 */
+  NEXTCLOUD_URL: z
+    .url({ protocol: /^https?$/, error: 'NEXTCLOUD_URL deve essere un indirizzo http(s)://' })
+    .optional(),
+  NEXTCLOUD_USER: z.string().trim().min(1).optional(),
+  /** A dedicated app password (Nextcloud → Impostazioni personali → Sicurezza). */
+  NEXTCLOUD_APP_PASSWORD: z.string().trim().min(1).optional(),
   VAPID_SUBJECT: z
     .string()
     .trim()
@@ -118,6 +125,8 @@ export interface AppConfig {
   webDistDir: string | null;
   /** Contact for push services (VAPID "sub" claim). */
   vapidSubject: string;
+  /** Nextcloud for the Drive module; null = not configured (the module says so). */
+  nextcloud: { url: string; user: string; password: string } | null;
 }
 
 export class ConfigError extends Error {
@@ -141,6 +150,15 @@ export function loadConfig(source: NodeJS.ProcessEnv = process.env): AppConfig {
       'PUBLIC_URL: obbligatorio in produzione (es. https://qg.tuodominio.duckdns.org)',
     ]);
   }
+  const nextcloudVars = [env.NEXTCLOUD_URL, env.NEXTCLOUD_USER, env.NEXTCLOUD_APP_PASSWORD];
+  if (
+    nextcloudVars.some((value) => value !== undefined) &&
+    nextcloudVars.some((value) => value === undefined)
+  ) {
+    throw new ConfigError([
+      'NEXTCLOUD_URL, NEXTCLOUD_USER e NEXTCLOUD_APP_PASSWORD vanno impostati tutti e tre (oppure nessuno)',
+    ]);
+  }
   const publicUrl = new URL(env.PUBLIC_URL ?? `http://localhost:${env.PORT}`);
   const dataDir = path.resolve(env.DATA_DIR);
   return {
@@ -162,6 +180,14 @@ export function loadConfig(source: NodeJS.ProcessEnv = process.env): AppConfig {
       (publicUrl.protocol === 'https:' && !LOOPBACK_HOSTS.includes(publicUrl.hostname)
         ? publicUrl.origin
         : 'mailto:qg@example.com'),
+    nextcloud:
+      env.NEXTCLOUD_URL && env.NEXTCLOUD_USER && env.NEXTCLOUD_APP_PASSWORD
+        ? {
+            url: env.NEXTCLOUD_URL.replace(/\/+$/, ''),
+            user: env.NEXTCLOUD_USER,
+            password: env.NEXTCLOUD_APP_PASSWORD,
+          }
+        : null,
   };
 }
 

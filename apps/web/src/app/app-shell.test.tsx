@@ -34,15 +34,22 @@ describe('app shell', () => {
   it('shows the sections in both navigations (sidebar and bottom bar)', async () => {
     loggedInApi();
     renderRoute('/');
-    const navs = await screen.findAllByRole('navigation', { name: 'Sezioni' });
-    expect(navs).toHaveLength(2);
-    for (const nav of navs) {
-      expect(within(nav).getByRole('link', { name: 'Oggi' })).toHaveAttribute(
+    const [sidebar, bottomBar] = await screen.findAllByRole('navigation', { name: 'Sezioni' });
+    for (const nav of [sidebar, bottomBar]) {
+      expect(within(nav!).getByRole('link', { name: 'Oggi' })).toHaveAttribute(
         'aria-current',
         'page',
       );
-      expect(within(nav).getByRole('link', { name: 'Impostazioni' })).toBeInTheDocument();
+      expect(within(nav!).getByRole('link', { name: 'Drive' })).toBeInTheDocument();
     }
+    expect(within(sidebar!).getByRole('link', { name: 'Impostazioni' })).toBeInTheDocument();
+    // On phones the less used sections are under "Altro".
+    expect(
+      within(bottomBar!).queryByRole('link', { name: 'Impostazioni' }),
+    ).not.toBeInTheDocument();
+    await userEvent.click(within(bottomBar!).getByRole('button', { name: 'Altro' }));
+    expect(await screen.findByRole('menuitem', { name: 'Impostazioni' })).toBeInTheDocument();
+    expect(screen.getByRole('menuitem', { name: 'Attività' })).toBeInTheDocument();
   });
 
   it('navigates with "g i" and shows the shortcut list with "?"', async () => {

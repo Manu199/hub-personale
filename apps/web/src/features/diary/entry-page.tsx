@@ -16,6 +16,7 @@ import {
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
+import { AttachmentsSection } from './attachments-section';
 import { Skeleton } from '@/components/ui/skeleton';
 import { errorMessage } from '@/lib/api';
 import { formatDateTime, formatLongDate, formatTime } from '@/lib/format';
@@ -198,6 +199,8 @@ function EntryView({ entry }: { entry: EntryDetail }) {
       ) : (
         <p className="text-muted-foreground">Questa voce non ha testo.</p>
       )}
+
+      <AttachmentsSection entryUid={entry.id} locked={entry.locked} />
 
       {(entry.backlinks.length > 0 || entry.links.some((link) => link.targets.length > 0)) && (
         <footer className="grid gap-4 border-t pt-4 md:grid-cols-2">

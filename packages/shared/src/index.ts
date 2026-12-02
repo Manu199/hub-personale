@@ -3,6 +3,7 @@ export * from './calendar/recurrence';
 export * from './diary/markdown';
 export * from './schemas/calendar';
 export * from './schemas/diary';
+export * from './schemas/drive';
 export * from './schemas/auth';
 export * from './schemas/errors';
 export * from './schemas/notifications';
