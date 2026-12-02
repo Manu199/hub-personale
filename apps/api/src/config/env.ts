@@ -95,6 +95,8 @@ const envSchema = z.object({
   NEXTCLOUD_USER: z.string().trim().min(1).optional(),
   /** A dedicated app password (Nextcloud → Impostazioni personali → Sicurezza). */
   NEXTCLOUD_APP_PASSWORD: z.string().trim().min(1).optional(),
+  /** Finnhub API key (free plan): real-time US prices. Without it everything comes from Yahoo. */
+  FINNHUB_API_KEY: z.string().trim().min(10).optional(),
   VAPID_SUBJECT: z
     .string()
     .trim()
@@ -127,6 +129,8 @@ export interface AppConfig {
   vapidSubject: string;
   /** Nextcloud for the Drive module; null = not configured (the module says so). */
   nextcloud: { url: string; user: string; password: string } | null;
+  /** Finnhub key for real-time US quotes; null = Yahoo only (delayed). */
+  finnhubApiKey: string | null;
 }
 
 export class ConfigError extends Error {
@@ -180,6 +184,7 @@ export function loadConfig(source: NodeJS.ProcessEnv = process.env): AppConfig {
       (publicUrl.protocol === 'https:' && !LOOPBACK_HOSTS.includes(publicUrl.hostname)
         ? publicUrl.origin
         : 'mailto:qg@example.com'),
+    finnhubApiKey: env.FINNHUB_API_KEY ?? null,
     nextcloud:
       env.NEXTCLOUD_URL && env.NEXTCLOUD_USER && env.NEXTCLOUD_APP_PASSWORD
         ? {

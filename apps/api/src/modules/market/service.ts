@@ -1,0 +1,530 @@
+import { EventEmitter } from 'node:events';
+import type { FastifyBaseLogger } from 'fastify';
+import type {
+  History,
+  HistoryRange,
+  MarketStatus,
+  ProviderName,
+  Quote,
+  SearchResult,
+  WatchlistItem,
+} from '@qg/shared';
+import type { DatabaseHandle } from '../../db/client';
+import { AppError } from '../../lib/errors';
+import {
+  EXCHANGE_IDS,
+  exchangeFor,
+  exchangeLabel,
+  exchangeStatus,
+} from '../../integrations/market/calendar';
+import type { FinnhubProvider, FinnhubStream } from '../../integrations/market/finnhub';
+import {
+  UnknownSymbolError,
+  type MarketDataProvider,
+  type ProviderQuote,
+} from '../../integrations/market/provider';
+
+interface SnapshotRow {
+  symbol: string;
+  price: number | null;
+  previous_close: number | null;
+  currency: string | null;
+  market_state: Quote['marketState'];
+  provider: ProviderName;
+  delayed: number;
+  as_of: number | null;
+}
+
+interface WatchlistRow {
+  symbol: string;
+  name: string;
+  exchange: string;
+  currency: string;
+  sort_order: number;
+}
+
+/** Finnhub REST is only used to refresh previous close and state; prices come from the stream. */
+const FINNHUB_REST_EVERY_MS = 5 * 60_000;
+const SPARKLINE_TTL_MS = 5 * 60_000;
+const HISTORY_TTL_MS = 60_000;
+/** Real-time updates are grouped and pushed to the browsers at most once a second. */
+const EMIT_EVERY_MS = 1_000;
+
+const round = (value: number, digits = 6) => Number(value.toFixed(digits));
+
+/**
+ * Prices for everything QG follows (watchlist, portfolio, alerts). US stocks: real time from
+ * the single Finnhub WebSocket (when a key is configured), previous close from its REST API.
+ * Everything else, and US stocks without a key: Yahoo, polled every minute and marked delayed.
+ * The last price of every symbol is saved, so it survives restarts and provider outages
+ * (shown as "stale"). Updates are emitted as `quotes` events for the SSE stream and alerts.
+ */
+export class MarketService {
+  readonly events = new EventEmitter();
+  private readonly quotes = new Map<string, Quote>();
+  private readonly dirty = new Set<string>();
+  private readonly pending = new Set<string>();
+  private readonly lastFinnhubRest = new Map<string, number>();
+  private readonly sparkCache = new Map<string, { at: number; points: number[] }>();
+  private readonly historyCache = new Map<string, { at: number; history: History }>();
+  private emitTimer: ReturnType<typeof setTimeout> | null = null;
+
+  constructor(
+    private readonly deps: {
+      database: DatabaseHandle;
+      yahoo: MarketDataProvider;
+      finnhub: FinnhubProvider | null;
+      stream: FinnhubStream | null;
+      log: FastifyBaseLogger;
+      now: () => number;
+    },
+  ) {
+    this.events.setMaxListeners(100);
+    for (const row of this.sqlite.prepare('SELECT * FROM quote_snapshots').all() as SnapshotRow[]) {
+      this.quotes.set(row.symbol, this.fromSnapshot(row));
+    }
+  }
+
+  private get sqlite() {
+    return this.deps.database.sqlite;
+  }
+
+  get realtime(): boolean {
+    return this.deps.stream?.connected ?? false;
+  }
+
+  private fromSnapshot(row: SnapshotRow): Quote {
+    return this.makeQuote({
+      symbol: row.symbol,
+      price: row.price,
+      previousClose: row.previous_close,
+      currency: row.currency,
+      marketState: row.market_state,
+      provider: row.provider,
+      delayed: row.delayed === 1,
+      time: row.as_of,
+      // Until a provider confirms it, a saved price is old news.
+      stale: true,
+    });
+  }
+
+  private makeQuote(input: {
+    symbol: string;
+    price: number | null;
+    previousClose: number | null;
+    currency: string | null;
+    marketState: Quote['marketState'] | null;
+    provider: ProviderName;
+    delayed: boolean;
+    time: number | null;
+    stale: boolean;
+  }): Quote {
+    const change =
+      input.price !== null && input.previousClose !== null
+        ? round(input.price - input.previousClose)
+        : null;
+    const changePercent =
+      change !== null && input.previousClose
+        ? round((change / input.previousClose) * 100, 4)
+        : null;
+    const exchange = exchangeFor(input.symbol);
+    return {
+      symbol: input.symbol,
+      price: input.price,
+      previousClose: input.previousClose,
+      change,
+      changePercent,
+      currency: input.currency,
+      marketState:
+        input.marketState ??
+        (exchange ? exchangeStatus(exchange, this.deps.now()).state : 'closed'),
+      provider: input.provider,
+      delayed: input.delayed,
+      asOf: input.time === null ? null : new Date(input.time).toISOString(),
+      stale: input.stale,
+    };
+  }
+
+  /** Real time through Finnhub for US listings when a key is configured, otherwise Yahoo. */
+  providerFor(symbol: string): ProviderName {
+    return this.deps.finnhub && exchangeFor(symbol) === 'US' && !symbol.includes('.')
+      ? 'finnhub'
+      : 'yahoo';
+  }
+
+  quote(symbol: string): Quote | null {
+    return this.quotes.get(symbol) ?? null;
+  }
+
+  /** Every symbol QG has a reason to price. */
+  trackedSymbols(): string[] {
+    const rows = this.sqlite
+      .prepare(
+        `SELECT symbol FROM watchlist UNION SELECT symbol FROM positions
+         UNION SELECT symbol FROM price_alerts WHERE active = 1`,
+      )
+      .all() as { symbol: string }[];
+    return rows.map((row) => row.symbol);
+  }
+
+  allQuotes(): Quote[] {
+    const tracked = new Set(this.trackedSymbols());
+    return [...this.quotes.values()].filter((quote) => tracked.has(quote.symbol));
+  }
+
+  // --- Updates ------------------------------------------------------------------------------
+
+  private apply(
+    provider: MarketDataProvider['name'],
+    source: ProviderQuote,
+    delayed: boolean,
+  ): void {
+    const quote = this.makeQuote({
+      symbol: source.symbol,
+      price: source.price,
+      previousClose: source.previousClose,
+      currency: source.currency ?? this.quotes.get(source.symbol)?.currency ?? null,
+      marketState: source.marketState,
+      provider,
+      delayed,
+      time: source.time,
+      stale: false,
+    });
+    this.quotes.set(quote.symbol, quote);
+    this.dirty.add(quote.symbol);
+    this.queueEmit(quote.symbol);
+  }
+
+  /**
+   * A REST quote can be older than the last streamed trade: keep the streamed price and take
+   * only the previous close and market state from REST.
+   */
+  private preferStreamed(rest: ProviderQuote): ProviderQuote {
+    const current = this.quotes.get(rest.symbol);
+    if (
+      current?.provider !== 'finnhub' ||
+      current.stale ||
+      current.asOf === null ||
+      current.price === null
+    ) {
+      return rest;
+    }
+    const streamedAt = Date.parse(current.asOf);
+    return rest.time !== null && streamedAt > rest.time
+      ? { ...rest, price: current.price, time: streamedAt }
+      : rest;
+  }
+
+  /** A real-time trade from the Finnhub stream. */
+  onTrade(symbol: string, price: number, time: number): void {
+    const current = this.quotes.get(symbol);
+    const quote = this.makeQuote({
+      symbol,
+      price,
+      previousClose: current?.previousClose ?? null,
+      currency: current?.currency ?? 'USD',
+      marketState: current?.marketState ?? null,
+      provider: 'finnhub',
+      delayed: false,
+      time,
+      stale: false,
+    });
+    this.quotes.set(symbol, quote);
+    this.dirty.add(symbol);
+    this.queueEmit(symbol);
+  }
+
+  private markStale(symbols: string[]): void {
+    for (const symbol of symbols) {
+      const quote = this.quotes.get(symbol);
+      if (quote && !quote.stale) {
+        this.quotes.set(symbol, { ...quote, stale: true });
+        this.queueEmit(symbol);
+      }
+    }
+  }
+
+  private queueEmit(symbol: string): void {
+    this.pending.add(symbol);
+    if (this.emitTimer) return;
+    this.emitTimer = setTimeout(() => {
+      this.emitTimer = null;
+      this.flush();
+    }, EMIT_EVERY_MS);
+    this.emitTimer.unref();
+  }
+
+  /** Sends the grouped updates now (tests call it instead of waiting). */
+  flush(): void {
+    if (this.emitTimer) clearTimeout(this.emitTimer);
+    this.emitTimer = null;
+    const quotes = [...this.pending]
+      .map((symbol) => this.quotes.get(symbol))
+      .filter((quote): quote is Quote => quote !== undefined);
+    this.pending.clear();
+    if (quotes.length > 0) this.events.emit('quotes', quotes);
+  }
+
+  /**
+   * Scheduled every minute: polls the providers for every tracked symbol, keeps the Finnhub
+   * stream subscribed to the right symbols, and saves changed prices.
+   */
+  async refresh(): Promise<void> {
+    const symbols = this.trackedSymbols();
+    const now = this.deps.now();
+    const viaFinnhub = symbols.filter((symbol) => this.providerFor(symbol) === 'finnhub');
+    const viaYahoo = symbols.filter((symbol) => this.providerFor(symbol) === 'yahoo');
+    this.deps.stream?.setSymbols(viaFinnhub);
+
+    // Finnhub REST only every few minutes per symbol (60 calls a minute on the free plan);
+    // without a live stream, fall back to Yahoo so prices keep moving.
+    const finnhubDue = viaFinnhub.filter(
+      (symbol) => now - (this.lastFinnhubRest.get(symbol) ?? 0) >= FINNHUB_REST_EVERY_MS,
+    );
+    if (this.deps.finnhub && finnhubDue.length > 0) {
+      for (const symbol of finnhubDue) {
+        try {
+          const [quote] = await this.deps.finnhub.quotes([symbol]);
+          if (quote) {
+            this.apply('finnhub', this.preferStreamed(quote), false);
+            this.lastFinnhubRest.set(symbol, now);
+          }
+        } catch (error) {
+          if (!(error instanceof UnknownSymbolError)) {
+            this.deps.log.warn({ err: error, symbol }, 'finnhub quote failed: using yahoo');
+          }
+          viaYahoo.push(symbol);
+        }
+      }
+    }
+    if (!this.realtime) {
+      for (const symbol of viaFinnhub)
+        if (!viaYahoo.includes(symbol) && !finnhubDue.includes(symbol)) viaYahoo.push(symbol);
+    }
+
+    if (viaYahoo.length > 0) {
+      try {
+        const quotes = await this.deps.yahoo.quotes(viaYahoo);
+        const got = new Set(quotes.map((quote) => quote.symbol));
+        for (const quote of quotes) this.apply('yahoo', quote, true);
+        this.markStale(viaYahoo.filter((symbol) => !got.has(symbol)));
+      } catch (error) {
+        this.deps.log.warn({ err: error }, 'yahoo quotes failed');
+        this.markStale(viaYahoo);
+      }
+    }
+    this.persist();
+    this.flush();
+  }
+
+  /** Saves the prices that changed since the last save. */
+  persist(): void {
+    if (this.dirty.size === 0) return;
+    const upsert = this.sqlite.prepare(
+      `INSERT INTO quote_snapshots (symbol, price, previous_close, currency, market_state, provider, delayed, as_of, updated_at)
+       VALUES (@symbol, @price, @previousClose, @currency, @marketState, @provider, @delayed, @asOf, @now)
+       ON CONFLICT (symbol) DO UPDATE SET price = @price, previous_close = @previousClose, currency = @currency,
+         market_state = @marketState, provider = @provider, delayed = @delayed, as_of = @asOf, updated_at = @now`,
+    );
+    const now = this.deps.now();
+    this.sqlite.transaction(() => {
+      for (const symbol of this.dirty) {
+        const quote = this.quotes.get(symbol);
+        if (!quote) continue;
+        upsert.run({
+          symbol,
+          price: quote.price,
+          previousClose: quote.previousClose,
+          currency: quote.currency,
+          marketState: quote.marketState,
+          provider: quote.provider,
+          delayed: quote.delayed ? 1 : 0,
+          asOf: quote.asOf === null ? null : Date.parse(quote.asOf),
+          now,
+        });
+      }
+    })();
+    this.dirty.clear();
+  }
+
+  /** Forgets saved prices of symbols nothing uses any more. */
+  cleanup(): void {
+    const tracked = new Set(this.trackedSymbols());
+    for (const symbol of [...this.quotes.keys()]) {
+      if (!tracked.has(symbol)) {
+        this.quotes.delete(symbol);
+        this.sqlite.prepare('DELETE FROM quote_snapshots WHERE symbol = ?').run(symbol);
+      }
+    }
+  }
+
+  // --- Lookups ------------------------------------------------------------------------------
+
+  /** Validates a symbol with a provider and returns its details (throws 404 if unknown). */
+  async describe(symbol: string): Promise<{ name: string; exchange: string; currency: string }> {
+    let quotes: ProviderQuote[];
+    try {
+      quotes = await this.deps.yahoo.quotes([symbol]);
+    } catch (error) {
+      this.deps.log.warn({ err: error, symbol }, 'yahoo describe failed');
+      throw new AppError(
+        503,
+        'SERVICE_UNAVAILABLE',
+        'Il servizio delle quotazioni non risponde: riprova tra poco.',
+      );
+    }
+    const quote = quotes.find((item) => item.symbol === symbol);
+    if (typeof quote?.price !== 'number')
+      throw new AppError(404, 'NOT_FOUND', `Simbolo «${symbol}» non trovato.`);
+    // Prime the price right away (the next refresh does it for good).
+    if (this.providerFor(symbol) === 'yahoo') this.apply('yahoo', quote, true);
+    return {
+      name: quote.name ?? symbol,
+      exchange: quote.exchange ?? exchangeLabelFor(symbol),
+      currency: quote.currency ?? 'USD',
+    };
+  }
+
+  async search(query: string): Promise<SearchResult[]> {
+    try {
+      return await this.deps.yahoo.search(query);
+    } catch (error) {
+      if (!this.deps.finnhub) throw unavailable(error, this.deps.log);
+      try {
+        return await this.deps.finnhub.search(query);
+      } catch (inner) {
+        throw unavailable(inner, this.deps.log);
+      }
+    }
+  }
+
+  async history(symbol: string, range: HistoryRange): Promise<History> {
+    const key = `${symbol}|${range}`;
+    const cached = this.historyCache.get(key);
+    if (cached && this.deps.now() - cached.at < HISTORY_TTL_MS) return cached.history;
+    try {
+      const result = await this.deps.yahoo.history(symbol, range);
+      const history: History = { symbol, range, currency: result.currency, points: result.points };
+      this.historyCache.set(key, { at: this.deps.now(), history });
+      return history;
+    } catch (error) {
+      if (cached) return cached.history;
+      throw unavailable(error, this.deps.log);
+    }
+  }
+
+  /** Today's intraday closes for the list's small charts (cached; failures are skipped). */
+  async sparklines(symbols: string[]): Promise<Record<string, number[]>> {
+    const result: Record<string, number[]> = {};
+    for (const symbol of symbols) {
+      const cached = this.sparkCache.get(symbol);
+      if (cached && this.deps.now() - cached.at < SPARKLINE_TTL_MS) {
+        result[symbol] = cached.points;
+        continue;
+      }
+      try {
+        const history = await this.deps.yahoo.history(symbol, '1d');
+        // At most ~80 points: enough for a 100-pixel chart.
+        const step = Math.max(1, Math.ceil(history.points.length / 80));
+        const points = history.points
+          .filter((_, index) => index % step === 0)
+          .map((point) => point.close);
+        this.sparkCache.set(symbol, { at: this.deps.now(), points });
+        result[symbol] = points;
+      } catch {
+        if (cached) result[symbol] = cached.points;
+      }
+    }
+    return result;
+  }
+
+  status(): MarketStatus {
+    const now = this.deps.now();
+    return {
+      exchanges: EXCHANGE_IDS.map((id) => ({
+        exchange: id,
+        label: exchangeLabel(id),
+        ...exchangeStatus(id, now),
+      })),
+      realtime: this.realtime,
+    };
+  }
+
+  // --- Watchlist ----------------------------------------------------------------------------
+
+  watchlist(): WatchlistItem[] {
+    const rows = this.sqlite
+      .prepare('SELECT * FROM watchlist ORDER BY sort_order, id')
+      .all() as WatchlistRow[];
+    return rows.map((row) => ({
+      symbol: row.symbol,
+      name: row.name,
+      exchange: row.exchange,
+      currency: row.currency,
+      sortOrder: row.sort_order,
+      quote: this.quote(row.symbol),
+    }));
+  }
+
+  async addToWatchlist(symbol: string): Promise<WatchlistItem[]> {
+    const exists = this.sqlite.prepare('SELECT 1 FROM watchlist WHERE symbol = ?').get(symbol);
+    if (exists) throw new AppError(409, 'CONFLICT', `${symbol} è già nella lista.`);
+    const details = await this.describe(symbol);
+    const next = this.sqlite
+      .prepare('SELECT coalesce(max(sort_order) + 1, 0) AS n FROM watchlist')
+      .get() as { n: number };
+    this.sqlite
+      .prepare(
+        'INSERT INTO watchlist (symbol, name, exchange, currency, sort_order, created_at) VALUES (?, ?, ?, ?, ?, ?)',
+      )
+      .run(symbol, details.name, details.exchange, details.currency, next.n, this.deps.now());
+    this.deps.stream?.setSymbols(
+      this.trackedSymbols().filter((item) => this.providerFor(item) === 'finnhub'),
+    );
+    this.persist();
+    return this.watchlist();
+  }
+
+  removeFromWatchlist(symbol: string): WatchlistItem[] {
+    const result = this.sqlite.prepare('DELETE FROM watchlist WHERE symbol = ?').run(symbol);
+    if (result.changes === 0) throw new AppError(404, 'NOT_FOUND', `${symbol} non è nella lista.`);
+    this.deps.stream?.setSymbols(
+      this.trackedSymbols().filter((item) => this.providerFor(item) === 'finnhub'),
+    );
+    return this.watchlist();
+  }
+
+  reorderWatchlist(symbols: string[]): WatchlistItem[] {
+    const existing = this.watchlist().map((item) => item.symbol);
+    const same =
+      symbols.length === existing.length &&
+      new Set(symbols).size === symbols.length &&
+      symbols.every((symbol) => existing.includes(symbol));
+    if (!same)
+      throw new AppError(400, 'BAD_REQUEST', 'L’ordine deve contenere tutti i titoli della lista.');
+    const update = this.sqlite.prepare('UPDATE watchlist SET sort_order = ? WHERE symbol = ?');
+    this.sqlite.transaction(() => {
+      symbols.forEach((symbol, index) => update.run(index, symbol));
+    })();
+    return this.watchlist();
+  }
+
+  stop(): void {
+    this.deps.stream?.stop();
+    if (this.emitTimer) clearTimeout(this.emitTimer);
+  }
+}
+
+function exchangeLabelFor(symbol: string): string {
+  const exchange = exchangeFor(symbol);
+  return exchange ? exchangeLabel(exchange) : '';
+}
+
+function unavailable(error: unknown, log: FastifyBaseLogger): AppError {
+  log.warn({ err: error }, 'market data provider failed');
+  return new AppError(
+    503,
+    'SERVICE_UNAVAILABLE',
+    'Il servizio delle quotazioni non risponde: riprova tra poco.',
+  );
+}

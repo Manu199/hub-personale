@@ -1,0 +1,276 @@
+import { Loader2, Pencil, Plus, Trash2 } from 'lucide-react';
+import { useState } from 'react';
+import { Link } from 'react-router';
+import { toast } from 'sonner';
+import { CURRENCIES, type Position, type PositionInput } from '@qg/shared';
+import { Field } from '@/components/field';
+import { FormError } from '@/components/form-error';
+import { QueryState } from '@/components/query-state';
+import { Button } from '@/components/ui/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import { errorMessage } from '@/lib/api';
+import { formatCalendarDate } from '@/lib/format';
+import { cn } from '@/lib/utils';
+import { useDeletePosition, usePortfolio, useSavePosition } from './api';
+import { formatDecimal, formatEur, formatPrice } from './format';
+import { QuoteBadges } from './quote-parts';
+import { changeClass } from './style';
+
+export function PortfolioPanel() {
+  const portfolio = usePortfolio();
+  const [editing, setEditing] = useState<Position | 'new' | null>(null);
+  const remove = useDeletePosition();
+
+  return (
+    <QueryState query={portfolio} label="il portafoglio">
+      {(data) => (
+        <div className="space-y-4">
+          <section aria-label="Totali" className="grid gap-3 sm:grid-cols-3">
+            <Total label="Valore" value={formatEur(data.totals.marketValueEur)} />
+            <Total
+              label="Oggi"
+              value={formatEur(data.totals.dayChangeEur, { signed: true })}
+              className={changeClass(Number(data.totals.dayChangeEur))}
+            />
+            <Total
+              label="Guadagno / perdita"
+              value={`${formatEur(data.totals.totalPlEur, { signed: true })}${
+                data.totals.totalPlPercent === null
+                  ? ''
+                  : ` (${data.totals.totalPlPercent.replace('.', ',')}%)`
+              }`}
+              className={changeClass(Number(data.totals.totalPlEur))}
+            />
+          </section>
+          {data.totals.missing > 0 && (
+            <p className="text-sm text-amber-700 dark:text-amber-400">
+              {data.totals.missing === 1
+                ? '1 posizione non è'
+                : `${String(data.totals.missing)} posizioni non sono`}{' '}
+              nei totali: manca il prezzo o il cambio.
+            </p>
+          )}
+          <div className="flex justify-end">
+            <Button onClick={() => setEditing('new')}>
+              <Plus aria-hidden />
+              Aggiungi posizione
+            </Button>
+          </div>
+          {data.positions.length === 0 ? (
+            <p className="rounded-xl border border-dashed py-12 text-center text-sm text-muted-foreground">
+              Nessuna posizione. Aggiungi le azioni che possiedi per seguirne valore e rendimento.
+            </p>
+          ) : (
+            <ul className="divide-y rounded-xl border bg-card">
+              {data.positions.map((position) => (
+                <li key={position.id} className="flex flex-wrap items-center gap-3 px-3 py-2.5">
+                  <Link
+                    to={`/mercati/${encodeURIComponent(position.symbol)}`}
+                    className="min-w-0 flex-1 rounded-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                  >
+                    <span className="block font-semibold">{position.symbol}</span>
+                    <span className="block text-xs text-muted-foreground">
+                      {formatDecimal(position.quantity)} ×{' '}
+                      {formatPrice(Number(position.avgPrice), position.currency)} medio
+                    </span>
+                  </Link>
+                  <span className="text-right">
+                    <span className="block font-semibold tabular-nums">
+                      {formatEur(position.marketValueEur)}
+                    </span>
+                    <span
+                      className={cn(
+                        'block text-xs tabular-nums',
+                        changeClass(Number(position.totalPlEur)),
+                      )}
+                    >
+                      {formatEur(position.totalPlEur, { signed: true })}
+                      {position.totalPlPercent !== null &&
+                        ` (${position.totalPlPercent.replace('.', ',')}%)`}
+                    </span>
+                  </span>
+                  <span className="hidden md:block">
+                    <QuoteBadges quote={position.quote} />
+                  </span>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    aria-label={`Modifica ${position.symbol}`}
+                    onClick={() => setEditing(position)}
+                  >
+                    <Pencil aria-hidden />
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="text-destructive hover:text-destructive"
+                    aria-label={`Elimina la posizione ${position.symbol}`}
+                    onClick={() =>
+                      remove.mutate(position.id, {
+                        onSuccess: () => toast.success('Posizione eliminata.'),
+                        onError: (error) => toast.error(errorMessage(error)),
+                      })
+                    }
+                  >
+                    <Trash2 aria-hidden />
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          )}
+          {data.fx.date && (
+            <p className="text-xs text-muted-foreground">
+              Valori in euro con i cambi di riferimento BCE del {formatCalendarDate(data.fx.date)}
+              {data.fx.rates.USD ? ` (1 € = ${data.fx.rates.USD.toLocaleString('it-IT')} $)` : ''}.
+            </p>
+          )}
+          {editing && (
+            <PositionDialog
+              position={editing === 'new' ? undefined : editing}
+              onClose={() => setEditing(null)}
+            />
+          )}
+        </div>
+      )}
+    </QueryState>
+  );
+}
+
+function Total({ label, value, className }: { label: string; value: string; className?: string }) {
+  return (
+    <div className="rounded-xl border bg-card p-3">
+      <p className="text-xs text-muted-foreground">{label}</p>
+      <p className={cn('text-lg font-semibold tabular-nums', className)}>{value}</p>
+    </div>
+  );
+}
+
+function PositionDialog({
+  position,
+  onClose,
+}: {
+  position?: Position | undefined;
+  onClose: () => void;
+}) {
+  const save = useSavePosition();
+  const [form, setForm] = useState<PositionInput>({
+    symbol: position?.symbol ?? '',
+    quantity: position?.quantity.replace('.', ',') ?? '',
+    avgPrice: position?.avgPrice.replace('.', ',') ?? '',
+    currency: (position?.currency as PositionInput['currency'] | undefined) ?? 'EUR',
+    note: position?.note ?? '',
+  });
+  const set = (patch: Partial<PositionInput>) => setForm((current) => ({ ...current, ...patch }));
+  return (
+    <Dialog open onOpenChange={(open) => !open && onClose()}>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle>{position ? `Modifica ${position.symbol}` : 'Nuova posizione'}</DialogTitle>
+          <DialogDescription>
+            Quante azioni hai e a che prezzo medio le hai comprate.
+          </DialogDescription>
+        </DialogHeader>
+        <form
+          className="space-y-4"
+          onSubmit={(event) => {
+            event.preventDefault();
+            save.mutate(
+              { ...(position ? { id: position.id } : {}), input: form },
+              {
+                onSuccess: () => {
+                  toast.success(position ? 'Posizione aggiornata.' : 'Posizione aggiunta.');
+                  onClose();
+                },
+              },
+            );
+          }}
+        >
+          <Field
+            id="position-symbol"
+            label="Simbolo"
+            hint="Come su Yahoo Finance: AAPL, ENI.MI, VWCE.DE…"
+          >
+            <Input
+              id="position-symbol"
+              value={form.symbol}
+              onChange={(event) => set({ symbol: event.target.value.toUpperCase() })}
+              required
+              autoCapitalize="characters"
+              autoComplete="off"
+            />
+          </Field>
+          <div className="grid grid-cols-2 gap-3">
+            <Field id="position-quantity" label="Quantità">
+              <Input
+                id="position-quantity"
+                inputMode="decimal"
+                value={form.quantity}
+                onChange={(event) => set({ quantity: event.target.value })}
+                required
+              />
+            </Field>
+            <Field id="position-price" label="Prezzo medio">
+              <Input
+                id="position-price"
+                inputMode="decimal"
+                value={form.avgPrice}
+                onChange={(event) => set({ avgPrice: event.target.value })}
+                required
+              />
+            </Field>
+          </div>
+          <Field id="position-currency" label="Valuta del prezzo">
+            <Select
+              value={form.currency}
+              onValueChange={(currency) => set({ currency: currency as PositionInput['currency'] })}
+            >
+              <SelectTrigger id="position-currency" className="w-full">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {CURRENCIES.map((currency) => (
+                  <SelectItem key={currency} value={currency}>
+                    {currency}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </Field>
+          <Field id="position-note" label="Nota (facoltativa)">
+            <Input
+              id="position-note"
+              value={form.note}
+              onChange={(event) => set({ note: event.target.value })}
+              maxLength={500}
+            />
+          </Field>
+          <FormError error={save.error} />
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={onClose}>
+              Annulla
+            </Button>
+            <Button type="submit" disabled={save.isPending}>
+              {save.isPending && <Loader2 className="animate-spin" aria-hidden />}
+              Salva
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}

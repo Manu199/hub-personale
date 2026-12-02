@@ -36,3 +36,6 @@ Thumbs.db
 # E2E throw-away database
 .e2e-data/
 .preview-data/
+
+# Personal homelab addresses (not part of the project)
+LINK.md

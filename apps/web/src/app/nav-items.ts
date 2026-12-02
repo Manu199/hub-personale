@@ -2,6 +2,7 @@ import {
   CalendarDays,
   HardDrive,
   Home,
+  LineChart,
   ListChecks,
   NotebookPen,
   Settings,
@@ -27,5 +28,6 @@ export const NAV_ITEMS: NavItem[] = [
   { to: '/calendario', label: 'Calendario', icon: CalendarDays, shortcut: 'c', bottomBar: true },
   { to: '/attivita', label: 'Attività', icon: ListChecks, shortcut: 't' },
   { to: '/drive', label: 'Drive', icon: HardDrive, shortcut: 'f', bottomBar: true },
+  { to: '/mercati', label: 'Mercati', icon: LineChart, shortcut: 'm' },
   { to: '/impostazioni', label: 'Impostazioni', icon: Settings, shortcut: 'i' },
 ];

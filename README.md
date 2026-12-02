@@ -4,9 +4,10 @@ Centro di comando personale, mono-utente, per l'homelab: diario, calendario e to
 Nextcloud, azioni in tempo reale, abitudini e ripasso. Una sola immagine Docker (Fastify + React
 PWA + SQLite).
 
-> **Stato:** Fasi 0–4 completate: login con 2FA, diario (con allegati), calendario con
-> ricorrenze, to-do, notifiche (Web Push e ntfy), feed `.ics` e Drive su Nextcloud. Azioni,
-> abitudini e ripasso arrivano nelle fasi successive — vedi [`docs/PIANO.md`](docs/PIANO.md).
+> **Stato:** Fasi 0–5 completate: login con 2FA, diario (con allegati), calendario con
+> ricorrenze, to-do, notifiche (Web Push e ntfy), feed `.ics`, Drive su Nextcloud e mercati
+> (watchlist, portafoglio, avvisi). Home, abitudini, ripasso e backup arrivano nella Fase 6 —
+> vedi [`docs/PIANO.md`](docs/PIANO.md).
 
 > **Sicurezza:** il modo consigliato per raggiungere il sito da fuori casa è la VPN WireGuard;
 > se lo esponi su internet, attiva la verifica in due passaggi.
@@ -134,6 +135,24 @@ Le scelte già valide:
   private sono cifrati (contenuto e nome) e si aprono solo con le voci private sbloccate.
   L'esportazione ZIP del diario contiene i testi, non gli allegati (che restano su Nextcloud).
 - **Prova senza Nextcloud:** `pnpm preview` avvia anche un Nextcloud finto in memoria.
+
+## Mercati
+
+- **Fonti:** Yahoo Finance per tutte le borse (Milano `.MI`, Xetra `.DE`, USA…), con prezzi
+  ritardati di circa 15 minuti, storico e ricerca. Con `FINNHUB_API_KEY` nel `.env` (piano
+  gratuito di finnhub.io) i titoli USA arrivano **in tempo reale** da un unico WebSocket
+  condiviso. Lo storico arriva sempre da Yahoo: le candele di Finnhub sono a pagamento.
+- **Badge:** «Tempo reale», «Ritardato» oppure «Non aggiornato» (il provider non risponde e
+  vedi l'ultimo prezzo noto, che sopravvive anche ai riavvii).
+- **Stato delle borse:** dal provider e, come riserva, da un calendario locale con orari e
+  festività di Wall Street, Borsa Italiana e Xetra (orari mostrati in ora italiana).
+- **Portafoglio:** quantità e prezzo medio, valori in euro con i cambi di riferimento BCE
+  (Frankfurter, senza chiave); calcoli in decimale, al centesimo.
+- **Avvisi di prezzo:** sopra/sotto una soglia o variazione giornaliera in %, con notifica
+  (stessi canali dei promemoria). «Ripeti» li riattiva dopo che la condizione torna falsa.
+- **Prezzi in diretta:** una sola connessione SSE per scheda (`/api/stream`). Dietro Nginx
+  Proxy Manager funziona senza impostazioni extra (QG invia `X-Accel-Buffering: no`).
+- Dati solo informativi, non consulenza finanziaria.
 
 ## Struttura
 

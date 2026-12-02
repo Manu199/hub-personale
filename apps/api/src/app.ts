@@ -10,6 +10,10 @@ import {
 import { configureItalianZodMessages } from '@qg/shared';
 import type { AppConfig } from './config/env';
 import type { DatabaseHandle } from './db/client';
+import { FinnhubProvider, FinnhubStream, type SocketFactory } from './integrations/market/finnhub';
+import { FxService } from './integrations/market/fx';
+import type { MarketDataProvider } from './integrations/market/provider';
+import { YahooProvider } from './integrations/market/yahoo';
 import { NextcloudClient } from './integrations/nextcloud/client';
 import { startJobs } from './jobs/scheduler';
 import { ChangeBus } from './lib/change-bus';
@@ -29,6 +33,10 @@ import { AttachmentService } from './modules/drive/attachments';
 import { attachmentRoutes, driveRoutes } from './modules/drive/routes';
 import { DriveService } from './modules/drive/service';
 import { UploadService } from './modules/drive/uploads';
+import { AlertService } from './modules/market/alerts';
+import { PortfolioService } from './modules/market/portfolio';
+import { marketRoutes } from './modules/market/routes';
+import { MarketService } from './modules/market/service';
 import { notificationRoutes } from './modules/notifications/routes';
 import { SecurityAlerts } from './modules/notifications/security-alerts';
 import { NotificationService } from './modules/notifications/service';
@@ -41,6 +49,7 @@ import { registerCsrfProtection } from './plugins/csrf';
 import { registerErrorHandling } from './plugins/errors';
 import { registerSecurityHeaders } from './plugins/security';
 import { registerSpa } from './plugins/spa';
+import { registerStream } from './plugins/stream';
 import packageJson from '../package.json' with { type: 'json' };
 
 export interface BuildAppOptions {
@@ -57,6 +66,10 @@ export interface BuildAppOptions {
   fetch?: typeof fetch;
   /** Run scheduled jobs (reminders, cleanup). Tests turn them off and call the services. */
   jobs?: boolean;
+  /** Market data source instead of Yahoo (tests). */
+  marketProvider?: MarketDataProvider;
+  /** WebSocket factory for the Finnhub stream (tests). */
+  createSocket?: SocketFactory;
 }
 
 /** Services reachable from tests (and future modules) through `app.qg`. */
@@ -71,6 +84,9 @@ export interface AppServices {
   drive: DriveService;
   uploads: UploadService;
   attachments: AttachmentService;
+  market: MarketService;
+  portfolio: PortfolioService;
+  priceAlerts: AlertService;
 }
 
 declare module 'fastify' {
@@ -185,6 +201,35 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
     },
   });
   attachments.uploads = uploads;
+
+  const outbound = options.fetch ?? fetch;
+  const finnhub = config.finnhubApiKey
+    ? new FinnhubProvider(config.finnhubApiKey, outbound, now)
+    : null;
+  // The market service is created first: the stream delivers trades to it.
+  let market: MarketService | null = null;
+  const stream = config.finnhubApiKey
+    ? new FinnhubStream(
+        config.finnhubApiKey,
+        options.createSocket ?? ((url) => new WebSocket(url)),
+        (symbol, price, time) => market?.onTrade(symbol, price, time),
+        app.log,
+      )
+    : null;
+  market = new MarketService({
+    database,
+    yahoo: options.marketProvider ?? new YahooProvider(app.log, options.fetch),
+    finnhub,
+    stream,
+    log: app.log,
+    now,
+  });
+  const fx = new FxService(database.db, outbound, now);
+  const portfolio = new PortfolioService({ database, market, fx, now });
+  const priceAlerts = new AlertService({ database, market, notifications, log: app.log, now });
+  app.addHook('onClose', async () => {
+    market.stop();
+  });
   entries.onPurged = (uids) => {
     for (const uid of uids) void attachments.removeEntryFolder(uid);
   };
@@ -199,6 +244,9 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
     drive,
     uploads,
     attachments,
+    market,
+    portfolio,
+    priceAlerts,
   });
 
   /** Housekeeping: sessions, lockouts, idle vault keys, the 30-day trashes, old reminders. */
@@ -211,6 +259,7 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
     reminders.cleanup();
     alerts.cleanup();
     uploads.cleanup();
+    market.cleanup();
   };
   cleanup();
   reminders.planAll();
@@ -225,6 +274,8 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
           { name: 'reminders-send', pattern: '*/15 * * * * *', run: () => reminders.dispatchDue() },
           // While Nextcloud is down, retry it so the Drive comes back by itself.
           { name: 'nextcloud-health', pattern: '*/30 * * * * *', run: () => drive.healthCheck() },
+          // Prices: Yahoo polling (and Finnhub previous close); real-time trades arrive anyway.
+          { name: 'market-refresh', pattern: '5 * * * * *', run: () => market.refresh() },
         ],
         app.log,
       );
@@ -244,6 +295,13 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
   await app.register(notificationRoutes, { prefix: '/api/notifications', notifications });
   await app.register(driveRoutes, { prefix: '/api/drive', drive, uploads, entries });
   await app.register(attachmentRoutes, { prefix: '/api/diary', attachments, entries });
+  await app.register(marketRoutes, {
+    prefix: '/api/market',
+    market,
+    portfolio,
+    alerts: priceAlerts,
+  });
+  registerStream(app, market);
   await app.register(icsRoutes, { feeds });
   await app.register(systemRoutes, {
     prefix: '/api',

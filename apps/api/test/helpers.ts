@@ -7,6 +7,7 @@ import { buildApp } from '../src/app';
 import { loadConfig, type AppConfig } from '../src/config/env';
 import { openDatabase, type DatabaseHandle } from '../src/db/client';
 import { runMigrations } from '../src/db/migrate';
+import { FakeMarketProvider, FakeSocket } from './fake-market';
 import { FAKE_NEXTCLOUD, FakeNextcloud } from './fake-nextcloud';
 import { TEST_ENV, TEST_PASSWORD } from './fixtures';
 
@@ -35,10 +36,16 @@ export class FakeHttp {
   /** Requests to nextcloud.test go to this in-memory Nextcloud (not recorded in `requests`). */
   readonly nextcloud = new FakeNextcloud();
   private readonly statuses = new Map<string, number>();
+  private readonly bodies = new Map<string, unknown>();
   private readonly failing = new Set<string>();
 
   respond(host: string, status: number): void {
     this.statuses.set(host, status);
+  }
+
+  /** Answers requests to this host with JSON. */
+  json(host: string, body: unknown): void {
+    this.bodies.set(host, body);
   }
 
   /** Requests to this host fail at the network level. */
@@ -58,6 +65,12 @@ export class FakeHttp {
       body: typeof body === 'string' || body instanceof Uint8Array ? body : null,
     });
     if (this.failing.has(host)) throw new TypeError('fetch failed');
+    if (this.bodies.has(host)) {
+      return new Response(JSON.stringify(this.bodies.get(host)), {
+        status: this.statuses.get(host) ?? 200,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    }
     return new Response(null, { status: this.statuses.get(host) ?? 201 });
   }) as typeof fetch;
 
@@ -72,6 +85,9 @@ export interface TestContext {
   config: AppConfig;
   clock: TestClock;
   http: FakeHttp;
+  market: FakeMarketProvider;
+  /** Finnhub WebSockets opened by the app (with FINNHUB_API_KEY set). */
+  sockets: FakeSocket[];
   close(): Promise<void>;
 }
 
@@ -102,6 +118,8 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestC
   runMigrations(database);
   const clock = new TestClock(options.clockStart);
   const http = new FakeHttp();
+  const market = new FakeMarketProvider();
+  const sockets: FakeSocket[] = [];
   const app = await buildApp({
     config,
     database,
@@ -111,6 +129,12 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestC
     fetch: http.fetch,
     // Scheduled jobs would run on the real clock: tests call the services instead.
     jobs: false,
+    marketProvider: market,
+    createSocket: (url) => {
+      const socket = new FakeSocket(url);
+      sockets.push(socket);
+      return socket;
+    },
   });
   options.routes?.(app);
   await app.ready();
@@ -120,6 +144,8 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestC
     config,
     clock,
     http,
+    market,
+    sockets,
     async close() {
       await app.close();
       if (!options.database) database.close();

@@ -11,6 +11,7 @@ import {
 import { useLogout } from '@/features/auth/api';
 import { cn } from '@/lib/utils';
 import { UploadPanel } from '@/features/drive/upload-panel';
+import { useLiveConnection } from '@/lib/live';
 import { NAV_ITEMS } from './nav-items';
 import { OfflineBanner } from './offline-banner';
 import { KeyboardShortcuts } from './shortcuts';
@@ -20,6 +21,8 @@ import { ThemeToggle } from './theme-toggle';
  * Layout for every logged-in page: sidebar on desktop (md and up), bottom tab bar on phones.
  */
 export function AppShell() {
+  // One live connection (SSE) for the whole app: prices now, more later.
+  useLiveConnection();
   return (
     <div className="flex min-h-dvh flex-col md:flex-row">
       <a
