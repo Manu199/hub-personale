@@ -68,6 +68,29 @@ export const routes: RouteObject[] = [
             ],
           },
           {
+            path: 'calendario',
+            children: [
+              {
+                index: true,
+                lazy: async () => ({
+                  Component: (await import('@/features/calendar/calendar-page')).CalendarPage,
+                }),
+              },
+              {
+                path: 'cestino',
+                lazy: async () => ({
+                  Component: (await import('@/features/calendar/trash-page')).CalendarTrashPage,
+                }),
+              },
+            ],
+          },
+          {
+            path: 'attivita',
+            lazy: async () => ({
+              Component: (await import('@/features/tasks/tasks-page')).TasksPage,
+            }),
+          },
+          {
             path: 'impostazioni',
             lazy: async () => ({
               Component: (await import('@/features/settings/settings-layout')).SettingsLayout,
@@ -90,6 +113,20 @@ export const routes: RouteObject[] = [
                 path: 'accessi',
                 lazy: async () => ({
                   Component: (await import('@/features/settings/login-log-page')).LoginLogPage,
+                }),
+              },
+              {
+                path: 'notifiche',
+                lazy: async () => ({
+                  Component: (await import('@/features/settings/notifications-page'))
+                    .NotificationsPage,
+                }),
+              },
+              {
+                path: 'calendario',
+                lazy: async () => ({
+                  Component: (await import('@/features/settings/calendar-feeds-page'))
+                    .CalendarFeedsPage,
                 }),
               },
               {

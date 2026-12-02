@@ -27,7 +27,12 @@ export const test = base.extend<{ consoleErrors: string[] }>({
           errors.push(message.text());
         }
       });
-      page.on('pageerror', (error) => errors.push(error.message));
+      page.on('pageerror', (error) => {
+        // WebKit reports this harmless notice when a layout (the calendar grid) resizes inside
+        // a ResizeObserver callback; it is not an application error.
+        if (error.message.includes('ResizeObserver loop')) return;
+        errors.push(error.message);
+      });
       await use(errors);
       expect(errors, 'console errors').toEqual([]);
     },

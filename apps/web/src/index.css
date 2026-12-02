@@ -215,3 +215,53 @@
 .dark {
   --chart-heat: oklch(0.7 0.16 150);
 }
+
+/*
+ * FullCalendar 7 ("breezy" theme) wired to the app's design tokens, so the calendar follows the
+ * light/dark theme and looks like the rest of the UI. Event colours come from each calendar.
+ */
+.qg-calendar {
+  --fc-breezy-primary: var(--primary);
+  --fc-breezy-primary-over: color-mix(in oklch, var(--primary) 85%, var(--background));
+  --fc-breezy-primary-foreground: var(--primary-foreground);
+  --fc-breezy-secondary: var(--background);
+  --fc-breezy-secondary-over: var(--accent);
+  --fc-breezy-secondary-border: var(--border);
+  --fc-breezy-secondary-foreground: var(--foreground);
+  --fc-breezy-secondary-icon: var(--muted-foreground);
+  --fc-breezy-secondary-icon-over: var(--foreground);
+  --fc-breezy-event: #2563eb;
+  --fc-breezy-event-contrast: #fff;
+  --fc-breezy-background-event: var(--primary);
+  --fc-breezy-highlight: color-mix(in oklch, var(--primary) 10%, transparent);
+  --fc-breezy-now: var(--destructive);
+  --fc-breezy-selected: var(--accent);
+  --fc-breezy-popover: var(--popover);
+  --fc-breezy-popover-border: var(--border);
+  --fc-breezy-background: var(--card);
+  --fc-breezy-faint: color-mix(in oklch, var(--foreground) 2%, transparent);
+  --fc-breezy-muted: color-mix(in oklch, var(--foreground) 5%, transparent);
+  --fc-breezy-strong: color-mix(in oklch, var(--foreground) 10%, transparent);
+  --fc-breezy-stronger: color-mix(in oklch, var(--foreground) 14%, transparent);
+  --fc-breezy-strongest: color-mix(in oklch, var(--foreground) 18%, transparent);
+  --fc-breezy-foreground: var(--foreground);
+  --fc-breezy-faint-foreground: color-mix(in oklch, var(--muted-foreground) 70%, transparent);
+  --fc-breezy-muted-foreground: var(--muted-foreground);
+  --fc-breezy-strong-foreground: var(--foreground);
+  --fc-breezy-border: var(--border);
+  --fc-breezy-muted-border: color-mix(in oklch, var(--border) 60%, transparent);
+  --fc-breezy-strong-border: color-mix(in oklch, var(--foreground) 20%, transparent);
+  border-radius: var(--radius-xl);
+  overflow: hidden;
+  border: 1px solid var(--border);
+  background: var(--card);
+}
+
+/* To-do in the calendar: dashed outline instead of a filled block. */
+.qg-calendar .qg-task {
+  border: 1px dashed var(--border) !important;
+}
+.qg-calendar .qg-task-done {
+  opacity: 0.6;
+  text-decoration: line-through;
+}

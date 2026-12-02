@@ -15,7 +15,7 @@ import {
 } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
 import { formatDateTime } from '@/lib/format';
-import { describeUserAgent } from '@/lib/user-agent';
+import { describeUserAgent } from '@qg/shared';
 import { useLoginLog, type LoginLogFilter } from '@/features/auth/api';
 import { errorMessage } from '@/lib/api';
 

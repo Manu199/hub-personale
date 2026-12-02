@@ -1,0 +1,510 @@
+import FullCalendar, {
+  useCalendarController,
+  type DateSelectInfo,
+  type DatesSetInfo,
+  type EventChangeInfo,
+  type EventClickInfo,
+  type EventInput,
+} from '@fullcalendar/react';
+import dayGridPlugin from '@fullcalendar/react/daygrid';
+import interactionPlugin from '@fullcalendar/react/interaction';
+import listPlugin from '@fullcalendar/react/list';
+import itLocale from '@fullcalendar/react/locales/it';
+import breezyTheme from '@fullcalendar/react/themes/breezy';
+import timeGridPlugin from '@fullcalendar/react/timegrid';
+import '@fullcalendar/react/skeleton.css';
+import '@fullcalendar/react/themes/breezy/theme.css';
+import { useQueryClient } from '@tanstack/react-query';
+import {
+  CalendarDays,
+  ChevronLeft,
+  ChevronRight,
+  Filter,
+  ListChecks,
+  MoreHorizontal,
+  Palette,
+  Plus,
+  Trash2,
+} from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { Link, useSearchParams } from 'react-router';
+import { toast } from 'sonner';
+import {
+  APP_TIMEZONE,
+  eventDetailSchema,
+  taskSchema,
+  type Calendar,
+  type EditScope,
+  type EventOccurrence,
+  type TaskOccurrence,
+} from '@qg/shared';
+import { Button } from '@/components/ui/button';
+import {
+  DropdownMenu,
+  DropdownMenuCheckboxItem,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import { TaskDialog } from '@/features/tasks/task-dialog';
+import { apiRequest, errorMessage } from '@/lib/api';
+import { formatTime } from '@/lib/format';
+import { fromRomeInputValue, romeToday, toRomeInputValue } from '@/lib/rome-time';
+import { usePersistentState } from '@/lib/use-persistent-state';
+import { calendarKeys, useCalendars, useOccurrences, useUpdateEvent } from './api';
+import { CalendarsDialog } from './calendars-dialog';
+import { EventDialog, type EventDialogTarget } from './event-dialog';
+import { addDaysToDate } from './event-form';
+import { ScopeDialog } from './scope-dialog';
+import { taskKeys } from '@/features/tasks/api';
+
+const VIEWS = [
+  { id: 'dayGridMonth', label: 'Mese' },
+  { id: 'timeGridWeek', label: 'Settimana' },
+  { id: 'timeGridDay', label: 'Giorno' },
+  { id: 'listWeek', label: 'Agenda' },
+] as const;
+type ViewId = (typeof VIEWS)[number]['id'];
+
+const PLUGINS = [dayGridPlugin, timeGridPlugin, listPlugin, interactionPlugin, breezyTheme];
+
+/** Phones open on the agenda, larger screens on the month. */
+function defaultView(): ViewId {
+  return typeof window !== 'undefined' && window.matchMedia('(max-width: 767px)').matches
+    ? 'listWeek'
+    : 'dayGridMonth';
+}
+
+interface PendingMove {
+  occurrence: EventOccurrence;
+  timing: { allDay: boolean; start: string; end: string };
+  revert: () => void;
+}
+
+export function CalendarPage() {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const initialDate = /^\d{4}-\d{2}-\d{2}$/.test(searchParams.get('data') ?? '')
+    ? (searchParams.get('data') ?? undefined)
+    : undefined;
+  const [view, setView] = usePersistentState<ViewId>('qg.calendar.view', defaultView(), (value) =>
+    VIEWS.some((item) => item.id === value),
+  );
+  const [hidden, setHidden] = usePersistentState<number[]>(
+    'qg.calendar.hidden',
+    [],
+    (value) => Array.isArray(value) && value.every((item) => typeof item === 'number'),
+  );
+  const [showTasks, setShowTasks] = usePersistentState<boolean>(
+    'qg.calendar.tasks',
+    true,
+    (value) => typeof value === 'boolean',
+  );
+  const [range, setRange] = useState<{ from: string; to: string } | null>(null);
+  const [dialog, setDialog] = useState<EventDialogTarget | null>(null);
+  const [taskUid, setTaskUid] = useState<string | null>(null);
+  const [managing, setManaging] = useState(false);
+  const [pendingMove, setPendingMove] = useState<PendingMove | null>(null);
+
+  const controller = useCalendarController();
+  const calendars = useCalendars();
+  const occurrences = useOccurrences(range);
+  const update = useUpdateEvent();
+  const queryClient = useQueryClient();
+
+  const colors = useMemo(
+    () => new Map((calendars.data ?? []).map((calendar) => [calendar.id, calendar.color])),
+    [calendars.data],
+  );
+
+  const events = useMemo<EventInput[]>(() => {
+    const data = occurrences.data;
+    if (!data) return [];
+    const result: EventInput[] = data.events
+      .filter((item) => !hidden.includes(item.calendarId))
+      .map((item) => ({
+        id: item.key,
+        title: item.title,
+        start: item.start,
+        end: item.end,
+        allDay: item.allDay,
+        color: colors.get(item.calendarId) ?? '#64748b',
+        extendedProps: { kind: 'event', occurrence: item },
+      }));
+    if (showTasks) {
+      for (const task of data.tasks) {
+        result.push({
+          id: task.key,
+          title: `${task.completed ? '✓' : '☐'} ${task.title}`,
+          start: task.start,
+          allDay: task.allDay,
+          color: 'transparent',
+          textColor: 'var(--foreground)',
+          classNames: ['qg-task', ...(task.completed ? ['qg-task-done'] : [])],
+          durationEditable: false,
+          extendedProps: { kind: 'task', task },
+        });
+      }
+    }
+    return result;
+  }, [occurrences.data, hidden, showTasks, colors]);
+
+  const onDatesSet = (info: DatesSetInfo) => {
+    // Named time zone: the strings carry Italian dates.
+    const from = info.startStr.slice(0, 10);
+    const to = info.endStr.slice(0, 10);
+    setRange((current) => (current?.from === from && current.to === to ? current : { from, to }));
+    if (searchParams.has('data')) {
+      setSearchParams(
+        (params) => {
+          params.delete('data');
+          return params;
+        },
+        { replace: true },
+      );
+    }
+  };
+
+  const onSelect = (info: DateSelectInfo) => {
+    setDialog({
+      kind: 'new',
+      slot: info.allDay
+        ? { allDay: true, start: info.startStr.slice(0, 10), end: info.endStr.slice(0, 10) }
+        : { allDay: false, start: info.startStr, end: info.endStr },
+    });
+  };
+
+  const onEventClick = (info: EventClickInfo) => {
+    info.jsEvent.preventDefault();
+    const props = info.event.extendedProps as
+      { kind: 'event'; occurrence: EventOccurrence } | { kind: 'task'; task: TaskOccurrence };
+    if (props.kind === 'task') setTaskUid(props.task.uid);
+    else
+      setDialog({
+        kind: 'edit',
+        uid: props.occurrence.uid,
+        recurrenceId: props.occurrence.recurrenceId,
+      });
+  };
+
+  /** Drag & drop or resize: saved straight away (recurring events ask which occurrences). */
+  const onEventChange = (info: EventChangeInfo) => {
+    const props = info.event.extendedProps as
+      { kind: 'event'; occurrence: EventOccurrence } | { kind: 'task'; task: TaskOccurrence };
+    const allDay = info.event.allDay;
+    const start = allDay ? info.event.startStr.slice(0, 10) : info.event.startStr;
+    if (props.kind === 'task') {
+      void moveTask(props.task.uid, allDay, start).catch((error: unknown) => {
+        info.revert();
+        toast.error(errorMessage(error));
+      });
+      return;
+    }
+    const end = info.event.endStr
+      ? allDay
+        ? info.event.endStr.slice(0, 10)
+        : info.event.endStr
+      : allDay
+        ? addDaysToDate(start, 1)
+        : new Date(Date.parse(start) + 60 * 60_000).toISOString();
+    const move: PendingMove = {
+      occurrence: props.occurrence,
+      timing: { allDay, start, end },
+      revert: info.revert,
+    };
+    if (props.occurrence.recurring) setPendingMove(move);
+    else void saveMove(move, 'all');
+  };
+
+  const saveMove = async (move: PendingMove, scope: EditScope) => {
+    setPendingMove(null);
+    try {
+      const { event } = await apiRequest(
+        `/api/calendar/events/${encodeURIComponent(move.occurrence.uid)}`,
+        eventDetailSchema,
+      );
+      await update.mutateAsync({
+        uid: event.uid,
+        input: {
+          calendarId: event.calendarId,
+          title: scope === 'this' ? move.occurrence.title : event.title,
+          description: scope === 'this' ? move.occurrence.description : event.description,
+          location: scope === 'this' ? move.occurrence.location : event.location,
+          reminders: scope === 'this' ? move.occurrence.reminders : event.reminders,
+          rrule: event.rrule,
+          ...move.timing,
+          scope,
+          recurrenceId: move.occurrence.recurrenceId,
+          expectedSequence: event.sequence,
+        },
+      });
+      toast.success('Evento spostato.');
+    } catch (error) {
+      move.revert();
+      toast.error(errorMessage(error));
+    }
+  };
+
+  const moveTask = async (uid: string, allDay: boolean, start: string) => {
+    const task = await apiRequest(`/api/tasks/${encodeURIComponent(uid)}`, taskSchema);
+    await apiRequest(`/api/tasks/${encodeURIComponent(uid)}`, taskSchema, {
+      method: 'PUT',
+      body: {
+        title: task.title,
+        notes: task.notes,
+        priority: task.priority as 0 | 1 | 2 | 3,
+        project: task.project,
+        reminders: task.reminders,
+        completed: task.completedAt !== null,
+        dueDate: allDay ? start : null,
+        dueAt: allDay ? null : new Date(start).toISOString(),
+      },
+    });
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: calendarKeys.all }),
+      queryClient.invalidateQueries({ queryKey: taskKeys.all }),
+    ]);
+    toast.success('Scadenza spostata.');
+  };
+
+  const newEvent = () => {
+    const today = romeToday();
+    const date = range && (today < range.from || today >= range.to) ? range.from : today;
+    setDialog({
+      kind: 'new',
+      slot: { allDay: false, ...nextHourSlot(date) },
+    });
+  };
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-2xl font-semibold tracking-tight">Calendario</h1>
+        <div className="flex items-center gap-2">
+          <CalendarFilter
+            calendars={calendars.data ?? []}
+            hidden={hidden}
+            onHiddenChange={setHidden}
+            showTasks={showTasks}
+            onShowTasksChange={setShowTasks}
+          />
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="outline" size="icon" aria-label="Altre azioni del calendario">
+                <MoreHorizontal aria-hidden />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem onSelect={() => setManaging(true)}>
+                <Palette aria-hidden />
+                Gestisci calendari
+              </DropdownMenuItem>
+              <DropdownMenuItem asChild>
+                <Link to="/attivita">
+                  <ListChecks aria-hidden />
+                  Attività
+                </Link>
+              </DropdownMenuItem>
+              <DropdownMenuItem asChild>
+                <Link to="/calendario/cestino">
+                  <Trash2 aria-hidden />
+                  Cestino
+                </Link>
+              </DropdownMenuItem>
+              <DropdownMenuItem asChild>
+                <Link to="/impostazioni/calendario">
+                  <CalendarDays aria-hidden />
+                  Feed per il telefono
+                </Link>
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+          <Button onClick={newEvent}>
+            <Plus aria-hidden />
+            Nuovo
+          </Button>
+        </div>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="flex items-center gap-1">
+          <Button variant="outline" onClick={() => controller.today()}>
+            Oggi
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label="Periodo precedente"
+            onClick={() => controller.prev()}
+          >
+            <ChevronLeft aria-hidden />
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label="Periodo successivo"
+            onClick={() => controller.next()}
+          >
+            <ChevronRight aria-hidden />
+          </Button>
+        </div>
+        <h2
+          className="order-first w-full text-lg font-medium first-letter:uppercase sm:order-none sm:w-auto sm:min-w-0 sm:flex-1 sm:truncate"
+          aria-live="polite"
+        >
+          {controller.view?.title ?? ''}
+        </h2>
+        <Select
+          value={view}
+          onValueChange={(next) => {
+            setView(next as ViewId);
+            controller.changeView(next);
+          }}
+        >
+          <SelectTrigger aria-label="Vista" className="ml-auto w-36">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {VIEWS.map((item) => (
+              <SelectItem key={item.id} value={item.id}>
+                {item.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+
+      {occurrences.isError && (
+        <p className="text-sm text-destructive" role="alert">
+          Impossibile caricare gli eventi: {errorMessage(occurrences.error)}
+        </p>
+      )}
+
+      <div className="qg-calendar" aria-busy={occurrences.isFetching}>
+        <FullCalendar
+          controller={controller}
+          plugins={PLUGINS}
+          locale={itLocale}
+          timeZone={APP_TIMEZONE}
+          initialView={view}
+          {...(initialDate ? { initialDate } : {})}
+          headerToolbar={false}
+          height={view === 'listWeek' ? 'auto' : 'max(32rem, calc(100dvh - 15rem))'}
+          firstDay={1}
+          nowIndicator
+          scrollTime="07:00:00"
+          dayMaxEvents
+          editable
+          selectable
+          selectMirror
+          longPressDelay={350}
+          events={events}
+          datesSet={onDatesSet}
+          select={onSelect}
+          eventClick={onEventClick}
+          eventDrop={onEventChange}
+          eventResize={onEventChange}
+          eventDidMount={(info) => {
+            // Screen readers announce what the event is, not just "button".
+            const start = info.event.start;
+            const when =
+              info.event.allDay || !start ? 'tutto il giorno' : `alle ${formatTime(start)}`;
+            info.el.setAttribute('aria-label', `${info.event.title}, ${when}`);
+          }}
+          noEventsText="Nessun evento in questo periodo."
+        />
+      </div>
+
+      {dialog && <EventDialog target={dialog} onClose={() => setDialog(null)} />}
+      {taskUid && <TaskDialog uid={taskUid} onClose={() => setTaskUid(null)} />}
+      {managing && <CalendarsDialog onClose={() => setManaging(false)} />}
+      {pendingMove && (
+        <ScopeDialog
+          action="edit"
+          onCancel={() => {
+            pendingMove.revert();
+            setPendingMove(null);
+          }}
+          onChoose={(scope) => void saveMove(pendingMove, scope)}
+        />
+      )}
+    </div>
+  );
+}
+
+/** The next full hour on `date` (today: from now; other days: 09:00), one hour long. */
+function nextHourSlot(date: string): { start: string; end: string } {
+  const now = new Date();
+  const hour =
+    date === romeToday(now) ? Math.min(23, Number(toRomeInputValue(now).slice(11, 13)) + 1) : 9;
+  const start =
+    fromRomeInputValue(`${date}T${String(hour).padStart(2, '0')}:00`) ?? now.toISOString();
+  return { start, end: new Date(Date.parse(start) + 60 * 60_000).toISOString() };
+}
+
+function CalendarFilter({
+  calendars,
+  hidden,
+  onHiddenChange,
+  showTasks,
+  onShowTasksChange,
+}: {
+  calendars: Calendar[];
+  hidden: number[];
+  onHiddenChange: (hidden: number[]) => void;
+  showTasks: boolean;
+  onShowTasksChange: (show: boolean) => void;
+}) {
+  const active = hidden.length > 0 || !showTasks;
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button
+          variant={active ? 'secondary' : 'outline'}
+          size="icon"
+          aria-label="Calendari visibili"
+        >
+          <Filter aria-hidden />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-56">
+        <DropdownMenuLabel>Mostra</DropdownMenuLabel>
+        {calendars.map((calendar) => (
+          <DropdownMenuCheckboxItem
+            key={calendar.id}
+            checked={!hidden.includes(calendar.id)}
+            onSelect={(event) => event.preventDefault()}
+            onCheckedChange={(checked) =>
+              onHiddenChange(
+                checked ? hidden.filter((id) => id !== calendar.id) : [...hidden, calendar.id],
+              )
+            }
+          >
+            <span
+              className="size-2.5 rounded-full"
+              style={{ backgroundColor: calendar.color }}
+              aria-hidden
+            />
+            {calendar.name}
+          </DropdownMenuCheckboxItem>
+        ))}
+        <DropdownMenuSeparator />
+        <DropdownMenuCheckboxItem
+          checked={showTasks}
+          onSelect={(event) => event.preventDefault()}
+          onCheckedChange={(checked) => onShowTasksChange(checked)}
+        >
+          Attività con scadenza
+        </DropdownMenuCheckboxItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}

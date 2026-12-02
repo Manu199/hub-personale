@@ -84,6 +84,17 @@ const envSchema = z.object({
     ),
   /** Built SPA to serve. Empty in development, where Vite serves the frontend itself. */
   WEB_DIST_DIR: z.string().trim().default(''),
+  /**
+   * Contact sent to push services with every Web Push message (mailto: or https:). Defaults to
+   * PUBLIC_URL when it is a public HTTPS address; Apple refuses https://localhost.
+   */
+  VAPID_SUBJECT: z
+    .string()
+    .trim()
+    .regex(/^(mailto:[^@\s]+@[^@\s]+|https:\/\/\S+)$/, {
+      error: 'VAPID_SUBJECT deve essere mailto:indirizzo oppure un URL https://',
+    })
+    .optional(),
 });
 
 export interface AppConfig {
@@ -105,6 +116,8 @@ export interface AppConfig {
   /** Key for encrypting secrets at rest (TOTP seed). */
   secretKey: Buffer;
   webDistDir: string | null;
+  /** Contact for push services (VAPID "sub" claim). */
+  vapidSubject: string;
 }
 
 export class ConfigError extends Error {
@@ -144,6 +157,11 @@ export function loadConfig(source: NodeJS.ProcessEnv = process.env): AppConfig {
     secretKey: Buffer.from(env.QG_SECRET_KEY, 'base64'),
     https: publicUrl.protocol === 'https:',
     webDistDir: env.WEB_DIST_DIR === '' ? null : path.resolve(env.WEB_DIST_DIR),
+    vapidSubject:
+      env.VAPID_SUBJECT ??
+      (publicUrl.protocol === 'https:' && !LOOPBACK_HOSTS.includes(publicUrl.hostname)
+        ? publicUrl.origin
+        : 'mailto:qg@example.com'),
   };
 }
 

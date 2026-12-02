@@ -18,7 +18,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { errorMessage } from '@/lib/api';
 import { formatDateTime, formatRelative } from '@/lib/format';
-import { describeUserAgent } from '@/lib/user-agent';
+import { describeUserAgent } from '@qg/shared';
 import {
   useLogout,
   useLogoutEverywhere,

@@ -63,6 +63,8 @@ export interface AuthServiceDeps {
   now: () => number;
   /** Delay applied to logins while under a distributed attack (0 in tests). */
   globalBrakeDelayMs?: number;
+  /** Called (at most once an hour) when the global login brake kicks in. */
+  onGlobalBrake?: (failures: number) => void;
 }
 
 export type LoginResult =
@@ -524,6 +526,7 @@ export class AuthService {
     if (now - this.lastBrakeWarningAt > HOUR) {
       this.lastBrakeWarningAt = now;
       this.deps.log.warn({ failures }, 'many failed logins in the last hour: slowing down logins');
+      this.deps.onGlobalBrake?.(failures);
     }
     const delay = this.deps.globalBrakeDelayMs ?? 2000;
     if (delay > 0) await new Promise((resolve) => setTimeout(resolve, delay));
