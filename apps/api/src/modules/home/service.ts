@@ -1,7 +1,11 @@
 import { z } from 'zod';
 import {
   addDays,
+  bookmarkInputSchema,
   entryInputSchema,
+  expenseInputSchema,
+  FALLBACK_EXPENSE_CATEGORY,
+  formatEuro,
   eventInputSchema,
   homeWidgetSchema,
   normalizeHomeWidgets,
@@ -14,11 +18,14 @@ import {
 import type { DatabaseHandle } from '../../db/client';
 import { AppError } from '../../lib/errors';
 import { fromRomeWallTime, localDateOf } from '../../lib/time';
+import type { BookmarkService } from '../bookmarks/service';
 import type { CalendarService } from '../calendar/calendars';
 import type { EventService } from '../calendar/events';
 import type { CategoryService } from '../diary/categories';
 import type { EntryService } from '../diary/entries';
+import type { ExpenseService } from '../expenses/service';
 import type { HabitService } from '../habits/service';
+import type { ServiceMonitor } from '../homelab/monitor';
 import type { ReviewService } from '../review/service';
 import { getSetting, setSetting } from '../settings/repo';
 import { toTaskOccurrence, type TaskService } from '../tasks/service';
@@ -43,8 +50,14 @@ export interface HomeDeps {
   tasks: TaskService;
   habits: HabitService;
   review: ReviewService;
+  bookmarks: BookmarkService;
+  expenses: ExpenseService;
+  homelab: ServiceMonitor;
   now: () => number;
 }
+
+/** Number of unread links listed in the "Da leggere" widget. */
+const READING_WIDGET_ITEMS = 3;
 
 /** "Oggi": one request with everything the Home shows, and the quick-capture field. */
 export class HomeService {
@@ -105,24 +118,70 @@ export class HomeService {
       habits: habits.dueToday(),
       review: review.counts(),
       onThisDay: entries.onThisDay(today, sessionId),
+      expenses: {
+        ...this.deps.expenses.homeSummary(),
+        categories: this.deps.expenses.categories(),
+      },
+      homelab: this.deps.homelab.summary(),
+      reading: this.deps.bookmarks.unread(READING_WIDGET_ITEMS),
       widgets: this.widgets(),
     };
   }
 
-  /** Creates a diary entry, a to-do or an event from one line (see parseCapture). */
-  capture(text: string, sessionId: string): CaptureResult {
+  /**
+   * Creates a diary entry, a to-do, an event, a bookmark or an expense from one line (see
+   * parseCapture). Used by the Home and by POST /api/capture with a personal token (no session:
+   * `sessionId` is then empty, which only matters for private entries, never created here).
+   */
+  async capture(text: string, sessionId: string): Promise<CaptureResult> {
     const now = this.deps.now();
     const today = this.today();
-    const parsed = parseCapture(text, today);
+    const parsed = parseCapture(text, today, {
+      expenseCategories: this.deps.expenses.categories(),
+    });
     const when = (date: string) => {
       if (date === today) return 'oggi';
       if (date === addDays(today, 1)) return 'domani';
+      if (date === addDays(today, -1)) return 'ieri';
       return dayFormat.format(new Date(`${date}T00:00:00Z`));
     };
 
     switch (parsed.kind) {
       case 'invalid':
         throw new AppError(400, 'BAD_REQUEST', parsed.message);
+      case 'bookmark': {
+        const input = bookmarkInputSchema.safeParse({ url: parsed.url, tags: parsed.tags });
+        if (!input.success) {
+          throw new AppError(
+            400,
+            'BAD_REQUEST',
+            input.error.issues[0]?.message ?? 'Link non valido.',
+          );
+        }
+        const bookmark = await this.deps.bookmarks.create(input.data);
+        return {
+          kind: 'bookmark',
+          id: String(bookmark.id),
+          message: `Link salvato da leggere: «${bookmark.title}».`,
+          url: '/segnalibri',
+        };
+      }
+      case 'expense': {
+        const expense = this.deps.expenses.create(
+          expenseInputSchema.parse({
+            amountCents: parsed.amountCents,
+            category: parsed.category ?? FALLBACK_EXPENSE_CATEGORY,
+            note: parsed.note,
+            date: parsed.date,
+          }),
+        );
+        return {
+          kind: 'expense',
+          id: String(expense.id),
+          message: `Spesa di ${formatEuro(expense.amountCents)} in «${expense.category}», ${when(expense.date)}.`,
+          url: `/spese?mese=${expense.date.slice(0, 7)}`,
+        };
+      }
       case 'entry': {
         const categories = this.deps.categories.list();
         const category =

@@ -234,6 +234,50 @@ export class NextcloudClient {
     return { folder, entries };
   }
 
+  /**
+   * Files and folders whose name contains `term` (WebDAV SEARCH, the same search as the
+   * Nextcloud web interface), most recently modified first.
+   */
+  async search(term: string, limit: number): Promise<DriveEntry[]> {
+    const escaped = term
+      .replace(/[\\%_]/g, (char) => `\\${char}`)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;');
+    const user = this.config.user.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+    const body = `<?xml version="1.0" encoding="UTF-8"?>
+<d:searchrequest xmlns:d="DAV:" xmlns:oc="http://owncloud.org/ns" xmlns:nc="http://nextcloud.org/ns">
+  <d:basicsearch>
+    <d:select><d:prop>
+      <d:getlastmodified/><d:getcontentlength/><d:getcontenttype/><d:resourcetype/><d:getetag/>
+      <oc:fileid/><oc:size/><nc:has-preview/>
+    </d:prop></d:select>
+    <d:from><d:scope><d:href>/files/${user}</d:href><d:depth>infinity</d:depth></d:scope></d:from>
+    <d:where><d:like><d:prop><d:displayname/></d:prop><d:literal>%${escaped}%</d:literal></d:like></d:where>
+    <d:orderby><d:order><d:prop><d:getlastmodified/></d:prop><d:descending/></d:order></d:orderby>
+    <d:limit><d:nresults>${String(limit)}</d:nresults></d:limit>
+  </d:basicsearch>
+</d:searchrequest>`;
+    const response = await this.request(`${this.config.url}/remote.php/dav/`, {
+      method: 'SEARCH',
+      headers: { 'Content-Type': 'text/xml; charset=utf-8' },
+      body,
+    });
+    if (response.status !== 207) await this.fail(response, 'cercare tra i file');
+    const xml = parser.parse(await response.text()) as {
+      multistatus?: {
+        response?: { href?: unknown; propstat?: { prop?: Props; status?: unknown }[] }[];
+      };
+    };
+    const entries: DriveEntry[] = [];
+    for (const item of xml.multistatus?.response ?? []) {
+      const ok = (item.propstat ?? []).find((stat) => text(stat.status).includes(' 200 '));
+      const entry = this.toEntry(text(item.href), ok?.prop ?? {});
+      if (entry && entry.path !== '/') entries.push(entry);
+    }
+    return entries.slice(0, limit);
+  }
+
   /** One file or folder, or null if it does not exist. */
   async stat(path: string): Promise<DriveEntry | null> {
     try {

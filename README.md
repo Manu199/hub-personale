@@ -194,6 +194,30 @@ Nextcloud non risponde), oppure si passa il percorso di un file `.sqlite.gz`. Se
 il comando dice solo cosa farebbe. Il database sostituito resta accanto come
 `qg.db.before-restore-<data>`; le migrazioni mancanti si applicano al riavvio.
 
+## Segnalibri, spese, homelab e ricerca
+
+- **Segnalibri** (`/segnalibri`): incolla un link (anche nella cattura veloce della Home, con
+  `#tag`); QG legge titolo, descrizione e immagine della pagina. Per sicurezza non apre mai
+  indirizzi della rete di casa (192.168.x, localhost…), nemmeno dopo un reindirizzamento.
+- **Spese** (`/spese`): importi in euro scritti all'italiana (`12,50`), categorie libere,
+  riepilogo del mese e confronto con il precedente. Dalla Home: `s: 4,50 cibo caffè`,
+  `s: ieri 32 benzina`.
+- **Homelab** (`/homelab`): aggiungi i servizi da controllare ogni minuto (`https://…` oppure
+  `tcp://host:porta`); dopo due controlli falliti di fila arriva una notifica, e un'altra quando
+  il servizio torna. Con le variabili `PROXMOX_*` del `.env` (token di sola lettura, istruzioni
+  in `.env.example`) la pagina mostra anche CPU, memoria, disco e container del nodo.
+- **Cattura esterna** (Impostazioni → Cattura esterna): crea un token per dispositivo e usalo
+  da un Comando rapido dell'iPhone o da uno script:
+
+  ```sh
+  curl -X POST https://qg.example/api/capture     -H "Authorization: Bearer qgc_…" -H "Content-Type: application/json"     -d '{"text": "t: domani comprare il latte"}'
+  ```
+
+  Il token può solo aggiungere (stessa sintassi della cattura veloce) e si revoca da lì.
+
+- **Ricerca globale**: `Ctrl+K` (`⌘K` sul Mac) o il pulsante «Cerca…» cerca in diario,
+  calendario, to-do, file di Nextcloud e segnalibri, e porta alle pagine.
+
 ## Struttura
 
 ```

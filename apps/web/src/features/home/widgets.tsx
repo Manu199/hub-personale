@@ -1,5 +1,6 @@
 import {
   ArrowRight,
+  BookMarked,
   Cloud,
   CloudDrizzle,
   CloudFog,
@@ -14,7 +15,10 @@ import {
   Lock,
   Moon,
   Send,
+  Server,
+  ServerCrash,
   Sun,
+  Wallet,
   type LucideIcon,
 } from 'lucide-react';
 import { useState } from 'react';
@@ -22,6 +26,8 @@ import { Link, useNavigate } from 'react-router';
 import { toast } from 'sonner';
 import {
   describeWeather,
+  FALLBACK_EXPENSE_CATEGORY,
+  formatEuro,
   parseCapture,
   type EventOccurrence,
   type HomeData,
@@ -90,12 +96,15 @@ function describeTime(start: string | null, end: string | null): string {
   return end ? `${start}–${end}` : `alle ${start}`;
 }
 
-/** One line becomes a diary entry, a to-do (t:) or an event (e:). */
-export function CaptureWidget() {
+/** One line becomes a diary entry, a to-do (t:), an event (e:), a link (l:) or an expense (s:). */
+export function CaptureWidget({ home }: { home: HomeData }) {
   const [text, setText] = useState('');
   const capture = useCapture();
   const navigate = useNavigate();
-  const parsed = text.trim() === '' ? null : parseCapture(text, romeToday());
+  const parsed =
+    text.trim() === ''
+      ? null
+      : parseCapture(text, romeToday(), { expenseCategories: home.expenses.categories });
 
   const preview = (() => {
     if (!parsed) return null;
@@ -110,6 +119,10 @@ export function CaptureWidget() {
         }.`;
       case 'event':
         return `Evento «${parsed.title}», ${formatCalendarDate(parsed.date)} ${describeTime(parsed.startTime, parsed.endTime)}.`;
+      case 'bookmark':
+        return `Link da leggere${parsed.tags.length > 0 ? ` con ${parsed.tags.map((tag) => `#${tag}`).join(' ')}` : ''}.`;
+      case 'expense':
+        return `Spesa di ${formatEuro(parsed.amountCents)} in «${parsed.category ?? FALLBACK_EXPENSE_CATEGORY}», ${formatCalendarDate(parsed.date)}${parsed.note ? `: ${parsed.note}` : ''}.`;
       case 'invalid':
         return parsed.message;
     }
@@ -134,9 +147,9 @@ export function CaptureWidget() {
       <form onSubmit={submit} className="space-y-2">
         <div className="flex gap-2">
           <Input
-            aria-label="Scrivi un appunto, un to-do (t:) o un evento (e:)"
+            aria-label="Scrivi un appunto, un to-do (t:), un evento (e:), un link o una spesa (s:)"
             aria-describedby="capture-preview"
-            placeholder="Un pensiero… · t: domani compra il latte · e: ven 18-19 palestra"
+            placeholder="Un pensiero… · t: domani compra il latte · e: ven 18-19 palestra · s: 4,50 caffè"
             value={text}
             onChange={(event) => setText(event.target.value)}
             maxLength={20_000}
@@ -162,7 +175,8 @@ export function CaptureWidget() {
             parsed?.kind === 'invalid' ? 'text-destructive' : 'text-muted-foreground',
           )}
         >
-          {preview ?? 'Senza prefisso è una voce di diario; «t:» un to-do, «e:» un evento.'}
+          {preview ??
+            'Senza prefisso è una voce di diario; «t:» un to-do, «e:» un evento, «s:» una spesa; un link si salva da leggere.'}
         </p>
       </form>
     </WidgetCard>
@@ -551,6 +565,100 @@ export function OnThisDayWidget({ home }: { home: HomeData }) {
             </li>
           ))}
         </ul>
+      )}
+    </WidgetCard>
+  );
+}
+
+// --- Expenses --------------------------------------------------------------------------------
+
+const monthFormat = new Intl.DateTimeFormat('it-IT', { month: 'long', timeZone: 'UTC' });
+
+export function ExpensesWidget({ home }: { home: HomeData }) {
+  const { totalCents, previousTotalCents, month } = home.expenses;
+  const monthName = monthFormat.format(new Date(`${month}-01T00:00:00Z`));
+  const difference = totalCents - previousTotalCents;
+  return (
+    <WidgetCard title="Spese del mese" link={{ to: '/spese', label: 'Spese' }}>
+      <div className="flex items-center gap-3">
+        <Wallet className="size-8 shrink-0 text-muted-foreground" aria-hidden />
+        <div>
+          <p className="text-2xl font-semibold tabular-nums">{formatEuro(totalCents)}</p>
+          <p className="text-sm text-muted-foreground">
+            {previousTotalCents === 0 && totalCents === 0
+              ? `Nessuna spesa a ${monthName}.`
+              : previousTotalCents === 0
+                ? `Spese di ${monthName} finora.`
+                : `${difference > 0 ? '+' : difference < 0 ? '−' : ''}${formatEuro(Math.abs(difference))} rispetto allo stesso periodo del mese scorso.`}
+          </p>
+        </div>
+      </div>
+    </WidgetCard>
+  );
+}
+
+// --- Homelab ---------------------------------------------------------------------------------
+
+export function HomelabWidget({ home }: { home: HomeData }) {
+  const { total, up, down } = home.homelab;
+  return (
+    <WidgetCard title="Stato homelab" link={{ to: '/homelab', label: 'Homelab' }}>
+      {total === 0 ? (
+        <Empty>Nessun servizio da controllare: aggiungili dalla pagina Homelab.</Empty>
+      ) : down.length === 0 ? (
+        <p className="flex items-center gap-2 text-sm">
+          <Server className="size-4 text-emerald-600 dark:text-emerald-400" aria-hidden />
+          {up === total
+            ? `Tutti i ${String(total)} servizi rispondono.`
+            : `${String(up)} di ${String(total)} servizi rispondono; gli altri sono in verifica.`}
+        </p>
+      ) : (
+        <div className="space-y-1 text-sm">
+          <p className="flex items-center gap-2 font-medium text-destructive">
+            <ServerCrash className="size-4" aria-hidden />
+            {down.length === 1
+              ? '1 servizio non risponde'
+              : `${String(down.length)} servizi non rispondono`}
+          </p>
+          <p className="text-muted-foreground">{down.join(', ')}</p>
+        </div>
+      )}
+    </WidgetCard>
+  );
+}
+
+// --- Reading list ----------------------------------------------------------------------------
+
+export function ReadingWidget({ home }: { home: HomeData }) {
+  const { unread, latest } = home.reading;
+  return (
+    <WidgetCard title="Da leggere" link={{ to: '/segnalibri', label: 'Segnalibri' }}>
+      {unread === 0 ? (
+        <Empty>Niente in attesa. Incolla un link nella cattura rapida per salvarlo.</Empty>
+      ) : (
+        <div className="space-y-2">
+          <p className="text-sm text-muted-foreground">
+            {unread === 1 ? '1 link da leggere' : `${String(unread)} link da leggere`}
+          </p>
+          <ul className="space-y-1">
+            {latest.map((item) => (
+              <li key={item.id}>
+                <a
+                  href={item.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-start gap-2 rounded-md p-1 text-sm hover:bg-accent/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                >
+                  <BookMarked
+                    className="mt-0.5 size-4 shrink-0 text-muted-foreground"
+                    aria-hidden
+                  />
+                  <span className="line-clamp-2">{item.title}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
     </WidgetCard>
   );

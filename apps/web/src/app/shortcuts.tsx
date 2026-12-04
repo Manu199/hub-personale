@@ -65,6 +65,7 @@ export function KeyboardShortcuts() {
           {NAV_ITEMS.map((item) => (
             <ShortcutRow key={item.to} keys={['g', item.shortcut]} label={`Vai a ${item.label}`} />
           ))}
+          <ShortcutRow keys={['Ctrl', 'K']} label="Cerca ovunque e vai a una pagina" />
           <ShortcutRow keys={['n']} label="Nuova voce del diario" />
           <ShortcutRow keys={['Ctrl', 'S']} label="Salva la voce che stai scrivendo" />
           <ShortcutRow keys={['?']} label="Mostra questo elenco" />

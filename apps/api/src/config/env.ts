@@ -1,5 +1,6 @@
 import path from 'node:path';
 import { z } from 'zod';
+import { normalizeFingerprint, type ProxmoxConfig } from '../integrations/proxmox/client';
 
 const LOG_LEVELS = ['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'] as const;
 
@@ -101,6 +102,29 @@ const envSchema = z.object({
   WEATHER_LOCATION: z.string().trim().min(1).max(60).default('Roma'),
   WEATHER_LATITUDE: z.coerce.number().min(-90).max(90).default(41.9),
   WEATHER_LONGITUDE: z.coerce.number().min(-180).max(180).default(12.5),
+  /**
+   * Proxmox node shown on the Homelab page, read-only through an API token with the PVEAuditor
+   * role (Datacenter → Permessi → Token API). All three or none.
+   */
+  PROXMOX_URL: z
+    .url({
+      protocol: /^https$/,
+      error: 'PROXMOX_URL deve essere un indirizzo https:// (es. https://<IP-PROXMOX>:8006)',
+    })
+    .optional(),
+  /** "utente@realm!nome-token", e.g. qg@pve!homelab */
+  PROXMOX_TOKEN_ID: z
+    .string()
+    .trim()
+    .regex(/^[^@\s]+@[^!\s]+![\w.-]+$/, {
+      error: 'PROXMOX_TOKEN_ID deve avere la forma utente@realm!nome-token',
+    })
+    .optional(),
+  PROXMOX_TOKEN_SECRET: z.string().trim().min(10).optional(),
+  /** Node name; empty = the first online node. */
+  PROXMOX_NODE: z.string().trim().min(1).optional(),
+  /** SHA-256 fingerprint of the Proxmox certificate (it is self-signed): pins it. */
+  PROXMOX_TLS_FINGERPRINT: z.string().trim().optional(),
   /** Open-Meteo address (tests and `pnpm preview` point it at a local fake). */
   OPEN_METEO_URL: z.url().default('https://api.open-meteo.com'),
   VAPID_SUBJECT: z
@@ -139,6 +163,8 @@ export interface AppConfig {
   finnhubApiKey: string | null;
   /** Where the Home weather is for. */
   weather: { location: string; latitude: number; longitude: number; baseUrl: string };
+  /** Read-only Proxmox API access for the Homelab page; null = not configured. */
+  proxmox: ProxmoxConfig | null;
 }
 
 export class ConfigError extends Error {
@@ -171,6 +197,24 @@ export function loadConfig(source: NodeJS.ProcessEnv = process.env): AppConfig {
       'NEXTCLOUD_URL, NEXTCLOUD_USER e NEXTCLOUD_APP_PASSWORD vanno impostati tutti e tre (oppure nessuno)',
     ]);
   }
+  const proxmoxVars = [env.PROXMOX_URL, env.PROXMOX_TOKEN_ID, env.PROXMOX_TOKEN_SECRET];
+  if (
+    proxmoxVars.some((value) => value !== undefined) &&
+    proxmoxVars.some((value) => value === undefined)
+  ) {
+    throw new ConfigError([
+      'PROXMOX_URL, PROXMOX_TOKEN_ID e PROXMOX_TOKEN_SECRET vanno impostati tutti e tre (oppure nessuno)',
+    ]);
+  }
+  const fingerprint =
+    env.PROXMOX_TLS_FINGERPRINT === undefined || env.PROXMOX_TLS_FINGERPRINT === ''
+      ? null
+      : normalizeFingerprint(env.PROXMOX_TLS_FINGERPRINT);
+  if (fingerprint === null && env.PROXMOX_TLS_FINGERPRINT) {
+    throw new ConfigError([
+      'PROXMOX_TLS_FINGERPRINT: serve l’impronta SHA-256 (64 cifre esadecimali, con o senza «:»)',
+    ]);
+  }
   const publicUrl = new URL(env.PUBLIC_URL ?? `http://localhost:${env.PORT}`);
   const dataDir = path.resolve(env.DATA_DIR);
   return {
@@ -199,6 +243,16 @@ export function loadConfig(source: NodeJS.ProcessEnv = process.env): AppConfig {
       longitude: env.WEATHER_LONGITUDE,
       baseUrl: env.OPEN_METEO_URL,
     },
+    proxmox:
+      env.PROXMOX_URL && env.PROXMOX_TOKEN_ID && env.PROXMOX_TOKEN_SECRET
+        ? {
+            url: env.PROXMOX_URL.replace(/\/+$/, ''),
+            tokenId: env.PROXMOX_TOKEN_ID,
+            tokenSecret: env.PROXMOX_TOKEN_SECRET,
+            node: env.PROXMOX_NODE ?? null,
+            fingerprint,
+          }
+        : null,
     nextcloud:
       env.NEXTCLOUD_URL && env.NEXTCLOUD_USER && env.NEXTCLOUD_APP_PASSWORD
         ? {

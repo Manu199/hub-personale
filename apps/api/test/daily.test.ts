@@ -443,7 +443,7 @@ describe('home', () => {
       { id: 'markets', visible: false },
       { id: 'capture', visible: true },
     ]);
-    expect(widgets).toHaveLength(8);
+    expect(widgets).toHaveLength(11);
     const saved = homeWidgetsSchema.parse((await call('GET', '/api/home/widgets')).json());
     expect(saved.widgets).toEqual(widgets);
   });

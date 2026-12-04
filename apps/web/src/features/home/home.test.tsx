@@ -61,6 +61,17 @@ const HOME: HomeData = {
       locked: false,
     },
   ],
+  expenses: {
+    month: today.slice(0, 7),
+    totalCents: 12_350,
+    previousTotalCents: 10_000,
+    categories: ['Cibo', 'Trasporti', 'Altro'],
+  },
+  homelab: { total: 3, up: 2, down: ['Jellyfin'] },
+  reading: {
+    unread: 4,
+    latest: [{ id: 1, title: 'Guida a SQLite', url: 'https://sqlite.org/docs.html' }],
+  },
   widgets: HOME_WIDGET_IDS.map((id) => ({ id, visible: true })),
 };
 

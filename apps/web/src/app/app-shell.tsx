@@ -1,4 +1,4 @@
-import { Loader2, LogOut, MoreHorizontal } from 'lucide-react';
+import { Loader2, LogOut, MoreHorizontal, Search } from 'lucide-react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router';
 import { APP_NAME, APP_SHORT_NAME } from '@qg/shared';
 import { Button } from '@/components/ui/button';
@@ -11,7 +11,9 @@ import {
 import { useLogout } from '@/features/auth/api';
 import { cn } from '@/lib/utils';
 import { UploadPanel } from '@/features/drive/upload-panel';
+import { openCommandPalette, paletteShortcutLabel } from '@/lib/command-palette';
 import { useLiveConnection } from '@/lib/live';
+import { CommandPalette } from './command-palette';
 import { NAV_ITEMS } from './nav-items';
 import { OfflineBanner } from './offline-banner';
 import { KeyboardShortcuts } from './shortcuts';
@@ -45,6 +47,7 @@ export function AppShell() {
       <BottomNav />
       <UploadPanel />
       <KeyboardShortcuts />
+      <CommandPalette />
     </div>
   );
 }
@@ -64,9 +67,23 @@ function Sidebar() {
   const logout = useLogout();
   return (
     <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col border-r bg-sidebar px-3 py-4 md:flex">
-      <div className="px-2 pb-6">
+      <div className="px-2 pb-4">
         <Logo withName />
       </div>
+      <button
+        type="button"
+        onClick={openCommandPalette}
+        className="mb-4 flex items-center gap-2 rounded-lg border bg-background px-3 py-2 text-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+      >
+        <Search className="size-4" aria-hidden />
+        <span className="flex-1 text-left">Cerca…</span>
+        <kbd
+          className="rounded border px-1 text-xs"
+          aria-label={`Scorciatoia ${paletteShortcutLabel()}`}
+        >
+          {paletteShortcutLabel()}
+        </kbd>
+      </button>
       <nav aria-label="Sezioni" className="flex-1">
         <ul className="space-y-1">
           {NAV_ITEMS.map(({ to, label, icon: Icon, end }) => (
@@ -114,8 +131,11 @@ function Sidebar() {
 function MobileHeader() {
   return (
     <header className="sticky top-0 z-20 border-b bg-background/85 pt-[env(safe-area-inset-top)] backdrop-blur md:hidden">
-      <div className="flex h-12 items-center px-4">
+      <div className="flex h-12 items-center justify-between px-4">
         <Logo withName />
+        <Button variant="ghost" size="icon" aria-label="Cerca" onClick={openCommandPalette}>
+          <Search aria-hidden />
+        </Button>
       </div>
     </header>
   );

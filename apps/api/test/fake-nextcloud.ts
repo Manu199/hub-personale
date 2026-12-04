@@ -140,6 +140,9 @@ export class FakeNextcloud {
       ? new Uint8Array(await new Response(init.body).arrayBuffer())
       : new Uint8Array();
 
+    if (pathname === '/remote.php/dav/' && method === 'SEARCH') {
+      return this.search(new TextDecoder().decode(body));
+    }
     if (pathname.startsWith(FILES_PREFIX)) {
       const path = pathname.slice(FILES_PREFIX.length).replace(/\/+$/, '') || '/';
       return this.files_(method, path, headers, body);
@@ -159,6 +162,26 @@ export class FakeNextcloud {
     }
     return new Response(null, { status: 404 });
   }) as typeof fetch;
+
+  /** WebDAV SEARCH on the display name (`%term%`, case-insensitive), newest first. */
+  private search(xml: string): Response {
+    const literal = /<d:literal>%(.*)%<\/d:literal>/s.exec(xml)?.[1] ?? '';
+    const term = literal
+      .replace(/&lt;/g, '<')
+      .replace(/&gt;/g, '>')
+      .replace(/&amp;/g, '&')
+      .replace(/\\([\\%_])/g, '$1')
+      .toLowerCase();
+    const limit = Number(/<d:nresults>(\d+)<\/d:nresults>/.exec(xml)?.[1] ?? '100');
+    const paths = [...this.files.keys()]
+      .filter((path) => path !== '/' && (path.split('/').pop() ?? '').toLowerCase().includes(term))
+      .sort((a, b) => (this.files.get(b)?.mtime ?? 0) - (this.files.get(a)?.mtime ?? 0))
+      .slice(0, limit);
+    const response = `<?xml version="1.0"?><d:multistatus xmlns:d="DAV:" xmlns:oc="http://owncloud.org/ns" xmlns:nc="http://nextcloud.org/ns">${paths
+      .map((path) => this.propXml(path))
+      .join('')}</d:multistatus>`;
+    return new Response(response, { status: 207, headers: { 'Content-Type': 'application/xml' } });
+  }
 
   private propXml(path: string): string {
     const node = this.files.get(path);

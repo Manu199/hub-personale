@@ -148,3 +148,50 @@ describe('parseCapture', () => {
     });
   });
 });
+
+describe('parseCapture: links and expenses', () => {
+  const options = { expenseCategories: ['Cibo', 'Trasporti', 'Altro'] };
+
+  it('turns a bare link (with #tags) into a bookmark', () => {
+    expect(parseCapture('https://example.org/a?b=1 #Reti #scuola/info', TODAY)).toEqual({
+      kind: 'bookmark',
+      url: 'https://example.org/a?b=1',
+      tags: ['reti', 'scuola/info'],
+    });
+    expect(parseCapture('l: https://example.org', TODAY)).toMatchObject({ kind: 'bookmark' });
+    expect(parseCapture('l: example.org', TODAY).kind).toBe('invalid');
+    expect(parseCapture('https://example.org e altro testo', TODAY).kind).not.toBe('bookmark');
+  });
+
+  it('reads amount, date and category of an expense', () => {
+    expect(parseCapture('s: 4,50 cibo caffè al bar', TODAY, options)).toEqual({
+      kind: 'expense',
+      amountCents: 450,
+      category: 'Cibo',
+      note: 'caffè al bar',
+      date: TODAY,
+    });
+    expect(parseCapture('spesa: ieri 32 benzina #trasporti', TODAY, options)).toEqual({
+      kind: 'expense',
+      amountCents: 3200,
+      category: 'Trasporti',
+      note: 'benzina',
+      date: '2026-12-01',
+    });
+    expect(parseCapture('s: 12/12 20 regalo', TODAY, options)).toMatchObject({
+      date: '2025-12-12',
+      amountCents: 2000,
+      category: null,
+      note: 'regalo',
+    });
+    expect(parseCapture('s: 15 altroieri', TODAY, options)).toMatchObject({
+      date: '2026-11-30',
+      note: '',
+    });
+  });
+
+  it('explains what is wrong with an expense', () => {
+    expect(parseCapture('s: caffè', TODAY, options).kind).toBe('invalid');
+    expect(parseCapture('s: 31/2 5 pane', TODAY, options)).toMatchObject({ kind: 'invalid' });
+  });
+});
