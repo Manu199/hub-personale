@@ -13,6 +13,11 @@ declare module 'fastify' {
   interface FastifyContextConfig {
     /** Route reachable without a session (login, health). Everything else requires one. */
     public?: boolean;
+    /**
+     * Authenticated by a personal token in the Authorization header, never by cookies: the
+     * CSRF check does not apply (a cross-site page cannot know the token).
+     */
+    bearerAuth?: boolean;
   }
 }
 

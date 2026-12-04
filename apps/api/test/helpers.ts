@@ -7,6 +7,8 @@ import { buildApp } from '../src/app';
 import { loadConfig, type AppConfig } from '../src/config/env';
 import { openDatabase, type DatabaseHandle } from '../src/db/client';
 import { runMigrations } from '../src/db/migrate';
+import type { ProxmoxTransport } from '../src/integrations/proxmox/client';
+import type { CheckResult, CheckTarget } from '../src/modules/homelab/checker';
 import { FakeMarketProvider, FakeSocket } from './fake-market';
 import { FAKE_NEXTCLOUD, FakeNextcloud } from './fake-nextcloud';
 import { TEST_ENV, TEST_PASSWORD } from './fixtures';
@@ -38,6 +40,18 @@ export class FakeHttp {
   private readonly statuses = new Map<string, number>();
   private readonly bodies = new Map<string, unknown>();
   private readonly failing = new Set<string>();
+  /** Full URL → canned response (web pages for bookmark previews). */
+  private readonly pages = new Map<string, () => Response>();
+
+  /** Answers GET `url` with this body and headers (status 200 unless given). */
+  page(
+    url: string,
+    body: string | Uint8Array,
+    headers: Record<string, string>,
+    status = 200,
+  ): void {
+    this.pages.set(url, () => new Response(body, { status, headers }));
+  }
 
   respond(host: string, status: number): void {
     this.statuses.set(host, status);
@@ -65,6 +79,8 @@ export class FakeHttp {
       body: typeof body === 'string' || body instanceof Uint8Array ? body : null,
     });
     if (this.failing.has(host)) throw new TypeError('fetch failed');
+    const page = this.pages.get(url);
+    if (page) return page();
     if (this.bodies.has(host)) {
       return new Response(JSON.stringify(this.bodies.get(host)), {
         status: this.statuses.get(host) ?? 200,
@@ -79,6 +95,36 @@ export class FakeHttp {
   }
 }
 
+/** Homelab checks: every URL answers as set here (up, 12 ms, by default). */
+export class FakeChecker {
+  readonly calls: CheckTarget[] = [];
+  private readonly results = new Map<string, CheckResult>();
+
+  set(url: string, result: Partial<CheckResult> & { ok: boolean }): void {
+    this.results.set(url, { latencyMs: result.ok ? 12 : null, error: null, ...result });
+  }
+
+  check = (target: CheckTarget): Promise<CheckResult> => {
+    this.calls.push(target);
+    return Promise.resolve(
+      this.results.get(target.url) ?? { ok: true, latencyMs: 12, error: null },
+    );
+  };
+}
+
+/** Proxmox API: path → `data`, or an Error to throw. */
+export class FakeProxmox {
+  readonly paths: string[] = [];
+  readonly responses = new Map<string, unknown>();
+  failure: Error | null = null;
+
+  transport: ProxmoxTransport = (path) => {
+    this.paths.push(path);
+    if (this.failure) return Promise.reject(this.failure);
+    return Promise.resolve(this.responses.get(path) ?? []);
+  };
+}
+
 export interface TestContext {
   app: FastifyInstance;
   database: DatabaseHandle;
@@ -88,6 +134,10 @@ export interface TestContext {
   market: FakeMarketProvider;
   /** Finnhub WebSockets opened by the app (with FINNHUB_API_KEY set). */
   sockets: FakeSocket[];
+  checker: FakeChecker;
+  proxmox: FakeProxmox;
+  /** DNS for bookmark previews: hostname → addresses (default: a public address). */
+  dns: Map<string, string[]>;
   close(): Promise<void>;
 }
 
@@ -120,6 +170,9 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestC
   const http = new FakeHttp();
   const market = new FakeMarketProvider();
   const sockets: FakeSocket[] = [];
+  const checker = new FakeChecker();
+  const proxmox = new FakeProxmox();
+  const dns = new Map<string, string[]>();
   const app = await buildApp({
     config,
     database,
@@ -135,6 +188,9 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestC
       sockets.push(socket);
       return socket;
     },
+    hostLookup: (hostname) => Promise.resolve(dns.get(hostname) ?? ['93.184.215.14']),
+    serviceChecker: checker.check,
+    proxmoxTransport: proxmox.transport,
   });
   options.routes?.(app);
   await app.ready();
@@ -146,6 +202,9 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestC
     http,
     market,
     sockets,
+    checker,
+    proxmox,
+    dns,
     async close() {
       await app.close();
       if (!options.database) database.close();

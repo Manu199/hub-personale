@@ -15,7 +15,7 @@ repetition) running in the owner's homelab. Full spec: `docs/PROMPT.md`. Approve
 | 4 — Drive                     | done — Nextcloud WebDAV browser, chunked upload v2 with resume, public links, circuit breaker, diary attachments (encrypted for private entries) |
 | 5 — Stocks                    | done — watchlist, Yahoo + Finnhub WS real time, exchange calendar, SSE stream, portfolio (big.js, ECB rates), price alerts                       |
 | 6 — Home/habits/review/backup | done — Home widgets + quick capture, weather, habits, FSRS review (basic/cloze), nightly backup to Nextcloud + CLI restore                       |
-| 7 — Extras                    | to do (owner asked to go straight on to the next phase after each one)                                                                           |
+| 7 — Extras                    | done — bookmarks with previews, quick expenses, homelab checks + Proxmox (read-only), capture API with tokens, Ctrl+K search                     |
 
 Working rules from the owner: work phase by phase; at the end of each phase run `pnpm check`,
 commit, list what the owner should try, then **stop and wait**. No TODOs, placeholders or fake
@@ -174,3 +174,14 @@ Maintenance CLI inside the container: `docker compose exec qg node dist/cli.js <
   routes): @fastify/compress kept the forwarded Content-Length and broke the body.
 - Review session timing uses `event.timeStamp - performance.now()` at mount (react-hooks purity
   forbids `Date.now()` in render-scope handlers).
+- **Extras (Phase 7)**: bookmark previews in `integrations/web/page-preview.ts` (manual
+  redirects, every hop's DNS answer checked by `isPrivateAddress`, HTML ≤1 MB, image ≤512 KB
+  stored as a blob; tests inject `hostLookup`). Expenses are integer cents, parsed by shared
+  `parseEuroAmount`; categories are free text (defaults + used ones, case-insensitive match).
+  Capture tokens (`qgc_…`, SHA-256 in `capture_tokens`) authenticate only `POST /api/capture`
+  (`config.bearerAuth` skips CSRF, rate limit 30/min). Homelab: `ServiceMonitor` checks every
+  minute (`homelab-checks` job), down after 2 failures, notifications only on real transitions,
+  `service_checks` kept 25 h; `ProxmoxClient` pins the certificate fingerprint before sending
+  the token, 15 s cache, never throws. Global search: `/api/search` (FTS entries, LIKE on
+  events/tasks, Nextcloud WebDAV SEARCH with a 4 s cap, bookmarks); palette in
+  `app/command-palette.tsx`. Tests use `FakeChecker`, `FakeProxmox`, `ctx.dns`, `http.page()`.

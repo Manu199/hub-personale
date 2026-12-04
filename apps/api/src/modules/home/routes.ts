@@ -36,6 +36,6 @@ export const homeRoutes: FastifyPluginAsyncZod<{
     '/capture',
     { schema: { body: captureInputSchema, response: { 201: captureResultSchema } } },
     async (request, reply) =>
-      reply.code(201).send(home.capture(request.body.text, requireSession(request).id)),
+      reply.code(201).send(await home.capture(request.body.text, requireSession(request).id)),
   );
 };

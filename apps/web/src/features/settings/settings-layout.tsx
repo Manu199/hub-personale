@@ -7,6 +7,7 @@ const SECTIONS = [
   { to: 'accessi', label: 'Registro accessi' },
   { to: 'notifiche', label: 'Notifiche' },
   { to: 'calendario', label: 'Feed calendario' },
+  { to: 'cattura', label: 'Cattura esterna' },
   { to: 'home', label: 'Home' },
   { to: 'ripasso', label: 'Ripasso' },
   { to: 'backup', label: 'Backup' },

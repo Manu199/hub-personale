@@ -13,9 +13,12 @@ import { useHome } from './api';
 import {
   AgendaWidget,
   CaptureWidget,
+  ExpensesWidget,
   HabitsWidget,
+  HomelabWidget,
   MarketsWidget,
   OnThisDayWidget,
+  ReadingWidget,
   ReviewWidget,
   TasksWidget,
   WeatherWidget,
@@ -100,7 +103,7 @@ function Widgets({ home }: { home: HomeData }) {
     );
   }
   const render: Record<HomeWidgetId, () => React.ReactNode> = {
-    capture: () => <CaptureWidget />,
+    capture: () => <CaptureWidget home={home} />,
     weather: () => <WeatherWidget />,
     agenda: () => <AgendaWidget home={home} />,
     tasks: () => <TasksWidget home={home} />,
@@ -108,6 +111,9 @@ function Widgets({ home }: { home: HomeData }) {
     review: () => <ReviewWidget home={home} />,
     markets: () => <MarketsWidget />,
     onThisDay: () => <OnThisDayWidget home={home} />,
+    expenses: () => <ExpensesWidget home={home} />,
+    homelab: () => <HomelabWidget home={home} />,
+    reading: () => <ReadingWidget home={home} />,
   };
   return (
     <div className="grid gap-4 md:grid-cols-2">

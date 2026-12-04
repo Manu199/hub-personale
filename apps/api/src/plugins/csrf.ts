@@ -16,6 +16,7 @@ export function registerCsrfProtection(app: FastifyInstance, config: AppConfig) 
 
   app.addHook('onRequest', async (request, reply) => {
     if (SAFE_METHODS.has(request.method) || !request.url.startsWith('/api/')) return;
+    if (request.routeOptions.config.bearerAuth === true) return;
 
     if (request.headers[CSRF_HEADER] !== '1') {
       return sendError(reply, 403, 'CSRF_REJECTED');

@@ -147,6 +147,24 @@ export const routes: RouteObject[] = [
             }),
           },
           {
+            path: 'segnalibri',
+            lazy: async () => ({
+              Component: (await import('@/features/bookmarks/bookmarks-page')).BookmarksPage,
+            }),
+          },
+          {
+            path: 'spese',
+            lazy: async () => ({
+              Component: (await import('@/features/expenses/expenses-page')).ExpensesPage,
+            }),
+          },
+          {
+            path: 'homelab',
+            lazy: async () => ({
+              Component: (await import('@/features/homelab/homelab-page')).HomelabPage,
+            }),
+          },
+          {
             path: 'impostazioni',
             lazy: async () => ({
               Component: (await import('@/features/settings/settings-layout')).SettingsLayout,
@@ -183,6 +201,13 @@ export const routes: RouteObject[] = [
                 lazy: async () => ({
                   Component: (await import('@/features/settings/calendar-feeds-page'))
                     .CalendarFeedsPage,
+                }),
+              },
+              {
+                path: 'cattura',
+                lazy: async () => ({
+                  Component: (await import('@/features/settings/capture-tokens-page'))
+                    .CaptureTokensPage,
                 }),
               },
               {

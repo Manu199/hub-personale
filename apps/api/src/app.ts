@@ -17,11 +17,28 @@ import type { MarketDataProvider } from './integrations/market/provider';
 import { YahooProvider } from './integrations/market/yahoo';
 import { NextcloudClient } from './integrations/nextcloud/client';
 import { WeatherClient } from './integrations/weather/open-meteo';
+import {
+  httpsTransport,
+  ProxmoxClient,
+  type ProxmoxTransport,
+} from './integrations/proxmox/client';
+import { PagePreviewer, type HostLookup } from './integrations/web/page-preview';
 import { startJobs } from './jobs/scheduler';
 import { ChangeBus } from './lib/change-bus';
 import { AppError } from './lib/errors';
 import { authRoutes } from './modules/auth/routes';
 import { BackupService, NIGHTLY_HOUR, NIGHTLY_MINUTE } from './modules/backup/service';
+import { bookmarkRoutes } from './modules/bookmarks/routes';
+import { BookmarkService } from './modules/bookmarks/service';
+import { captureRoutes } from './modules/capture/routes';
+import { CaptureTokenService } from './modules/capture/tokens';
+import { expenseRoutes } from './modules/expenses/routes';
+import { ExpenseService } from './modules/expenses/service';
+import { defaultChecker, type ServiceChecker } from './modules/homelab/checker';
+import { ServiceMonitor } from './modules/homelab/monitor';
+import { homelabRoutes } from './modules/homelab/routes';
+import { searchRoutes } from './modules/search/routes';
+import { SearchService } from './modules/search/service';
 import { AuthService } from './modules/auth/service';
 import { CalendarService } from './modules/calendar/calendars';
 import { EventService } from './modules/calendar/events';
@@ -79,6 +96,12 @@ export interface BuildAppOptions {
   marketProvider?: MarketDataProvider;
   /** WebSocket factory for the Finnhub stream (tests). */
   createSocket?: SocketFactory;
+  /** DNS for the bookmark previews (tests answer with public addresses). */
+  hostLookup?: HostLookup;
+  /** Homelab service checks (tests pass a fake). */
+  serviceChecker?: ServiceChecker;
+  /** Proxmox API access (tests pass a fake). */
+  proxmoxTransport?: ProxmoxTransport;
 }
 
 /** Services reachable from tests (and future modules) through `app.qg`. */
@@ -100,6 +123,12 @@ export interface AppServices {
   review: ReviewService;
   home: HomeService;
   backups: BackupService;
+  bookmarks: BookmarkService;
+  expenses: ExpenseService;
+  captureTokens: CaptureTokenService;
+  homelab: ServiceMonitor;
+  proxmox: ProxmoxClient;
+  search: SearchService;
 }
 
 declare module 'fastify' {
@@ -246,6 +275,37 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
 
   const habits = new HabitService(database, now);
   const review = await ReviewService.create(database, now);
+  const bookmarks = new BookmarkService(
+    database,
+    new PagePreviewer({
+      fetch: outbound,
+      ...(options.hostLookup ? { lookup: options.hostLookup } : {}),
+    }),
+    now,
+  );
+  const expenses = new ExpenseService(database, now);
+  const captureTokens = new CaptureTokenService(database, now);
+  const homelab = new ServiceMonitor({
+    database,
+    checker: options.serviceChecker ?? defaultChecker,
+    notifications,
+    log: app.log,
+    now,
+  });
+  const proxmox = new ProxmoxClient(
+    config.proxmox,
+    options.proxmoxTransport ?? (config.proxmox ? httpsTransport(config.proxmox) : null),
+    now,
+  );
+  const search = new SearchService({
+    database,
+    entries,
+    events,
+    drive,
+    bookmarks,
+    log: app.log,
+    now,
+  });
   const home = new HomeService({
     database,
     entries,
@@ -255,6 +315,9 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
     tasks,
     habits,
     review,
+    bookmarks,
+    expenses,
+    homelab,
     now,
   });
   const weather = new WeatherClient(config.weather, outbound, now);
@@ -287,6 +350,12 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
     review,
     home,
     backups,
+    bookmarks,
+    expenses,
+    captureTokens,
+    homelab,
+    proxmox,
+    search,
   });
 
   /** Housekeeping: sessions, lockouts, idle vault keys, the 30-day trashes, old reminders. */
@@ -301,6 +370,7 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
     uploads.cleanup();
     market.cleanup();
     backups.cleanup();
+    homelab.cleanup();
   };
   cleanup();
   reminders.planAll();
@@ -325,6 +395,8 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
           },
           // Missed the night (server off, Nextcloud down): try again later.
           { name: 'backup-catch-up', pattern: '45 * * * *', run: () => backups.catchUp() },
+          // Homelab services, once a minute.
+          { name: 'homelab-checks', pattern: '30 * * * * *', run: () => homelab.checkAll() },
         ],
         app.log,
       );
@@ -353,6 +425,11 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
   await app.register(habitRoutes, { prefix: '/api/habits', habits });
   await app.register(reviewRoutes, { prefix: '/api/review', review });
   await app.register(homeRoutes, { prefix: '/api/home', home, weather });
+  await app.register(bookmarkRoutes, { prefix: '/api/bookmarks', bookmarks });
+  await app.register(expenseRoutes, { prefix: '/api/expenses', expenses });
+  await app.register(captureRoutes, { prefix: '/api/capture', tokens: captureTokens, home });
+  await app.register(homelabRoutes, { prefix: '/api/homelab', monitor: homelab, proxmox });
+  await app.register(searchRoutes, { prefix: '/api/search', search });
   registerStream(app, market);
   await app.register(icsRoutes, { feeds });
   await app.register(systemRoutes, {

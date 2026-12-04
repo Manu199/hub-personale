@@ -13,6 +13,9 @@ export const HOME_WIDGET_IDS = [
   'review',
   'markets',
   'onThisDay',
+  'expenses',
+  'homelab',
+  'reading',
 ] as const;
 export type HomeWidgetId = (typeof HOME_WIDGET_IDS)[number];
 export const HOME_WIDGET_LABELS: Record<HomeWidgetId, string> = {
@@ -24,6 +27,9 @@ export const HOME_WIDGET_LABELS: Record<HomeWidgetId, string> = {
   review: 'Da ripassare oggi',
   markets: 'Mercati',
   onThisDay: 'Un anno fa oggi',
+  expenses: 'Spese del mese',
+  homelab: 'Stato homelab',
+  reading: 'Da leggere',
 };
 
 export const homeWidgetSchema = z.object({ id: z.enum(HOME_WIDGET_IDS), visible: z.boolean() });
@@ -71,6 +77,24 @@ export const homeSchema = z.object({
   habits: z.array(habitSchema),
   review: reviewCountsSchema,
   onThisDay: z.array(onThisDayEntrySchema),
+  expenses: z.object({
+    month: z.string(),
+    totalCents: z.number().int(),
+    /** Same days of the previous month, for a fair comparison. */
+    previousTotalCents: z.number().int(),
+    /** For the quick-capture preview of `s: …`. */
+    categories: z.array(z.string()),
+  }),
+  homelab: z.object({
+    total: z.number().int(),
+    up: z.number().int(),
+    /** Names of the services that are down. */
+    down: z.array(z.string()),
+  }),
+  reading: z.object({
+    unread: z.number().int(),
+    latest: z.array(z.object({ id: z.number().int(), title: z.string(), url: z.string() })),
+  }),
   widgets: z.array(homeWidgetSchema),
 });
 export type HomeData = z.infer<typeof homeSchema>;
@@ -84,7 +108,7 @@ export const captureInputSchema = z.object({
 });
 
 export const captureResultSchema = z.object({
-  kind: z.enum(['entry', 'task', 'event']),
+  kind: z.enum(['entry', 'task', 'event', 'bookmark', 'expense']),
   /** Entry, task or event uid. */
   id: z.string(),
   /** "Voce di diario salvata", "To-do per domani"… */
