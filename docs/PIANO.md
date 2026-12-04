@@ -264,3 +264,11 @@ hub-personale/
 - **yahoo-finance2 non è ufficiale** e può rompersi: errori gestiti, badge "ritardato" o "non disponibile", il resto della pagina continua a funzionare.
 - **Web Push su iPhone** funziona solo con la PWA installata sulla schermata Home (iOS 16.4 o successivo); su Android funziona sempre. ntfy resta come alternativa.
 - **Build sul server con poca RAM:** la build di Vite può superare 1 GB. Consiglio di costruire l'immagine su questo PC e trasferirla (`docker save | ssh … docker load`), oppure di costruire sul server solo se ha almeno 2 GB. Lo documento nel README.
+
+## 15. Da fare dopo
+
+- **Servizi da controllare in Homelab** (Homelab → Aggiungi servizio): inserire i servizi
+  dell'homelab da controllare ogni minuto, con il loro indirizzo `http://192.168.1.x:porta`
+  (o `tcp://host:porta`). Per esempio Navidrome (CT 107) e Nginx Proxy Manager (CT 103), poi gli
+  altri (Nextcloud, WireGuard, site-host…). Proxmox è già collegato in sola lettura (token
+  `qg@pve!qg`, ruolo PVEAuditor su utente e token, nodo `pve`).

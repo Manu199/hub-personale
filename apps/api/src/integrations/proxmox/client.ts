@@ -94,7 +94,8 @@ export function httpsTransport(config: ProxmoxConfig): ProxmoxTransport {
           path: `/api2/json${path}`,
           method: 'GET',
           headers: { Authorization: authorization, Accept: 'application/json' },
-          agent: false,
+          // No `agent`: with `agent: false` Node builds a fresh Agent that ignores
+          // createConnection and opens its own, normally verified, TLS connection.
           createConnection: () => socket,
           timeout: TIMEOUT_MS,
         },
