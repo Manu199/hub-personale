@@ -1,0 +1,23 @@
+# Navidrome config for CT 107 (/etc/navidrome/navidrome.toml). See README.md.
+DataFolder = "/var/lib/navidrome"
+MusicFolder = "/music"
+Address = "0.0.0.0"
+Port = 4533
+DefaultLanguage = "it"
+
+# The watcher picks up new files within seconds; the hourly scan is a safety net.
+Scanner.Schedule = "@every 1h"
+
+# Clients that ask for a lower bitrate get Opus (ffmpeg); otherwise the original
+# FLAC/ALAC file is streamed untouched.
+DefaultDownsamplingFormat = "opus"
+TranscodingCacheSize = "500MB"
+
+# Nightly DB backup at 04:00, 14 kept, outside the container
+# (/mnt/musica/navidrome-backup on the node).
+Backup.Path = "/backup"
+Backup.Schedule = "0 4 * * *"
+Backup.Count = 14
+
+# Do not send anonymous usage statistics.
+EnableInsightsCollector = false
