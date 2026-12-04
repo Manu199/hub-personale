@@ -16,6 +16,7 @@ repetition) running in the owner's homelab. Full spec: `docs/PROMPT.md`. Approve
 | 5 — Stocks                    | done — watchlist, Yahoo + Finnhub WS real time, exchange calendar, SSE stream, portfolio (big.js, ECB rates), price alerts                       |
 | 6 — Home/habits/review/backup | done — Home widgets + quick capture, weather, habits, FSRS review (basic/cloze), nightly backup to Nextcloud + CLI restore                       |
 | 7 — Extras                    | done — bookmarks with previews, quick expenses, homelab checks + Proxmox (read-only), capture API with tokens, Ctrl+K search                     |
+| 8 — Work-hours bot (n8n)      | done — `infra/n8n/`: n8n in LXC 109, Telegram → Apps Script → «Work hours», months created on demand, nightly backups                            |
 
 Working rules from the owner: work phase by phase; at the end of each phase run `pnpm check`,
 commit, list what the owner should try, then **stop and wait**. No TODOs, placeholders or fake
@@ -185,3 +186,16 @@ Maintenance CLI inside the container: `docker compose exec qg node dist/cli.js <
   the token, 15 s cache, never throws. Global search: `/api/search` (FTS entries, LIKE on
   events/tasks, Nextcloud WebDAV SEARCH with a 4 s cap, bookmarks); palette in
   `app/command-palette.tsx`. Tests use `FakeChecker`, `FakeProxmox`, `ctx.dns`, `http.page()`.
+- **Work-hours bot (Phase 8)**: separate from QG, in `infra/n8n/` (LXC 109, <IP-N8N>,
+  `/opt/n8n`). Code node bodies live in `infra/n8n/code/*.js` (scripts with n8n globals
+  `$input`, `$`, `$now`); `build-workflow.mjs` injects them (plus chat id and per-year document
+  ids) into `workflow.json`/`error-workflow.json`, formatted with Prettier; the `n8n` Vitest
+  project runs the code of the committed JSON. The sheet is written by an Apps Script web app
+  (`infra/n8n/apps-script/bot-ore.gs`, runs as the owner; the owner's Google organization blocks
+  service-account keys), called with a shared secret; only C/D are written, as `6.00.00` like
+  typed; dates come from D1+A2 formulas; tests run the script against a fake SpreadsheetApp.
+  Credential id (named «Telegram bot ore», or the only Telegram one), script URL and secret
+  are placeholders filled from the DB and `.env` by
+  `install-workflow.sh` (CLI `import:workflow` + `publish:workflow`, then restart: the CLI does
+  not notify the running instance). n8n 3.x: `N8N_WEBHOOK_URL` replaces `WEBHOOK_URL`; Debian's
+  `docker.io` needs `docker-cli` with `--no-install-recommends`.

@@ -272,3 +272,39 @@ hub-personale/
   (o `tcp://host:porta`). Per esempio Navidrome (CT 107) e Nginx Proxy Manager (CT 103), poi gli
   altri (Nextcloud, WireGuard, site-host…). Proxmox è già collegato in sola lettura (token
   `qg@pve!qg`, ruolo PVEAuditor su utente e token, nodo `pve`).
+- **Sito sito-personale.example** (portfolio/CV statico, scelto il 4 dicembre 2026):
+  - DNS su Namecheap (nameserver `registrar-servers.com`): il record A `@` punta a
+    `203.0.113.10`, un vecchio IP di casa (oggi è un altro, ed è dinamico). Va sostituito con un
+    **ALIAS** `@` → `tuodominio.duckdns.org` e un **CNAME** `www` → `tuodominio.duckdns.org`, così
+    segue l'IP che DuckDNS tiene aggiornato. `www` oggi non ha nessun record.
+  - Hosting nel container 105 `site-host` (Ubuntu, `<IP-SITE-HOST>`, Docker installato, per il
+    resto vuoto): un piccolo server web statico, con NPM davanti per l'HTTPS.
+  - Prima di costruirlo servono i contenuti veri: nome e titolo, presentazione, progetti,
+    competenze, esperienze/studi, contatti pubblici, lingua (solo italiano o anche inglese).
+
+## 16. Fase 8 — Bot Telegram per le ore di lavoro (n8n)
+
+Approvata il 4 dicembre 2026. È un servizio a parte, non dentro QG: i file stanno in `infra/n8n/`
+(dettagli e procedure nel suo `README.md`).
+
+- **Dove**: nuovo LXC 109 `n8n` (Debian 13, 1 GB, `<IP-N8N>`), Docker + n8n self-hosted
+  (immagine fissata, SQLite, volume `n8n-data`, riavvio automatico). Nessun limite di esecuzioni.
+- **Esposizione**: NPM pubblica `n8n.tuodominio.duckdns.org` **solo per `/webhook/`** (Telegram);
+  l'editor resta su `http://<IP-N8N>:5678`, raggiungibile solo da casa.
+- **Foglio**: il documento esistente «Work hours», un foglio per mese, intestazioni in riga 3,
+  date calcolate da D1 (anno) + A2 (mese). Il bot scrive solo Inizio/Fine (`6.00.00`), sostituendo
+  la riga del giorno; tutto il resto sono formule. Un documento per anno.
+- **Mesi mancanti**: lo script crea il foglio del mese copiando il mese precedente (A2, orari e
+  inserimenti del mese svuotati, formule dei totali annui riscritte con tutti i mesi).
+- **Google**: un Apps Script dentro «Work hours», pubblicato come app web che gira con l'account
+  del proprietario e accetta solo richieste con un segreto lungo condiviso con n8n. Al posto del
+  service account previsto all'inizio: l'organizzazione Google del proprietario blocca la
+  creazione delle chiavi (scelto il 4 dicembre 2026).
+- **Sicurezza**: risponde solo al chat id `123456789` (filtro nel trigger + nodo IF); token del
+  bot inserito dal proprietario nella credenziale n8n, cifrata con `N8N_ENCRYPTION_KEY` (solo nel
+  `.env` del container e nel password manager); il segreto dell'Apps Script sta nel `.env` e
+  nello script, mai nel repo.
+- **Errori**: un workflow di errore manda un ⚠️ su Telegram con la causa in italiano.
+- **Backup**: ogni notte alle 03:45 nel container, ultimi 14.
+- **Test**: il codice dei nodi Code sta in `infra/n8n/code/` ed è testato con Vitest (progetto
+  `n8n`), eseguendo proprio il codice del `workflow.json` committato.

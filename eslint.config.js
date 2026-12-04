@@ -65,12 +65,30 @@ export default defineConfig(
     languageOptions: { parserOptions: { projectService: false } },
   },
 
+  // n8n Code node bodies: scripts with a top-level `return` and n8n's globals.
+  {
+    files: ['infra/n8n/code/**/*.js'],
+    languageOptions: {
+      sourceType: 'script',
+      parserOptions: { ecmaFeatures: { globalReturn: true } },
+      globals: {
+        $input: 'readonly',
+        $: 'readonly',
+        $now: 'readonly',
+        // Replaced by build-workflow.mjs.
+        __DOCUMENTI__: 'readonly',
+        __CHAT_ID__: 'readonly',
+      },
+    },
+  },
+
   // Backend, scripts and tooling configs run on Node.
   {
     files: [
       'apps/api/**/*.ts',
       'e2e/**/*.ts',
       'scripts/**/*.mjs',
+      'infra/**/*.mjs',
       '*.config.{js,ts}',
       'apps/*/*.config.ts',
     ],
@@ -78,7 +96,12 @@ export default defineConfig(
   },
   // The CLI prints to the terminal by design.
   {
-    files: ['apps/api/src/cli.ts', 'apps/api/scripts/**/*.ts', 'scripts/**/*.mjs'],
+    files: [
+      'apps/api/src/cli.ts',
+      'apps/api/scripts/**/*.ts',
+      'scripts/**/*.mjs',
+      'infra/**/*.mjs',
+    ],
     rules: { 'no-console': 'off' },
   },
 

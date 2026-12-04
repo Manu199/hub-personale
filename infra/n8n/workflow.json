@@ -1,0 +1,239 @@
+{
+  "id": "QgOreLavoroBot01",
+  "name": "Bot ore di lavoro",
+  "active": false,
+  "nodes": [
+    {
+      "id": "telegram-trigger",
+      "name": "Telegram",
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.5,
+      "position": [0, 0],
+      "webhookId": "6d2f8c1e-4b7a-4f3e-9a51-2c8d7e0b9f14",
+      "parameters": {
+        "updates": ["message"],
+        "additionalFields": {
+          "chatIds": "123456789"
+        }
+      },
+      "credentials": {
+        "telegramApi": {
+          "id": "__TELEGRAM_CREDENTIAL_ID__",
+          "name": "Telegram bot ore"
+        }
+      }
+    },
+    {
+      "id": "if-solo-la-mia-chat",
+      "name": "Solo la mia chat",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [220, 0],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "Solo la mia chat-condition",
+              "leftValue": "={{ $json.message.chat.id }}",
+              "rightValue": 123456789,
+              "operator": {
+                "type": "number",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      }
+    },
+    {
+      "id": "code-interpreta-messaggio",
+      "name": "Interpreta messaggio",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [440, 0],
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// n8n Code node «Interpreta messaggio» (mode: Run Once for Each Item).\n// Turns the Telegram text into the row to write, or into a reply (help, format errors).\n// Plain JS body of a Code node: `$input` and `$now` come from n8n; tests inject them.\n\n// One Google Sheets document per year (cell D1 holds the year): add next year's ID here.\nconst DOCUMENTI = {\"2026\":\"ID-DOCUMENTO-2026\"};\nconst MESI = [\n  'Gennaio',\n  'Febbraio',\n  'Marzo',\n  'Aprile',\n  'Maggio',\n  'Giugno',\n  'Luglio',\n  'Agosto',\n  'Settembre',\n  'Ottobre',\n  'Novembre',\n  'Dicembre',\n];\nconst GIORNI = ['Dom', 'Lun', 'Mar', 'Mer', 'Gio', 'Ven', 'Sab'];\nconst TURNO = { inizio: { ore: 6, minuti: 0 }, fine: { ore: 14, minuti: 0 } };\nconst AIUTO = [\n  'Scrivimi così:',\n  '• ok → oggi 6:00–14:00',\n  '• 9 → oggi 6:00–9:00',\n  '• 6,14 oppure 6 14 → oggi 6:00–14:00',\n  '• 6:30,14:30 → con i minuti',\n  '• 7,15 03/04 → il 3 aprile',\n  '• ieri ok → ieri 6:00–14:00',\n  'Se riscrivi lo stesso giorno, gli orari vengono sostituiti.',\n].join('\\n');\n\nconst message = $input.item.json.message ?? {};\nconst chatId = message.chat?.id;\nconst testo = String(message.text ?? '')\n  .trim()\n  .toLowerCase()\n  .replace(/\\s+/g, ' ');\n\nfunction rispondi(risposta) {\n  return { json: { azione: 'rispondi', chatId, testo: risposta } };\n}\n\n/** Today's date in Rome, whatever the server timezone is. */\nfunction oggiARoma() {\n  const parti = {};\n  for (const parte of new Intl.DateTimeFormat('en-GB', {\n    timeZone: 'Europe/Rome',\n    year: 'numeric',\n    month: '2-digit',\n    day: '2-digit',\n  }).formatToParts($now.toJSDate())) {\n    parti[parte.type] = parte.value;\n  }\n  return { anno: Number(parti.year), mese: Number(parti.month), giorno: Number(parti.day) };\n}\n\nfunction comeUtc(data) {\n  return Date.UTC(data.anno, data.mese - 1, data.giorno);\n}\n\nfunction daUtc(ms) {\n  const d = new Date(ms);\n  return { anno: d.getUTCFullYear(), mese: d.getUTCMonth() + 1, giorno: d.getUTCDate() };\n}\n\n/** \"3/4\", \"03/04/26\", \"03/04/2026\" → date, or null when the day does not exist. */\nfunction leggiData(token, oggi) {\n  const [g, m, a] = token.split('/').map(Number);\n  let anno = a === undefined ? oggi.anno : a < 100 ? 2000 + a : a;\n  const valida = (y) => {\n    const d = daUtc(Date.UTC(y, m - 1, g));\n    return d.giorno === g && d.mese === m && d.anno === y ? d : null;\n  };\n  let data = valida(anno);\n  // Without a year, a date more than a month ahead is last year's (e.g. \"31/12\" on 2 January).\n  if (data && a === undefined && comeUtc(data) - comeUtc(oggi) > 31 * 86_400_000) {\n    anno -= 1;\n    data = valida(anno);\n  }\n  return data;\n}\n\n/** \"6\", \"6:30\", \"6.30\" → { ore, minuti }, or null. */\nfunction leggiOra(token) {\n  const match = /^(\\d{1,2})(?:[:.](\\d{2}))?$/.exec(token);\n  if (!match) return null;\n  const ore = Number(match[1]);\n  const minuti = Number(match[2] ?? '0');\n  return ore <= 23 && minuti <= 59 ? { ore, minuti } : null;\n}\n\nconst perFoglio = (ora) => `${ora.ore}.${String(ora.minuti).padStart(2, '0')}.00`;\nconst perTesto = (ora) => `${ora.ore}:${String(ora.minuti).padStart(2, '0')}`;\nconst dueCifre = (n) => String(n).padStart(2, '0');\n\nif (testo === '') return rispondi(`Mandami un messaggio di testo.\\n\\n${AIUTO}`);\nif (['/start', '/aiuto', '/help', 'aiuto', 'help', '?'].includes(testo)) return rispondi(AIUTO);\n\nconst oggi = oggiARoma();\nlet data = oggi;\nconst orari = [];\nfor (const token of testo.split(' ')) {\n  if (token === 'oggi') {\n    data = oggi;\n  } else if (token === 'ieri') {\n    data = daUtc(comeUtc(oggi) - 86_400_000);\n  } else if (/^\\d{1,2}\\/\\d{1,2}(\\/(\\d{2}|\\d{4}))?$/.test(token)) {\n    const letta = leggiData(token, oggi);\n    if (!letta) return rispondi(`La data «${token}» non esiste.`);\n    data = letta;\n  } else {\n    orari.push(...token.split(/[,\\-–]/).filter((parte) => parte !== ''));\n  }\n}\n\nlet inizio;\nlet fine;\nif (orari.length === 1 && orari[0] === 'ok') {\n  ({ inizio, fine } = TURNO);\n} else if (orari.length === 1) {\n  inizio = TURNO.inizio;\n  fine = leggiOra(orari[0]);\n} else if (orari.length === 2) {\n  inizio = leggiOra(orari[0]);\n  fine = leggiOra(orari[1]);\n}\nif (!inizio || !fine) return rispondi(`Non ho capito «${testo}».\\n\\n${AIUTO}`);\nif (inizio.ore === fine.ore && inizio.minuti === fine.minuti) {\n  return rispondi('Inizio e fine sono uguali: controlla gli orari.');\n}\n\nconst documentId = DOCUMENTI[data.anno];\nif (!documentId) {\n  return rispondi(\n    `Non ho il foglio del ${data.anno}. Crea una copia di «Work hours», scrivi ${data.anno} in D1, ` +\n      'condividila con il service account e aggiungi il suo ID nel nodo «Interpreta messaggio».',\n  );\n}\n\nconst foglio = MESI[data.mese - 1];\nconst dataFoglio = `${dueCifre(data.giorno)}/${dueCifre(data.mese)}/${data.anno}`;\nconst giorno = GIORNI[new Date(comeUtc(data)).getUTCDay()];\nreturn {\n  json: {\n    azione: 'scrivi',\n    chatId,\n    documentId,\n    foglio,\n    dataFoglio,\n    etichetta: `${giorno} ${dataFoglio}`,\n    inizio: perFoglio(inizio),\n    fine: perFoglio(fine),\n    inizioTesto: perTesto(inizio),\n    fineTesto: perTesto(fine),\n  },\n};\n"
+      }
+    },
+    {
+      "id": "if-da-scrivere",
+      "name": "Da scrivere?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [660, 0],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "Da scrivere?-condition",
+              "leftValue": "={{ $json.azione }}",
+              "rightValue": "scrivi",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      }
+    },
+    {
+      "id": "http-scrivi-nel-foglio",
+      "name": "Scrivi nel foglio",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [880, -100],
+      "parameters": {
+        "method": "POST",
+        "url": "__APPS_SCRIPT_URL__",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ segreto: '__APPS_SCRIPT_SECRET__', documentId: $json.documentId, foglio: $json.foglio, dataFoglio: $json.dataFoglio, inizio: $json.inizio, fine: $json.fine }) }}",
+        "options": {
+          "timeout": 30000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": true
+            }
+          }
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 3000
+    },
+    {
+      "id": "code-conferma",
+      "name": "Conferma",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1100, -100],
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// n8n Code node «Conferma» (mode: Run Once for Each Item).\n// Input: the Apps Script answer, with the day and month hours computed by the sheet itself.\n\nconst p = $('Interpreta messaggio').item.json;\nconst risposta = $input.item.json;\nif (risposta.ok !== true) {\n  throw new Error(String(risposta.errore ?? 'Lo script del foglio ha risposto in modo inatteso.'));\n}\n\nconst oreGiorno = String(risposta.oreGiorno ?? '').trim();\nconst oreMese = String(risposta.oreMese ?? '').trim();\nconst righe = [\n  `✅ ${p.etichetta}: ${p.inizioTesto}–${p.fineTesto}${oreGiorno ? ` (${oreGiorno} h)` : ''}`,\n];\nif (oreMese) righe.push(`Totale ${p.foglio}: ${oreMese} h`);\nif (risposta.copiatoDa) {\n  righe.push(`Ho creato il foglio «${p.foglio}» copiando «${risposta.copiatoDa}».`);\n}\n\nreturn { json: { chatId: p.chatId, testo: righe.join('\\n') } };\n"
+      }
+    },
+    {
+      "id": "telegram-invia-risposta",
+      "name": "Invia risposta",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [1320, 100],
+      "parameters": {
+        "chatId": "={{ $json.chatId }}",
+        "text": "={{ $json.testo }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "credentials": {
+        "telegramApi": {
+          "id": "__TELEGRAM_CREDENTIAL_ID__",
+          "name": "Telegram bot ore"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Telegram": {
+      "main": [
+        [
+          {
+            "node": "Solo la mia chat",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Solo la mia chat": {
+      "main": [
+        [
+          {
+            "node": "Interpreta messaggio",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Interpreta messaggio": {
+      "main": [
+        [
+          {
+            "node": "Da scrivere?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Da scrivere?": {
+      "main": [
+        [
+          {
+            "node": "Scrivi nel foglio",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Invia risposta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Scrivi nel foglio": {
+      "main": [
+        [
+          {
+            "node": "Conferma",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Conferma": {
+      "main": [
+        [
+          {
+            "node": "Invia risposta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Europe/Rome",
+    "errorWorkflow": "QgOreLavoroErr01",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "pinData": {}
+}
