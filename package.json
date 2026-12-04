@@ -14,7 +14,7 @@
     "start": "pnpm --filter @qg/api run start",
     "test": "vitest run",
     "test:watch": "vitest",
-    "typecheck": "tsc --noEmit -p . && pnpm -r run typecheck",
+    "typecheck": "tsc --noEmit -p . && tsc --noEmit -p infra/n8n && pnpm -r run typecheck",
     "lint": "eslint . --max-warnings=0",
     "lint:fix": "eslint . --fix",
     "format": "prettier --write .",

@@ -1,0 +1,75 @@
+{
+  "id": "QgOreLavoroErr01",
+  "name": "Bot ore di lavoro – errori",
+  "active": false,
+  "nodes": [
+    {
+      "id": "error-trigger",
+      "name": "Errore nel bot",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [0, 0],
+      "parameters": {}
+    },
+    {
+      "id": "code-errore",
+      "name": "Spiega errore",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [220, 0],
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// n8n Code node «Spiega errore» of the error workflow (mode: Run Once for Each Item).\n// Input: the Error Trigger's data about the failed execution of the bot.\n\nconst CHAT_ID = 123456789;\n\nconst execution = $input.item.json.execution ?? {};\nconst messaggio = String(execution.error?.message ?? 'errore sconosciuto');\nconst dettaglio = String(execution.error?.description ?? '');\nconst tutto = `${messaggio} ${dettaglio}`;\n\nlet spiegazione = messaggio;\nif (/Codice segreto non valido/i.test(tutto)) {\n  spiegazione =\n    'Lo script del foglio rifiuta il codice segreto: è lo stesso in Apps Script e in /opt/n8n/.env?';\n} else if (/\\b(401|403|404)\\b|not found|unauthorized|forbidden/i.test(tutto)) {\n  spiegazione =\n    'Non raggiungo lo script del foglio: controlla APPS_SCRIPT_URL e che il deployment sia «Chiunque».';\n} else if (/ENOTFOUND|ETIMEDOUT|ECONNRESET|EAI_AGAIN|timeout|\\b50[0-9]\\b/i.test(tutto)) {\n  spiegazione = 'Google non risponde in questo momento: riprova tra qualche minuto.';\n}\n\nconst passo = execution.lastNodeExecuted ? `\\n(passo: ${execution.lastNodeExecuted})` : '';\nreturn {\n  json: { chatId: CHAT_ID, testo: `⚠️ Non ho aggiornato il foglio.\\n${spiegazione}${passo}` },\n};\n"
+      }
+    },
+    {
+      "id": "telegram-avvisami",
+      "name": "Avvisami",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [440, 0],
+      "parameters": {
+        "chatId": "={{ $json.chatId }}",
+        "text": "={{ $json.testo }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "credentials": {
+        "telegramApi": {
+          "id": "__TELEGRAM_CREDENTIAL_ID__",
+          "name": "Telegram bot ore"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Errore nel bot": {
+      "main": [
+        [
+          {
+            "node": "Spiega errore",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Spiega errore": {
+      "main": [
+        [
+          {
+            "node": "Avvisami",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Europe/Rome"
+  },
+  "pinData": {}
+}
