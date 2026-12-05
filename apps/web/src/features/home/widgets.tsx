@@ -1,6 +1,7 @@
 import {
   ArrowRight,
   BookMarked,
+  BriefcaseBusiness,
   Cloud,
   CloudDrizzle,
   CloudFog,
@@ -28,6 +29,7 @@ import {
   describeWeather,
   FALLBACK_EXPENSE_CATEGORY,
   formatEuro,
+  formatWorkMinutes,
   parseCapture,
   type EventOccurrence,
   type HomeData,
@@ -45,6 +47,7 @@ import { HabitTick } from '@/features/habits/habit-tick';
 import { useWatchlist } from '@/features/market/api';
 import { PriceChange, QuotePrice } from '@/features/market/quote-parts';
 import { useCompleteTask } from '@/features/tasks/api';
+import { useWorkStatus, useWorkSummary } from '@/features/work/api';
 import { errorMessage } from '@/lib/api';
 import { formatCalendarDate, formatTime } from '@/lib/format';
 import { useLiveQuote } from '@/lib/live';
@@ -593,6 +596,64 @@ export function ExpensesWidget({ home }: { home: HomeData }) {
           </p>
         </div>
       </div>
+    </WidgetCard>
+  );
+}
+
+// --- Work hours ------------------------------------------------------------------------------
+
+export function WorkWidget() {
+  const status = useWorkStatus();
+  const configured = status.data?.configured === true;
+  const summary = useWorkSummary(configured);
+  return (
+    <WidgetCard title="Ore di lavoro" link={{ to: '/lavoro', label: 'Lavoro' }}>
+      {status.data && !configured ? (
+        <Empty>Il foglio delle ore non è collegato: trovi come fare nella pagina Lavoro.</Empty>
+      ) : (
+        <QueryState
+          query={summary}
+          label="le ore di lavoro"
+          skeleton={<Skeleton className="h-16 w-full" />}
+        >
+          {(data) => {
+            const monthName = monthFormat.format(new Date(`${data.month}-01T00:00:00Z`));
+            const difference =
+              data.previousToDateMinutes === null
+                ? null
+                : data.totalMinutes - data.previousToDateMinutes;
+            return (
+              <div className="flex items-center gap-3">
+                <BriefcaseBusiness className="size-8 shrink-0 text-muted-foreground" aria-hidden />
+                <div className="space-y-0.5">
+                  <p className="text-2xl font-semibold tabular-nums">
+                    {formatWorkMinutes(data.totalMinutes)} h
+                  </p>
+                  <p className="text-sm text-muted-foreground">
+                    {data.daysWorked === 1 ? '1 giorno' : `${String(data.daysWorked)} giorni`} a{' '}
+                    {monthName} · ieri{' '}
+                    {data.yesterday.minutes === null
+                      ? 'riposo'
+                      : `${formatWorkMinutes(data.yesterday.minutes)} h`}
+                  </p>
+                  {difference !== null && (
+                    <p className="text-sm text-muted-foreground">
+                      {difference === 0
+                        ? 'Come lo stesso periodo del mese scorso.'
+                        : `${difference > 0 ? '+' : '−'}${formatWorkMinutes(Math.abs(difference))} h rispetto allo stesso periodo del mese scorso.`}
+                    </p>
+                  )}
+                  {data.stale && (
+                    <p className="text-xs text-amber-700 dark:text-amber-400">
+                      Google non risponde: dati delle {formatTime(new Date(data.fetchedAt))}.
+                    </p>
+                  )}
+                </div>
+              </div>
+            );
+          }}
+        </QueryState>
+      )}
     </WidgetCard>
   );
 }

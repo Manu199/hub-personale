@@ -159,6 +159,12 @@ export const routes: RouteObject[] = [
             }),
           },
           {
+            path: 'lavoro',
+            lazy: async () => ({
+              Component: (await import('@/features/work/work-page')).WorkPage,
+            }),
+          },
+          {
             path: 'musica',
             children: [
               {
@@ -223,6 +229,12 @@ export const routes: RouteObject[] = [
                 lazy: async () => ({
                   Component: (await import('@/features/settings/notifications-page'))
                     .NotificationsPage,
+                }),
+              },
+              {
+                path: 'riepilogo',
+                lazy: async () => ({
+                  Component: (await import('@/features/settings/briefing-page')).BriefingPage,
                 }),
               },
               {

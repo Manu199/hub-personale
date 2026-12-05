@@ -6,6 +6,7 @@ const SECTIONS = [
   { to: 'dispositivi', label: 'Dispositivi' },
   { to: 'accessi', label: 'Registro accessi' },
   { to: 'notifiche', label: 'Notifiche' },
+  { to: 'riepilogo', label: 'Riepilogo del mattino' },
   { to: 'calendario', label: 'Feed calendario' },
   { to: 'cattura', label: 'Cattura esterna' },
   { to: 'home', label: 'Home' },

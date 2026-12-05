@@ -22,6 +22,7 @@ import {
   ReviewWidget,
   TasksWidget,
   WeatherWidget,
+  WorkWidget,
 } from './widgets';
 
 /** "Oggi": the landing page, with the widgets chosen in Impostazioni → Home. */
@@ -110,6 +111,7 @@ function Widgets({ home }: { home: HomeData }) {
     habits: () => <HabitsWidget home={home} />,
     review: () => <ReviewWidget home={home} />,
     markets: () => <MarketsWidget />,
+    work: () => <WorkWidget />,
     onThisDay: () => <OnThisDayWidget home={home} />,
     expenses: () => <ExpensesWidget home={home} />,
     homelab: () => <HomelabWidget home={home} />,

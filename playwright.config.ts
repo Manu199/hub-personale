@@ -3,6 +3,7 @@ import path from 'node:path';
 import { defineConfig, devices } from '@playwright/test';
 import { FAKE_NAVIDROME } from './apps/api/test/fake-navidrome';
 import { FAKE_NEXTCLOUD } from './apps/api/test/fake-nextcloud';
+import { FAKE_WORK_HOURS } from './apps/api/test/fake-work-hours';
 import { TEST_PASSWORD_HASH, TEST_SECRET_KEY } from './apps/api/test/fixtures';
 
 /**
@@ -72,6 +73,9 @@ export default defineConfig({
         NAVIDROME_URL: `http://127.0.0.1:${String(nextcloudPort)}`,
         NAVIDROME_USER: FAKE_NAVIDROME.user,
         NAVIDROME_PASSWORD: FAKE_NAVIDROME.password,
+        WORK_HOURS_URL: `http://127.0.0.1:${String(nextcloudPort)}/macros/s/qg/exec`,
+        WORK_HOURS_SECRET: FAKE_WORK_HOURS.secret,
+        WORK_HOURS_DOCUMENTS: `${new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Rome' }).slice(0, 4)}=${FAKE_WORK_HOURS.documentId}`,
       },
     })),
   ],

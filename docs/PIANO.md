@@ -336,3 +336,53 @@ Approvata il 6 dicembre 2026, insieme ai link rapidi della Home. La musica sta i
 - **Test**: client Subsonic contro un finto Navidrome (`fetch` iniettabile), rotte con
   `createTestApp()`, pagine e lettore con happy-dom, un test e2e che riproduce un brano dal finto
   server.
+
+## 18. Fase 10 — Riepilogo del mattino e ore di lavoro nell'hub
+
+Approvata il 5 dicembre 2026.
+
+### 18.1 Ore di lavoro (dal foglio «Work hours»)
+
+- **Come le legge**: lo stesso Apps Script del bot riceve una nuova richiesta di sola lettura,
+  `azione: 'riepilogo'` (anno + mese). Risponde con le ore di ogni giorno (inizio, fine, ore come
+  le calcola il foglio) e con i riquadri dei totali (colonne F/G: etichetta + valore così come
+  sono scritti, per esempio ore del mese, netto, IRPEF, ferie, totali dell'anno). L'hub non
+  ricalcola niente: mostra quello che dice il foglio.
+- **Sicurezza**: un **secondo segreto, solo per leggere** (`SEGRETO_LETTURA` nello script,
+  `WORK_HOURS_SECRET` nel `.env` di QG). Con quel segreto lo script non scrive mai; il segreto
+  di scrittura resta solo a n8n. Tu ripubblichi lo script (Gestisci deployment → nuova
+  versione, stesso URL) e incolli il segreto nello script e nel `.env`.
+- **Collegamento**: `WORK_HOURS_URL`, `WORK_HOURS_SECRET`, `WORK_HOURS_DOCUMENTS`
+  (`2026=<id>`, uno per anno) nel `.env`, tutti o nessuno. Senza, la sezione spiega come
+  collegarla.
+- **Cache**: il riepilogo si aggiorna al massimo ogni 15 minuti (pulsante «Aggiorna» per farlo
+  subito); se Google non risponde si vede l'ultimo dato salvato con l'ora a cui risale.
+- **Home**: nuovo riquadro «Ore di lavoro»: ore del mese, giorni lavorati, ore di ieri,
+  confronto con lo stesso punto del mese scorso, link al foglio.
+- **Pagina «Lavoro»**: mese per mese (frecce avanti/indietro), tabella dei giorni lavorati e i
+  totali del foglio; un grafico a barre delle ore per giorno.
+
+### 18.2 Riepilogo del mattino
+
+- **Quando**: ogni giorno all'ora scelta (predefinita **07:30**, ora di Roma), con i giorni
+  della settimana scelti (predefiniti tutti). Se il server era spento a quell'ora, parte appena
+  torna, ma solo fino alle 11:00; mai due volte nello stesso giorno.
+- **Dove**: sugli stessi canali dei promemoria (Web Push sui dispositivi registrati + ntfy).
+  Toccando la notifica si apre la Home.
+- **Cosa contiene** (ogni sezione si può spegnere, e una sezione vuota non compare):
+  meteo (minima/massima, pioggia), impegni di oggi, cose da fare in scadenza o scadute,
+  abitudini da segnare, carte di ripasso pronte, ore di lavoro (ieri e mese), mercati (variazione
+  del portafoglio rispetto alla chiusura precedente, avvisi di prezzo scattati).
+  Testo breve: una riga per sezione, la notifica resta leggibile anche sul blocco schermo.
+- **Impostazioni** (Impostazioni → Notifiche): attivo sì/no, ora, giorni, sezioni, pulsanti
+  «Anteprima» (mostra il testo) e «Invia ora una prova».
+- **Fuori dallo scopo**: email, Telegram (si può aggiungere dopo usando il bot), riepilogo serale
+  o settimanale (è l'idea 5).
+
+### 18.3 Test
+
+Apps Script: la nuova azione contro il finto SpreadsheetApp già usato dai test, incluso il
+rifiuto del segreto di lettura per scrivere. QG: client con `fetch` iniettabile contro un finto
+Apps Script, servizio e rotte con `createTestApp()`, il testo del riepilogo con dati finti e
+orologio fisso (sezioni vuote, ora già passata, recupero entro le 11, nessun doppio invio), pagina
+e riquadro con happy-dom, un e2e che apre la pagina Lavoro dal finto server.

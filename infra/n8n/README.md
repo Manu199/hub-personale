@@ -99,7 +99,10 @@ echo '45 3 * * * root /opt/n8n/backup.sh >> /var/log/n8n-backup.log 2>&1' > /etc
 4. **Apps Script**:
    1. prepara lo script con il segreto (dal repo, sul PC):
       `ssh … 'pct exec 109 -- sed -n "s/^APPS_SCRIPT_SECRET=//p" /opt/n8n/.env'` e sostituisci
-      `__SEGRETO__` in `apps-script/bot-ore.gs` (una copia, mai quella del repo);
+      `__SEGRETO__` in `apps-script/bot-ore.gs` (una copia, mai quella del repo); sostituisci
+      anche `__SEGRETO_LETTURA__` con un secondo segreto lungo, diverso (per esempio
+      `openssl rand -hex 32`): è quello che QG usa per leggere le ore (`WORK_HOURS_SECRET`) e non
+      permette di scrivere. Se lo lasci com'è, la lettura resta spenta;
    2. apri «Work hours» → _Estensioni → Apps Script_, cancella il contenuto di `Codice.gs`,
       incolla lo script, salva;
    3. _Esegui il deployment → Nuovo deployment_ → tipo **App web**, _Esegui come_: **Me**,
@@ -108,7 +111,8 @@ echo '45 3 * * * root /opt/n8n/backup.sh >> /var/log/n8n-backup.log 2>&1' > /etc
    4. copia l'URL dell'app web (`https://script.google.com/macros/s/…/exec`) in `APPS_SCRIPT_URL`
       nel `.env`.
 5. Se modifichi lo script: _Esegui il deployment → Gestisci deployment → ✏️ → Versione: Nuova
-   versione_, così l'URL resta lo stesso.
+   versione_, così l'URL resta lo stesso. Nel `.env` di QG: `WORK_HOURS_URL` = lo stesso URL,
+   `WORK_HOURS_SECRET` = `SEGRETO_LETTURA`, `WORK_HOURS_DOCUMENTS=2026=<ID del documento>`.
 6. **Nginx Proxy Manager** → _Proxy Hosts → Add_:
    - Domain `n8n.tuodominio.duckdns.org`, scheme `http`, IP `<IP-N8N>`, porta `5678`,
      _Block Common Exploits_ attivo;

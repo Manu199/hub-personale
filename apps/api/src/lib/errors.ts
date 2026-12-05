@@ -40,6 +40,10 @@ export const DEFAULT_MESSAGES: Record<ErrorCode, string> = {
   MUSIC_OFFLINE: 'Navidrome non è raggiungibile. Il resto del sito funziona: riprova tra poco.',
   MUSIC_NOT_CONFIGURED:
     'La musica non è configurata: imposta NAVIDROME_URL, NAVIDROME_USER e NAVIDROME_PASSWORD nel file .env.',
+  WORK_OFFLINE:
+    'Il foglio «Work hours» non risponde. Il resto del sito funziona: riprova tra poco.',
+  WORK_NOT_CONFIGURED:
+    'Il foglio delle ore non è collegato: mancano le impostazioni WORK_HOURS_* nel .env.',
 };
 
 /** Maps an HTTP status coming from Fastify or a plugin to our error codes. */
