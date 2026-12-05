@@ -134,6 +134,25 @@ const envSchema = z.object({
     .optional(),
   NAVIDROME_USER: z.string().trim().min(1).optional(),
   NAVIDROME_PASSWORD: z.string().min(1).optional(),
+  /**
+   * Work hours: the «Work hours» Apps Script web app (…/exec), its read-only secret and the
+   * document of each year ("2026=<id>,2027=<id>"). All three or none.
+   */
+  WORK_HOURS_URL: z
+    .url({ protocol: /^https?$/, error: 'WORK_HOURS_URL deve essere un indirizzo http(s)://' })
+    .optional(),
+  WORK_HOURS_SECRET: z
+    .string()
+    .trim()
+    .min(32, { error: 'WORK_HOURS_SECRET deve essere lungo almeno 32 caratteri' })
+    .optional(),
+  WORK_HOURS_DOCUMENTS: z
+    .string()
+    .trim()
+    .regex(/^\d{4}=[\w-]{10,}(\s*,\s*\d{4}=[\w-]{10,})*$/, {
+      error: 'WORK_HOURS_DOCUMENTS deve avere la forma 2026=<id>,2027=<id>',
+    })
+    .optional(),
   /** Open-Meteo address (tests and `pnpm preview` point it at a local fake). */
   OPEN_METEO_URL: z.url().default('https://api.open-meteo.com'),
   VAPID_SUBJECT: z
@@ -176,6 +195,8 @@ export interface AppConfig {
   proxmox: ProxmoxConfig | null;
   /** Navidrome for the Music page (Subsonic API); null = not configured. */
   navidrome: { url: string; user: string; password: string } | null;
+  /** The «Work hours» sheet through its Apps Script; null = not configured. */
+  workHours: { url: string; secret: string; documents: Record<number, string> } | null;
 }
 
 export class ConfigError extends Error {
@@ -224,6 +245,15 @@ export function loadConfig(source: NodeJS.ProcessEnv = process.env): AppConfig {
   ) {
     throw new ConfigError([
       'NAVIDROME_URL, NAVIDROME_USER e NAVIDROME_PASSWORD vanno impostati tutti e tre (oppure nessuno)',
+    ]);
+  }
+  const workVars = [env.WORK_HOURS_URL, env.WORK_HOURS_SECRET, env.WORK_HOURS_DOCUMENTS];
+  if (
+    workVars.some((value) => value !== undefined) &&
+    workVars.some((value) => value === undefined)
+  ) {
+    throw new ConfigError([
+      'WORK_HOURS_URL, WORK_HOURS_SECRET e WORK_HOURS_DOCUMENTS vanno impostati tutti e tre (oppure nessuno)',
     ]);
   }
   const fingerprint =
@@ -279,6 +309,19 @@ export function loadConfig(source: NodeJS.ProcessEnv = process.env): AppConfig {
             url: env.NAVIDROME_URL.replace(/\/+$/, ''),
             user: env.NAVIDROME_USER,
             password: env.NAVIDROME_PASSWORD,
+          }
+        : null,
+    workHours:
+      env.WORK_HOURS_URL && env.WORK_HOURS_SECRET && env.WORK_HOURS_DOCUMENTS
+        ? {
+            url: env.WORK_HOURS_URL,
+            secret: env.WORK_HOURS_SECRET,
+            documents: Object.fromEntries(
+              env.WORK_HOURS_DOCUMENTS.split(',').map((pair) => {
+                const [year, id] = pair.trim().split('=') as [string, string];
+                return [Number(year), id];
+              }),
+            ),
           }
         : null,
     nextcloud:

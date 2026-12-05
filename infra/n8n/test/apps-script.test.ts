@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { beforeEach, describe, expect, it } from 'vitest';
 
 const SECRET = 'a'.repeat(64);
+const READ_SECRET = 'b'.repeat(64);
 const MONTHS = [
   'Gennaio',
   'Febbraio',
@@ -113,6 +114,9 @@ class FakeDoc {
     sheet.cell(16, 7).value = '10,154'; // hourly pay: kept when copied
     sheet.cell(24, 7).value = '1044'; // net pay: emptied when copied
     sheet.cell(18, 7).display = '120:00';
+    sheet.cell(16, 6).value = 'Paga oraria';
+    sheet.cell(18, 6).value = 'Ore mese:';
+    sheet.cell(24, 5).value = 'Netto';
     for (let row = 4; row <= 10; row++) {
       sheet.cell(row, 3).value = '6.00.00';
       sheet.cell(row, 4).value = '14.00.00';
@@ -133,11 +137,10 @@ const DOCUMENT_ID = 'documento-2026';
 let doc: FakeDoc;
 let flushed = 0;
 
-function load(secret = SECRET) {
-  const code = readFileSync(new URL('../apps-script/bot-ore.gs', import.meta.url), 'utf8').replace(
-    '__SEGRETO__',
-    secret,
-  );
+function load(secret = SECRET, readSecret = READ_SECRET) {
+  const code = readFileSync(new URL('../apps-script/bot-ore.gs', import.meta.url), 'utf8')
+    .replace("'__SEGRETO__'", `'${secret}'`)
+    .replace("'__SEGRETO_LETTURA__'", `'${readSecret}'`);
   const SpreadsheetApp = {
     openById: (id: string) => {
       if (id !== DOCUMENT_ID) throw new Error('Documento non trovato');
@@ -283,5 +286,61 @@ describe('Apps Script web app', () => {
       ok: false,
       errore: expect.stringContaining('nessun foglio mensile') as unknown,
     });
+  });
+
+  it('reads a month with the read-only secret and never writes with it', () => {
+    const november = doc.addMonth('Novembre');
+    const post = load();
+    const answer = post({
+      azione: 'riepilogo',
+      segreto: READ_SECRET,
+      documentId: DOCUMENT_ID,
+      foglio: 'Novembre',
+    });
+    expect(answer).toMatchObject({ ok: true, esiste: true, oreMese: '120:00' });
+    const giorni = answer.giorni as { data: string; inizio: string; fine: string; ore: string }[];
+    expect(giorni).toHaveLength(30);
+    expect(giorni[0]).toEqual({
+      data: '01/11/2026',
+      inizio: '6.00.00',
+      fine: '14.00.00',
+      ore: '8:00',
+    });
+    expect(giorni[10]).toEqual({ data: '11/11/2026', inizio: '', fine: '', ore: '' });
+    expect(answer.totali).toEqual([
+      { cella: 'G16', etichetta: 'Paga oraria', valore: '10,154' },
+      { cella: 'G18', etichetta: 'Ore mese', valore: '120:00' },
+      { cella: 'G24', etichetta: 'Netto', valore: '1044' },
+    ]);
+
+    expect(
+      post({
+        azione: 'riepilogo',
+        segreto: READ_SECRET,
+        documentId: DOCUMENT_ID,
+        foglio: 'Maggio',
+      }),
+    ).toEqual({ ok: true, esiste: false, giorni: [], totali: [] });
+    // The write secret does not read, the read secret does not write.
+    expect(
+      post({ azione: 'riepilogo', segreto: SECRET, documentId: DOCUMENT_ID, foglio: 'Novembre' }),
+    ).toEqual({ ok: false, errore: 'Codice segreto non valido.' });
+    expect(post(request({ segreto: READ_SECRET }))).toEqual({
+      ok: false,
+      errore: 'Codice segreto non valido.',
+    });
+    expect(november.cell(7, 4).value).toBe('14.00.00');
+    // A read secret never filled in refuses everything.
+    expect(
+      load(
+        SECRET,
+        '__SEGRETO_LETTURA__',
+      )({
+        azione: 'riepilogo',
+        segreto: '__SEGRETO_LETTURA__',
+        documentId: DOCUMENT_ID,
+        foglio: 'Novembre',
+      }),
+    ).toMatchObject({ ok: false });
   });
 });

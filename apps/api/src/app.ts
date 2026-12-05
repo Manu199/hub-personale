@@ -18,6 +18,7 @@ import { YahooProvider } from './integrations/market/yahoo';
 import { NextcloudClient } from './integrations/nextcloud/client';
 import { NavidromeClient } from './integrations/navidrome/client';
 import { WeatherClient } from './integrations/weather/open-meteo';
+import { WorkHoursClient } from './integrations/work-hours/client';
 import {
   httpsTransport,
   ProxmoxClient,
@@ -29,6 +30,8 @@ import { ChangeBus } from './lib/change-bus';
 import { AppError } from './lib/errors';
 import { authRoutes } from './modules/auth/routes';
 import { BackupService, NIGHTLY_HOUR, NIGHTLY_MINUTE } from './modules/backup/service';
+import { briefingRoutes } from './modules/briefing/routes';
+import { BriefingService } from './modules/briefing/service';
 import { bookmarkRoutes } from './modules/bookmarks/routes';
 import { BookmarkService } from './modules/bookmarks/service';
 import { captureRoutes } from './modules/capture/routes';
@@ -73,6 +76,8 @@ import { ReviewService } from './modules/review/service';
 import { systemRoutes } from './modules/system/routes';
 import { taskRoutes } from './modules/tasks/routes';
 import { TaskService } from './modules/tasks/service';
+import { workRoutes } from './modules/work/routes';
+import { WorkService } from './modules/work/service';
 import { registerAuthGuard } from './plugins/auth-guard';
 import { registerCsrfProtection } from './plugins/csrf';
 import { registerErrorHandling } from './plugins/errors';
@@ -133,6 +138,8 @@ export interface AppServices {
   proxmox: ProxmoxClient;
   music: MusicService;
   search: SearchService;
+  work: WorkService;
+  briefing: BriefingService;
 }
 
 declare module 'fastify' {
@@ -328,6 +335,21 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
   const music = new MusicService(
     config.navidrome ? new NavidromeClient(config.navidrome, outbound) : null,
   );
+  const work = new WorkService({
+    database,
+    client: config.workHours ? new WorkHoursClient(config.workHours, outbound) : null,
+    now,
+  });
+  const briefing = new BriefingService({
+    database,
+    notifications,
+    home,
+    weather,
+    work,
+    portfolio,
+    log: app.log,
+    now,
+  });
   const backups = new BackupService({
     database,
     drive,
@@ -364,6 +386,8 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
     proxmox,
     music,
     search,
+    work,
+    briefing,
   });
 
   /** Housekeeping: sessions, lockouts, idle vault keys, the 30-day trashes, old reminders. */
@@ -405,6 +429,8 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
           { name: 'backup-catch-up', pattern: '45 * * * *', run: () => backups.catchUp() },
           // Homelab services, once a minute.
           { name: 'homelab-checks', pattern: '30 * * * * *', run: () => homelab.checkAll() },
+          // Morning summary: due at the chosen minute, or later if the server was off.
+          { name: 'briefing', pattern: '10 * * * * *', run: () => briefing.tick() },
         ],
         app.log,
       );
@@ -439,6 +465,8 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
   await app.register(homelabRoutes, { prefix: '/api/homelab', monitor: homelab, proxmox });
   await app.register(searchRoutes, { prefix: '/api/search', search });
   await app.register(musicRoutes, { prefix: '/api/music', music });
+  await app.register(workRoutes, { prefix: '/api/work', work });
+  await app.register(briefingRoutes, { prefix: '/api/briefing', briefing });
   registerStream(app, market);
   await app.register(icsRoutes, { feeds });
   await app.register(systemRoutes, {

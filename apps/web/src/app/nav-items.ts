@@ -1,5 +1,6 @@
 import {
   BookMarked,
+  BriefcaseBusiness,
   CalendarDays,
   GraduationCap,
   HardDrive,
@@ -40,6 +41,7 @@ export const NAV_ITEMS: NavItem[] = [
   { to: '/musica', label: 'Musica', icon: Music, shortcut: 'u' },
   { to: '/segnalibri', label: 'Segnalibri', icon: BookMarked, shortcut: 'l' },
   { to: '/spese', label: 'Spese', icon: Wallet, shortcut: 's' },
+  { to: '/lavoro', label: 'Lavoro', icon: BriefcaseBusiness, shortcut: 'w' },
   { to: '/homelab', label: 'Homelab', icon: Server, shortcut: 'h' },
   { to: '/impostazioni', label: 'Impostazioni', icon: Settings, shortcut: 'i' },
 ];

@@ -11,6 +11,7 @@ import type { ProxmoxTransport } from '../src/integrations/proxmox/client';
 import type { CheckResult, CheckTarget } from '../src/modules/homelab/checker';
 import { FakeMarketProvider, FakeSocket } from './fake-market';
 import { FAKE_NAVIDROME, FakeNavidrome } from './fake-navidrome';
+import { FAKE_WORK_HOURS, FakeWorkHours } from './fake-work-hours';
 import { FAKE_NEXTCLOUD, FakeNextcloud } from './fake-nextcloud';
 import { TEST_ENV, TEST_PASSWORD } from './fixtures';
 
@@ -40,6 +41,8 @@ export class FakeHttp {
   readonly nextcloud = new FakeNextcloud();
   /** Requests to navidrome.test go to this in-memory Navidrome (not recorded in `requests`). */
   readonly navidrome = new FakeNavidrome();
+  /** Requests to script.test go to this «Work hours» Apps Script (not recorded in `requests`). */
+  readonly workHours = new FakeWorkHours();
   private readonly statuses = new Map<string, number>();
   private readonly bodies = new Map<string, unknown>();
   private readonly failing = new Set<string>();
@@ -75,6 +78,7 @@ export class FakeHttp {
     const host = new URL(url).host;
     if (host === new URL(FAKE_NEXTCLOUD.url).host) return this.nextcloud.fetch(input, init);
     if (host === new URL(FAKE_NAVIDROME.url).host) return this.navidrome.fetch(input, init);
+    if (host === new URL(FAKE_WORK_HOURS.url).host) return this.workHours.fetch(input, init);
     const body = init?.body;
     this.requests.push({
       url,
@@ -158,6 +162,8 @@ export interface TestAppOptions {
   withoutNextcloud?: boolean;
   /** Configure the Music page with the fake Navidrome (NAVIDROME_* variables). */
   withNavidrome?: boolean;
+  /** Connect the work-hours sheet to the fake Apps Script (WORK_HOURS_* variables). */
+  withWorkHours?: boolean;
 }
 
 /** A fully migrated app on an in-memory database, ready for `app.inject()`. */
@@ -176,7 +182,20 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestC
         NAVIDROME_PASSWORD: FAKE_NAVIDROME.password,
       }
     : {};
-  const config = loadConfig({ ...TEST_ENV, ...nextcloudEnv, ...navidromeEnv, ...options.env });
+  const workEnv = options.withWorkHours
+    ? {
+        WORK_HOURS_URL: FAKE_WORK_HOURS.url,
+        WORK_HOURS_SECRET: FAKE_WORK_HOURS.secret,
+        WORK_HOURS_DOCUMENTS: `2026=${FAKE_WORK_HOURS.documentId}`,
+      }
+    : {};
+  const config = loadConfig({
+    ...TEST_ENV,
+    ...nextcloudEnv,
+    ...navidromeEnv,
+    ...workEnv,
+    ...options.env,
+  });
   const database = options.database ?? openDatabase(':memory:');
   runMigrations(database);
   const clock = new TestClock(options.clockStart);

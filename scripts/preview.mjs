@@ -43,6 +43,10 @@ const child = spawn(process.execPath, ['apps/api/dist/main.js'], {
     NAVIDROME_URL: `http://127.0.0.1:${nextcloudPort}`,
     NAVIDROME_USER: 'qg',
     NAVIDROME_PASSWORD: 'navidrome-password-test',
+    // The fake «Work hours» Apps Script (apps/api/test/fake-work-hours.ts), current year.
+    WORK_HOURS_URL: `http://127.0.0.1:${nextcloudPort}/macros/s/qg/exec`,
+    WORK_HOURS_SECRET: 'r'.repeat(40),
+    WORK_HOURS_DOCUMENTS: `${new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Rome' }).slice(0, 4)}=documento-2026-abcdef`,
   },
 });
 

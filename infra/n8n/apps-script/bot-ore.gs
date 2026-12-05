@@ -1,10 +1,13 @@
 // Web app (Apps Script) of the work-hours bot: n8n sends the parsed message here and this script,
 // running as the sheet's owner, writes the start/end times in «Work hours».
 // Lives in the sheet: Estensioni → Apps Script, deployed as «App web» (see infra/n8n/README.md).
-// The SEGRETO placeholder is replaced by the real secret (also in /opt/n8n/.env) when the file
-// is prepared for the owner; the copy in the repository never holds it.
+// QG reads the month summary with a second secret that can only read (azione «riepilogo»).
+// The placeholders are replaced by the real secrets (SEGRETO also in /opt/n8n/.env,
+// SEGRETO_LETTURA also in /opt/qg/.env) when the file is prepared for the owner; the copy in
+// the repository never holds them.
 
 const SEGRETO = '__SEGRETO__';
+const SEGRETO_LETTURA = '__SEGRETO_LETTURA__';
 const MESI = [
   'Gennaio',
   'Febbraio',
@@ -25,7 +28,14 @@ function doPost(e) {
   let risultato;
   try {
     const richiesta = JSON.parse(e.postData.contents);
-    if (SEGRETO.length < 32 || richiesta.segreto !== SEGRETO) {
+    if (richiesta.azione === 'riepilogo') {
+      risultato = segretoValido(SEGRETO_LETTURA, richiesta.segreto)
+        ? riepilogo(richiesta)
+        : { ok: false, errore: 'Codice segreto non valido.' };
+    } else if (
+      !segretoValido(SEGRETO, richiesta.segreto) ||
+      richiesta.segreto === SEGRETO_LETTURA
+    ) {
       risultato = { ok: false, errore: 'Codice segreto non valido.' };
     } else {
       const lock = LockService.getScriptLock();
@@ -42,6 +52,51 @@ function doPost(e) {
   return ContentService.createTextOutput(JSON.stringify(risultato)).setMimeType(
     ContentService.MimeType.JSON,
   );
+}
+
+/** A secret counts only once it was filled in (long) and matches exactly. */
+function segretoValido(atteso, ricevuto) {
+  return atteso.length >= 32 && atteso.indexOf('__') !== 0 && ricevuto === atteso;
+}
+
+/**
+ * Read only: the days of a month as the sheet shows them and the boxes of totals (label in F, or
+ * E, and value in G, rows 15-40). A month without its sheet answers { ok: true, esiste: false }.
+ */
+function riepilogo(r) {
+  if (typeof r.documentId !== 'string' || MESI.indexOf(r.foglio) < 0) {
+    throw new Error('Richiesta non valida.');
+  }
+  const foglio = SpreadsheetApp.openById(r.documentId).getSheetByName(r.foglio);
+  if (!foglio) return { ok: true, esiste: false, giorni: [], totali: [] };
+  const giorni = foglio
+    .getRange('A4:E34')
+    .getDisplayValues()
+    .filter((riga) => /^\d{2}\/\d{2}\/\d{4}$/.test(String(riga[0]).trim()))
+    .map((riga) => ({
+      data: String(riga[0]).trim(),
+      inizio: String(riga[2]).trim(),
+      fine: String(riga[3]).trim(),
+      ore: String(riga[4]).trim(),
+    }));
+  const totali = [];
+  foglio
+    .getRange('E15:G40')
+    .getDisplayValues()
+    .forEach((riga, i) => {
+      const etichetta = String(riga[1] || riga[0])
+        .trim()
+        .replace(/:$/, '');
+      const valore = String(riga[2]).trim();
+      if (etichetta && valore) totali.push({ cella: `G${String(15 + i)}`, etichetta, valore });
+    });
+  return {
+    ok: true,
+    esiste: true,
+    oreMese: foglio.getRange('G18').getDisplayValue(),
+    giorni,
+    totali,
+  };
 }
 
 function scriviOrari(r) {

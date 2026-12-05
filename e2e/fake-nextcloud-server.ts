@@ -11,11 +11,14 @@
  * It also answers `GET /v1/forecast` like Open-Meteo (set OPEN_METEO_URL to the same address),
  * so the Home weather works without reaching the internet, and `/rest/*` like Navidrome
  * (NAVIDROME_URL = the same address, NAVIDROME_USER=qg, NAVIDROME_PASSWORD=navidrome-password-test)
- * with a small library of playable WAV files.
+ * with a small library of playable WAV files, and `POST /macros/*` like the «Work hours» Apps
+ * Script (WORK_HOURS_URL = the same address + /macros/s/qg/exec, WORK_HOURS_SECRET and
+ * WORK_HOURS_DOCUMENTS from FAKE_WORK_HOURS, with the current year) with a few worked days.
  */
 import http from 'node:http';
 import { FakeNavidrome } from '../apps/api/test/fake-navidrome';
 import { FakeNextcloud } from '../apps/api/test/fake-nextcloud';
+import { FakeWorkHours } from '../apps/api/test/fake-work-hours';
 
 const port = Number(process.argv[2] ?? '4180');
 const nextcloud = new FakeNextcloud();
@@ -23,6 +26,9 @@ nextcloud.addFolder('/Documents');
 nextcloud.addFolder('/Photos');
 nextcloud.addFile('/Documents/Benvenuto.txt', 'Questo file arriva dal Nextcloud finto dei test.');
 const navidrome = new FakeNavidrome({ playable: true });
+const thisMonth = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Rome' }).slice(0, 7);
+const workHours = new FakeWorkHours(Number(thisMonth.slice(0, 4)));
+workHours.worked(thisMonth, [1, 2, 3]);
 
 /** A fixed Open-Meteo answer for today and the next two days (Italian dates). */
 function fakeForecast(): unknown {
@@ -83,7 +89,11 @@ const server = http.createServer((request, response) => {
         if (typeof value === 'string') headers.set(name, value);
       }
       const body = Buffer.concat(chunks);
-      const target = url.startsWith('/rest/') ? navidrome : nextcloud;
+      const target = url.startsWith('/rest/')
+        ? navidrome
+        : url.startsWith('/macros/')
+          ? workHours
+          : nextcloud;
       const answer = await target.fetch(`http://127.0.0.1:${String(port)}${url}`, {
         method: request.method ?? 'GET',
         headers,

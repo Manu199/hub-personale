@@ -6,18 +6,19 @@ repetition) running in the owner's homelab. Full spec: `docs/PROMPT.md`. Approve
 
 ## Phase status
 
-| Phase                         | Status                                                                                                                                           |
-| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| 0 — Plan, scaffolding, Docker | done — image verified on Docker Desktop 29.10 (healthy, ~47 MB RAM)                                                                              |
-| 1 — Login and shell           | done — auth, 2FA, lockout, sessions, settings, PWA; verified in Docker                                                                           |
-| 2 — Diary                     | done — entries, categories, tags, FTS5 search, links, trash, vault, Obsidian ZIP export/import (attachments arrive with Phase 4)                 |
-| 3 — Calendar/to-do            | done — events with RRULE + exceptions, to-do with subtasks, reminders (Web Push + ntfy), private .ics feed, login alerts                         |
-| 4 — Drive                     | done — Nextcloud WebDAV browser, chunked upload v2 with resume, public links, circuit breaker, diary attachments (encrypted for private entries) |
-| 5 — Stocks                    | done — watchlist, Yahoo + Finnhub WS real time, exchange calendar, SSE stream, portfolio (big.js, ECB rates), price alerts                       |
-| 6 — Home/habits/review/backup | done — Home widgets + quick capture, weather, habits, FSRS review (basic/cloze), nightly backup to Nextcloud + CLI restore                       |
-| 7 — Extras                    | done — bookmarks with previews, quick expenses, homelab checks + Proxmox (read-only), capture API with tokens, Ctrl+K search                     |
-| 8 — Work-hours bot (n8n)      | done — `infra/n8n/`: n8n in LXC 109, Telegram → Apps Script → «Work hours», months created on demand, nightly backups                            |
-| 9 — Music player (Navidrome)  | done — `/musica`: Subsonic proxy with streaming and ranges, queue, per-device quality, Media Session; Homelab quick links on the Home            |
+| Phase                             | Status                                                                                                                                           |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 0 — Plan, scaffolding, Docker     | done — image verified on Docker Desktop 29.10 (healthy, ~47 MB RAM)                                                                              |
+| 1 — Login and shell               | done — auth, 2FA, lockout, sessions, settings, PWA; verified in Docker                                                                           |
+| 2 — Diary                         | done — entries, categories, tags, FTS5 search, links, trash, vault, Obsidian ZIP export/import (attachments arrive with Phase 4)                 |
+| 3 — Calendar/to-do                | done — events with RRULE + exceptions, to-do with subtasks, reminders (Web Push + ntfy), private .ics feed, login alerts                         |
+| 4 — Drive                         | done — Nextcloud WebDAV browser, chunked upload v2 with resume, public links, circuit breaker, diary attachments (encrypted for private entries) |
+| 5 — Stocks                        | done — watchlist, Yahoo + Finnhub WS real time, exchange calendar, SSE stream, portfolio (big.js, ECB rates), price alerts                       |
+| 6 — Home/habits/review/backup     | done — Home widgets + quick capture, weather, habits, FSRS review (basic/cloze), nightly backup to Nextcloud + CLI restore                       |
+| 7 — Extras                        | done — bookmarks with previews, quick expenses, homelab checks + Proxmox (read-only), capture API with tokens, Ctrl+K search                     |
+| 8 — Work-hours bot (n8n)          | done — `infra/n8n/`: n8n in LXC 109, Telegram → Apps Script → «Work hours», months created on demand, nightly backups                            |
+| 9 — Music player (Navidrome)      | done — `/musica`: Subsonic proxy with streaming and ranges, queue, per-device quality, Media Session; Homelab quick links on the Home            |
+| 10 — Morning summary + work hours | done — `/lavoro` reads «Work hours» through the Apps Script (read-only secret), Home widget; morning push summary with chosen time/days/sections |
 
 Working rules from the owner: work phase by phase; at the end of each phase run `pnpm check`,
 commit, list what the owner should try, then **stop and wait**. No TODOs, placeholders or fake
@@ -215,3 +216,12 @@ Maintenance CLI inside the container: `docker compose exec qg node dist/cli.js <
   `pnpm preview`, from the fake Nextcloud server under `/rest/`).
 - **Homelab quick links**: `services.open_url` (optional, http(s)); the Home homelab widget lists
   services with a link as status-dot buttons (`home.homelab.links`).
+- **Work hours + morning summary (Phase 10)**: the Apps Script answers `azione: 'riepilogo'`
+  only with `SEGRETO_LETTURA` (≥32 chars, never accepted for writes); QG's `WorkHoursClient`
+  (`integrations/work-hours/`) posts JSON with `redirect: 'follow'` (Google redirects to
+  googleusercontent), one document per year from `WORK_HOURS_DOCUMENTS`. `WorkService` caches
+  15 min and saves the last answer in setting `work.month.YYYY-MM` (stale fallback, 502
+  `WORK_OFFLINE` only without a copy). `BriefingService` (setting `briefing.settings`, last
+  sent `briefing.lastSent`) runs every minute at :10 s, sends between the chosen time and
+  max(11:00, time + 60 min), marks the day as sent before sending and needs a push channel.
+  Tests: `test/fake-work-hours.ts`, also served by the e2e fake server under `/macros/`.

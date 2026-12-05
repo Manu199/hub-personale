@@ -32,6 +32,10 @@ export const ERROR_CODES = [
   'MUSIC_OFFLINE',
   /** The Music module: NAVIDROME_URL / USER / PASSWORD are not set in .env. */
   'MUSIC_NOT_CONFIGURED',
+  /** Work hours: the «Work hours» Apps Script does not answer or refuses the secret. */
+  'WORK_OFFLINE',
+  /** Work hours: WORK_HOURS_URL / SECRET / DOCUMENTS are not set in .env. */
+  'WORK_NOT_CONFIGURED',
 ] as const;
 
 export const errorCodeSchema = z.enum(ERROR_CODES);
