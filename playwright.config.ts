@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { defineConfig, devices } from '@playwright/test';
+import { FAKE_NAVIDROME } from './apps/api/test/fake-navidrome';
 import { FAKE_NEXTCLOUD } from './apps/api/test/fake-nextcloud';
 import { TEST_PASSWORD_HASH, TEST_SECRET_KEY } from './apps/api/test/fixtures';
 
@@ -68,6 +69,9 @@ export default defineConfig({
         NEXTCLOUD_USER: FAKE_NEXTCLOUD.user,
         NEXTCLOUD_APP_PASSWORD: FAKE_NEXTCLOUD.password,
         OPEN_METEO_URL: `http://127.0.0.1:${String(nextcloudPort)}`,
+        NAVIDROME_URL: `http://127.0.0.1:${String(nextcloudPort)}`,
+        NAVIDROME_USER: FAKE_NAVIDROME.user,
+        NAVIDROME_PASSWORD: FAKE_NAVIDROME.password,
       },
     })),
   ],

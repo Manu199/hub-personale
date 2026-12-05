@@ -37,6 +37,9 @@ export const DEFAULT_MESSAGES: Record<ErrorCode, string> = {
   NEXTCLOUD_NOT_CONFIGURED:
     'Il Drive non è configurato: imposta NEXTCLOUD_URL, NEXTCLOUD_USER e NEXTCLOUD_APP_PASSWORD nel file .env.',
   INSUFFICIENT_STORAGE: 'Spazio esaurito su Nextcloud.',
+  MUSIC_OFFLINE: 'Navidrome non è raggiungibile. Il resto del sito funziona: riprova tra poco.',
+  MUSIC_NOT_CONFIGURED:
+    'La musica non è configurata: imposta NAVIDROME_URL, NAVIDROME_USER e NAVIDROME_PASSWORD nel file .env.',
 };
 
 /** Maps an HTTP status coming from Fastify or a plugin to our error codes. */

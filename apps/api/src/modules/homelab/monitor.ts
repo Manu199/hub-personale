@@ -18,6 +18,7 @@ interface ServiceRow {
   id: number;
   name: string;
   url: string;
+  open_url: string | null;
   skip_tls_verify: number;
   notify: number;
   sort_order: number;
@@ -27,6 +28,10 @@ interface ServiceRow {
   last_error: string | null;
   last_checked_at: number | null;
   last_change_at: number | null;
+}
+
+function nullIfEmpty(value: string): string | null {
+  return value === '' ? null : value;
 }
 
 /** A service is declared down after this many failed checks in a row (one minute apart). */
@@ -106,6 +111,7 @@ export class ServiceMonitor {
         id: row.id,
         name: row.name,
         url: row.url,
+        openUrl: row.open_url,
         kind: serviceKindOf(row.url),
         skipTlsVerify: row.skip_tls_verify === 1,
         notify: row.notify === 1,
@@ -137,12 +143,22 @@ export class ServiceMonitor {
   }
 
   /** Home widget. */
-  summary(): { total: number; up: number; down: string[] } {
+  summary(): {
+    total: number;
+    up: number;
+    down: string[];
+    links: { id: number; name: string; url: string; status: Service['status'] }[];
+  } {
     const rows = this.rows();
     return {
       total: rows.length,
       up: rows.filter((row) => row.status === 'up').length,
       down: rows.filter((row) => row.status === 'down').map((row) => row.name),
+      links: rows.flatMap((row) =>
+        row.open_url === null
+          ? []
+          : [{ id: row.id, name: row.name, url: row.open_url, status: row.status }],
+      ),
     };
   }
 
@@ -157,13 +173,14 @@ export class ServiceMonitor {
       .get() as { next: number };
     const result = this.sqlite
       .prepare(
-        `INSERT INTO services (name, url, skip_tls_verify, notify, sort_order, status, failures,
-           created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, 'unknown', 0, ?, ?)`,
+        `INSERT INTO services (name, url, open_url, skip_tls_verify, notify, sort_order, status,
+           failures, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, 'unknown', 0, ?, ?)`,
       )
       .run(
         input.name,
         input.url,
+        nullIfEmpty(input.openUrl),
         input.skipTlsVerify ? 1 : 0,
         input.notify ? 1 : 0,
         order.next,
@@ -181,13 +198,15 @@ export class ServiceMonitor {
     const target = row.url !== input.url || (row.skip_tls_verify === 1) !== input.skipTlsVerify;
     this.sqlite
       .prepare(
-        `UPDATE services SET name = ?, url = ?, skip_tls_verify = ?, notify = ?, updated_at = ?
+        `UPDATE services SET name = ?, url = ?, open_url = ?, skip_tls_verify = ?, notify = ?,
+           updated_at = ?
            ${target ? ", status = 'unknown', failures = 0, last_error = NULL, latency_ms = NULL" : ''}
          WHERE id = ?`,
       )
       .run(
         input.name,
         input.url,
+        nullIfEmpty(input.openUrl),
         input.skipTlsVerify ? 1 : 0,
         input.notify ? 1 : 0,
         this.deps.now(),

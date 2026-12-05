@@ -1,0 +1,1 @@
+ALTER TABLE `services` ADD `open_url` text;

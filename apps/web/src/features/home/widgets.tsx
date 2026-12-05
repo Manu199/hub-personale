@@ -600,29 +600,63 @@ export function ExpensesWidget({ home }: { home: HomeData }) {
 // --- Homelab ---------------------------------------------------------------------------------
 
 export function HomelabWidget({ home }: { home: HomeData }) {
-  const { total, up, down } = home.homelab;
+  const { total, up, down, links } = home.homelab;
   return (
     <WidgetCard title="Stato homelab" link={{ to: '/homelab', label: 'Homelab' }}>
-      {total === 0 ? (
-        <Empty>Nessun servizio da controllare: aggiungili dalla pagina Homelab.</Empty>
-      ) : down.length === 0 ? (
-        <p className="flex items-center gap-2 text-sm">
-          <Server className="size-4 text-emerald-600 dark:text-emerald-400" aria-hidden />
-          {up === total
-            ? `Tutti i ${String(total)} servizi rispondono.`
-            : `${String(up)} di ${String(total)} servizi rispondono; gli altri sono in verifica.`}
-        </p>
-      ) : (
-        <div className="space-y-1 text-sm">
-          <p className="flex items-center gap-2 font-medium text-destructive">
-            <ServerCrash className="size-4" aria-hidden />
-            {down.length === 1
-              ? '1 servizio non risponde'
-              : `${String(down.length)} servizi non rispondono`}
+      <div className="space-y-3">
+        {total === 0 ? (
+          <Empty>Nessun servizio da controllare: aggiungili dalla pagina Homelab.</Empty>
+        ) : down.length === 0 ? (
+          <p className="flex items-center gap-2 text-sm">
+            <Server className="size-4 text-emerald-600 dark:text-emerald-400" aria-hidden />
+            {up === total
+              ? `Tutti i ${String(total)} servizi rispondono.`
+              : `${String(up)} di ${String(total)} servizi rispondono; gli altri sono in verifica.`}
           </p>
-          <p className="text-muted-foreground">{down.join(', ')}</p>
-        </div>
-      )}
+        ) : (
+          <div className="space-y-1 text-sm">
+            <p className="flex items-center gap-2 font-medium text-destructive">
+              <ServerCrash className="size-4" aria-hidden />
+              {down.length === 1
+                ? '1 servizio non risponde'
+                : `${String(down.length)} servizi non rispondono`}
+            </p>
+            <p className="text-muted-foreground">{down.join(', ')}</p>
+          </div>
+        )}
+        {links.length > 0 && (
+          <ul className="flex flex-wrap gap-2" aria-label="Link rapidi">
+            {links.map((link) => (
+              <li key={link.id}>
+                <a
+                  href={link.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2 rounded-md border px-2.5 py-1.5 text-sm hover:bg-accent/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                >
+                  <span
+                    className={cn(
+                      'size-2 rounded-full',
+                      link.status === 'up' && 'bg-emerald-500',
+                      link.status === 'down' && 'bg-destructive',
+                      link.status === 'unknown' && 'bg-muted-foreground/40',
+                    )}
+                    aria-hidden
+                  />
+                  {link.name}
+                  <span className="sr-only">
+                    {link.status === 'up'
+                      ? '(online)'
+                      : link.status === 'down'
+                        ? '(non risponde)'
+                        : '(in verifica)'}
+                  </span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
     </WidgetCard>
   );
 }

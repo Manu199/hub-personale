@@ -90,6 +90,15 @@ export const homeSchema = z.object({
     up: z.number().int(),
     /** Names of the services that are down. */
     down: z.array(z.string()),
+    /** Services with an address to open, in the Homelab order (quick links). */
+    links: z.array(
+      z.object({
+        id: z.number().int(),
+        name: z.string(),
+        url: z.string(),
+        status: z.enum(['up', 'down', 'unknown']),
+      }),
+    ),
   }),
   reading: z.object({
     unread: z.number().int(),

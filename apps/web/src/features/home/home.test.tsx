@@ -67,7 +67,12 @@ const HOME: HomeData = {
     previousTotalCents: 10_000,
     categories: ['Cibo', 'Trasporti', 'Altro'],
   },
-  homelab: { total: 3, up: 2, down: ['Jellyfin'] },
+  homelab: {
+    total: 3,
+    up: 2,
+    down: ['Jellyfin'],
+    links: [{ id: 2, name: 'Navidrome', url: 'https://musica.example.org/', status: 'up' }],
+  },
   reading: {
     unread: 4,
     latest: [{ id: 1, title: 'Guida a SQLite', url: 'https://sqlite.org/docs.html' }],
@@ -118,6 +123,11 @@ describe('home', () => {
     expect(await screen.findByText('7°')).toBeInTheDocument();
     expect(screen.getByText('pioggia 80%')).toBeInTheDocument();
     expect(screen.getByText('La lista dei titoli è vuota.')).toBeInTheDocument();
+    const quickLinks = screen.getByRole('list', { name: 'Link rapidi' });
+    expect(within(quickLinks).getByRole('link', { name: /Navidrome/ })).toHaveAttribute(
+      'href',
+      'https://musica.example.org/',
+    );
   });
 
   it('hides the widgets turned off in the settings', async () => {

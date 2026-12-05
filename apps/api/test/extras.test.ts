@@ -255,11 +255,17 @@ describe('homelab', () => {
     const created = await call('POST', '/api/homelab/services', {
       name: 'Jellyfin',
       url,
+      openUrl: ' https://jellyfin.example.org/ ',
       skipTlsVerify: true,
     });
     expect(created.statusCode).toBe(201);
     const service = serviceSchema.parse(created.json());
-    expect(service).toMatchObject({ status: 'up', latencyMs: 12, kind: 'http' });
+    expect(service).toMatchObject({
+      status: 'up',
+      latencyMs: 12,
+      kind: 'http',
+      openUrl: 'https://jellyfin.example.org/',
+    });
     expect(ctx.checker.calls[0]).toEqual({ url, skipTlsVerify: true });
 
     const { homelab } = ctx.app.qg;
@@ -286,7 +292,42 @@ describe('homelab', () => {
     expect(page.services[0]?.uptime24h).toBe(50);
     expect(page.proxmox.configured).toBe(false);
     const home = homeSchema.parse((await call('GET', '/api/home')).json());
-    expect(home.homelab).toEqual({ total: 1, up: 1, down: [] });
+    expect(home.homelab).toEqual({
+      total: 1,
+      up: 1,
+      down: [],
+      links: [
+        { id: service.id, name: 'Jellyfin', url: 'https://jellyfin.example.org/', status: 'up' },
+      ],
+    });
+  });
+
+  it('keeps the address to open optional and validates it', async () => {
+    const { call } = await setup();
+    const created = serviceSchema.parse(
+      (
+        await call('POST', '/api/homelab/services', { name: 'NAS', url: 'tcp://192.168.1.9:22' })
+      ).json(),
+    );
+    expect(created.openUrl).toBeNull();
+    const invalid = await call('PUT', `/api/homelab/services/${String(created.id)}`, {
+      name: 'NAS',
+      url: 'tcp://192.168.1.9:22',
+      openUrl: 'smb://nas',
+    });
+    expect(invalid.statusCode).toBe(400);
+    const withLink = await call('PUT', `/api/homelab/services/${String(created.id)}`, {
+      name: 'NAS',
+      url: 'tcp://192.168.1.9:22',
+      openUrl: 'http://192.168.1.9:5000',
+    });
+    expect(serviceSchema.parse(withLink.json()).openUrl).toBe('http://192.168.1.9:5000');
+    const cleared = await call('PUT', `/api/homelab/services/${String(created.id)}`, {
+      name: 'NAS',
+      url: 'tcp://192.168.1.9:22',
+      openUrl: '',
+    });
+    expect(serviceSchema.parse(cleared.json()).openUrl).toBeNull();
   });
 
   it('accepts tcp:// targets and refuses other schemes', async () => {

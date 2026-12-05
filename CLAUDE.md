@@ -17,6 +17,7 @@ repetition) running in the owner's homelab. Full spec: `docs/PROMPT.md`. Approve
 | 6 — Home/habits/review/backup | done — Home widgets + quick capture, weather, habits, FSRS review (basic/cloze), nightly backup to Nextcloud + CLI restore                       |
 | 7 — Extras                    | done — bookmarks with previews, quick expenses, homelab checks + Proxmox (read-only), capture API with tokens, Ctrl+K search                     |
 | 8 — Work-hours bot (n8n)      | done — `infra/n8n/`: n8n in LXC 109, Telegram → Apps Script → «Work hours», months created on demand, nightly backups                            |
+| 9 — Music player (Navidrome)  | done — `/musica`: Subsonic proxy with streaming and ranges, queue, per-device quality, Media Session; Homelab quick links on the Home            |
 
 Working rules from the owner: work phase by phase; at the end of each phase run `pnpm check`,
 commit, list what the owner should try, then **stop and wait**. No TODOs, placeholders or fake
@@ -199,3 +200,18 @@ Maintenance CLI inside the container: `docker compose exec qg node dist/cli.js <
   `install-workflow.sh` (CLI `import:workflow` + `publish:workflow`, then restart: the CLI does
   not notify the running instance). n8n 3.x: `N8N_WEBHOOK_URL` replaces `WEBHOOK_URL`; Debian's
   `docker.io` needs `docker-cli` with `--no-install-recommends`.
+- **Music (Phase 9)**: `integrations/navidrome/client.ts` speaks the Subsonic API with a salted
+  token (md5(password + salt), new salt per request; injectable fetch); `MusicService` maps the
+  answers defensively and turns `NavidromeError` into `MUSIC_OFFLINE` (502) / `NOT_FOUND`.
+  `/api/music/stream/:id` passes audio through (`compress: false`, Range forwarded, only
+  `audio/*`, sandbox CSP), aborting Navidrome's request when the browser leaves. Qualities:
+  `original` = `format=raw` (byte-range seeking), `high`/`low` = MP3 320/128 (seeking restarts
+  the stream with `timeOffset`, the player keeps the offset). The web player
+  (`features/music/player.tsx`, contexts in `player-context.ts`) is a reducer + one `<audio>` in
+  the app shell; position lives in a `useSyncExternalStore` store so only the bar re-renders;
+  "original" falls back to MP3 when `canPlayType` refuses (ALAC outside Safari) or on a decode
+  error. Permissions-Policy allows `autoplay=(self)` for the next song of the queue. Tests:
+  `test/fake-navidrome.ts` (checks the token; `playable: true` serves real WAV files for e2e and
+  `pnpm preview`, from the fake Nextcloud server under `/rest/`).
+- **Homelab quick links**: `services.open_url` (optional, http(s)); the Home homelab widget lists
+  services with a link as status-dot buttons (`home.homelab.links`).

@@ -125,6 +125,15 @@ const envSchema = z.object({
   PROXMOX_NODE: z.string().trim().min(1).optional(),
   /** SHA-256 fingerprint of the Proxmox certificate (it is self-signed): pins it. */
   PROXMOX_TLS_FINGERPRINT: z.string().trim().optional(),
+  /**
+   * Navidrome (music, Subsonic API) as seen from the server, e.g. http://<IP-NAVIDROME>:4533,
+   * with a dedicated non-admin user. All three or none.
+   */
+  NAVIDROME_URL: z
+    .url({ protocol: /^https?$/, error: 'NAVIDROME_URL deve essere un indirizzo http(s)://' })
+    .optional(),
+  NAVIDROME_USER: z.string().trim().min(1).optional(),
+  NAVIDROME_PASSWORD: z.string().min(1).optional(),
   /** Open-Meteo address (tests and `pnpm preview` point it at a local fake). */
   OPEN_METEO_URL: z.url().default('https://api.open-meteo.com'),
   VAPID_SUBJECT: z
@@ -165,6 +174,8 @@ export interface AppConfig {
   weather: { location: string; latitude: number; longitude: number; baseUrl: string };
   /** Read-only Proxmox API access for the Homelab page; null = not configured. */
   proxmox: ProxmoxConfig | null;
+  /** Navidrome for the Music page (Subsonic API); null = not configured. */
+  navidrome: { url: string; user: string; password: string } | null;
 }
 
 export class ConfigError extends Error {
@@ -204,6 +215,15 @@ export function loadConfig(source: NodeJS.ProcessEnv = process.env): AppConfig {
   ) {
     throw new ConfigError([
       'PROXMOX_URL, PROXMOX_TOKEN_ID e PROXMOX_TOKEN_SECRET vanno impostati tutti e tre (oppure nessuno)',
+    ]);
+  }
+  const navidromeVars = [env.NAVIDROME_URL, env.NAVIDROME_USER, env.NAVIDROME_PASSWORD];
+  if (
+    navidromeVars.some((value) => value !== undefined) &&
+    navidromeVars.some((value) => value === undefined)
+  ) {
+    throw new ConfigError([
+      'NAVIDROME_URL, NAVIDROME_USER e NAVIDROME_PASSWORD vanno impostati tutti e tre (oppure nessuno)',
     ]);
   }
   const fingerprint =
@@ -251,6 +271,14 @@ export function loadConfig(source: NodeJS.ProcessEnv = process.env): AppConfig {
             tokenSecret: env.PROXMOX_TOKEN_SECRET,
             node: env.PROXMOX_NODE ?? null,
             fingerprint,
+          }
+        : null,
+    navidrome:
+      env.NAVIDROME_URL && env.NAVIDROME_USER && env.NAVIDROME_PASSWORD
+        ? {
+            url: env.NAVIDROME_URL.replace(/\/+$/, ''),
+            user: env.NAVIDROME_USER,
+            password: env.NAVIDROME_PASSWORD,
           }
         : null,
     nextcloud:

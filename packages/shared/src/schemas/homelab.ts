@@ -36,6 +36,28 @@ export const serviceUrlSchema = z
     },
   );
 
+/**
+ * Optional address opened from the Home and the Homelab page (the public one, e.g.
+ * https://musica.example.org), when it differs from the checked one or the check is tcp://.
+ * Empty means "no link".
+ */
+export const serviceOpenUrlSchema = z
+  .string()
+  .trim()
+  .max(500, { error: 'Indirizzo troppo lungo.' })
+  .refine(
+    (value) => {
+      if (value === '') return true;
+      try {
+        const url = new URL(value);
+        return url.hostname !== '' && (url.protocol === 'http:' || url.protocol === 'https:');
+      } catch {
+        return false;
+      }
+    },
+    { error: 'Usa un indirizzo http(s)://…, oppure lascia vuoto.' },
+  );
+
 export function serviceKindOf(url: string): ServiceKind {
   return url.trim().toLowerCase().startsWith('tcp:') ? 'tcp' : 'http';
 }
@@ -47,6 +69,7 @@ export const serviceInputSchema = z.object({
     .min(1, { error: 'Dai un nome al servizio.' })
     .max(SERVICE_NAME_MAX, { error: `Al massimo ${String(SERVICE_NAME_MAX)} caratteri.` }),
   url: serviceUrlSchema,
+  openUrl: serviceOpenUrlSchema.default(''),
   /** Self-signed certificates (Proxmox, routers): accept any certificate for this check. */
   skipTlsVerify: z.boolean().default(false),
   /** Push notification when it goes down and when it comes back. */
@@ -63,6 +86,8 @@ export const serviceSchema = z.object({
   id: z.number().int(),
   name: z.string(),
   url: z.string(),
+  /** Address to open, or null: no link. */
+  openUrl: z.string().nullable(),
   kind: z.enum(SERVICE_KINDS),
   skipTlsVerify: z.boolean(),
   notify: z.boolean(),

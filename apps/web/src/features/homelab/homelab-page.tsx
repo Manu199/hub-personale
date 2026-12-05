@@ -3,6 +3,7 @@ import {
   ArrowUp,
   Box,
   Cpu,
+  ExternalLink,
   Loader2,
   Monitor,
   MoreHorizontal,
@@ -387,7 +388,20 @@ function ServiceCard({
           <div className="min-w-0 flex-1">
             <h3 className="flex items-center gap-2 font-medium">
               <StatusDot status={service.status} />
-              <span className="truncate">{service.name}</span>
+              {service.openUrl === null ? (
+                <span className="truncate">{service.name}</span>
+              ) : (
+                <a
+                  href={service.openUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex min-w-0 items-center gap-1 rounded-sm hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                >
+                  <span className="truncate">{service.name}</span>
+                  <ExternalLink className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />
+                  <span className="sr-only">(apri in una nuova scheda)</span>
+                </a>
+              )}
             </h3>
             <p className="truncate text-xs text-muted-foreground">{service.url}</p>
           </div>
@@ -502,6 +516,7 @@ function ServiceForm({ service, onDone }: { service: Service | null; onDone: () 
   const id = useId();
   const [name, setName] = useState(service?.name ?? '');
   const [url, setUrl] = useState(service?.url ?? '');
+  const [openUrl, setOpenUrl] = useState(service?.openUrl ?? '');
   const [skipTlsVerify, setSkipTlsVerify] = useState(service?.skipTlsVerify ?? false);
   const [notify, setNotify] = useState(service?.notify ?? true);
   const save = useSaveService();
@@ -514,7 +529,13 @@ function ServiceForm({ service, onDone }: { service: Service | null; onDone: () 
     save.mutate(
       {
         id: service?.id ?? null,
-        input: { name, url: url.trim(), skipTlsVerify: isHttps && skipTlsVerify, notify },
+        input: {
+          name,
+          url: url.trim(),
+          openUrl: openUrl.trim(),
+          skipTlsVerify: isHttps && skipTlsVerify,
+          notify,
+        },
       },
       {
         onSuccess: (result) => {
@@ -556,6 +577,20 @@ function ServiceForm({ service, onDone }: { service: Service | null; onDone: () 
           placeholder="http://192.168.1.50:8080"
           onChange={(event) => setUrl(event.target.value)}
           required
+        />
+      </Field>
+      <Field
+        id={`${id}-open`}
+        label="Indirizzo da aprire (facoltativo)"
+        hint="Il link nella Home, per esempio quello pubblico. Vuoto: nessun link."
+        error={issue('openUrl')}
+      >
+        <Input
+          id={`${id}-open`}
+          value={openUrl}
+          inputMode="url"
+          placeholder="https://musica.example.org"
+          onChange={(event) => setOpenUrl(event.target.value)}
         />
       </Field>
       {isHttps && (

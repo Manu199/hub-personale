@@ -40,6 +40,9 @@ const child = spawn(process.execPath, ['apps/api/dist/main.js'], {
     NEXTCLOUD_USER: 'qg',
     NEXTCLOUD_APP_PASSWORD: 'app-password-test',
     OPEN_METEO_URL: `http://127.0.0.1:${nextcloudPort}`,
+    NAVIDROME_URL: `http://127.0.0.1:${nextcloudPort}`,
+    NAVIDROME_USER: 'qg',
+    NAVIDROME_PASSWORD: 'navidrome-password-test',
   },
 });
 
