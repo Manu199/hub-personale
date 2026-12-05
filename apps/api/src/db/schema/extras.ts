@@ -53,6 +53,8 @@ export const services = sqliteTable('services', {
   id: integer('id').primaryKey({ autoIncrement: true }),
   name: text('name').notNull(),
   url: text('url').notNull(),
+  /** Address opened from the Home quick links; null = no link. */
+  openUrl: text('open_url'),
   skipTlsVerify: integer('skip_tls_verify', { mode: 'boolean' }).notNull().default(false),
   notify: integer('notify', { mode: 'boolean' }).notNull().default(true),
   sortOrder: integer('sort_order').notNull(),

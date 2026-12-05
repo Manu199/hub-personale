@@ -159,6 +159,35 @@ export const routes: RouteObject[] = [
             }),
           },
           {
+            path: 'musica',
+            children: [
+              {
+                index: true,
+                lazy: async () => ({
+                  Component: (await import('@/features/music/music-page')).MusicPage,
+                }),
+              },
+              {
+                path: 'album/:id',
+                lazy: async () => ({
+                  Component: (await import('@/features/music/collection-pages')).AlbumPage,
+                }),
+              },
+              {
+                path: 'artista/:id',
+                lazy: async () => ({
+                  Component: (await import('@/features/music/collection-pages')).ArtistPage,
+                }),
+              },
+              {
+                path: 'playlist/:id',
+                lazy: async () => ({
+                  Component: (await import('@/features/music/collection-pages')).PlaylistPage,
+                }),
+              },
+            ],
+          },
+          {
             path: 'homelab',
             lazy: async () => ({
               Component: (await import('@/features/homelab/homelab-page')).HomelabPage,

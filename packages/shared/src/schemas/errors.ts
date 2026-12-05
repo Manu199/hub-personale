@@ -28,6 +28,10 @@ export const ERROR_CODES = [
   'NEXTCLOUD_NOT_CONFIGURED',
   /** Nextcloud quota exceeded. */
   'INSUFFICIENT_STORAGE',
+  /** The Music module: Navidrome does not answer or refuses the credentials. */
+  'MUSIC_OFFLINE',
+  /** The Music module: NAVIDROME_URL / USER / PASSWORD are not set in .env. */
+  'MUSIC_NOT_CONFIGURED',
 ] as const;
 
 export const errorCodeSchema = z.enum(ERROR_CODES);

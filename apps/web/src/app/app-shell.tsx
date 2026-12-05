@@ -11,6 +11,9 @@ import {
 import { useLogout } from '@/features/auth/api';
 import { cn } from '@/lib/utils';
 import { UploadPanel } from '@/features/drive/upload-panel';
+import { PlayerBar } from '@/features/music/player-bar';
+import { PlayerProvider } from '@/features/music/player';
+import { usePlayer } from '@/features/music/player-context';
 import { openCommandPalette, paletteShortcutLabel } from '@/lib/command-palette';
 import { useLiveConnection } from '@/lib/live';
 import { CommandPalette } from './command-palette';
@@ -21,10 +24,20 @@ import { ThemeToggle } from './theme-toggle';
 
 /**
  * Layout for every logged-in page: sidebar on desktop (md and up), bottom tab bar on phones.
+ * The music player lives here, so songs keep playing from page to page.
  */
 export function AppShell() {
+  return (
+    <PlayerProvider>
+      <Shell />
+    </PlayerProvider>
+  );
+}
+
+function Shell() {
   // One live connection (SSE) for the whole app: prices now, more later.
   useLiveConnection();
+  const playerVisible = usePlayer().current !== null;
   return (
     <div className="flex min-h-dvh flex-col md:flex-row">
       <a
@@ -39,12 +52,18 @@ export function AppShell() {
         <MobileHeader />
         <main
           id="main"
-          className="mx-auto w-full max-w-5xl flex-1 px-4 pt-4 pb-[calc(5rem+env(safe-area-inset-bottom))] md:px-8 md:py-8"
+          className={cn(
+            'mx-auto w-full max-w-5xl flex-1 px-4 pt-4 md:px-8 md:pt-8',
+            playerVisible
+              ? 'pb-[calc(10rem+env(safe-area-inset-bottom))] md:pb-28'
+              : 'pb-[calc(5rem+env(safe-area-inset-bottom))] md:pb-8',
+          )}
         >
           <Outlet />
         </main>
       </div>
       <BottomNav />
+      <PlayerBar />
       <UploadPanel />
       <KeyboardShortcuts />
       <CommandPalette />

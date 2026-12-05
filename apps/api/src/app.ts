@@ -16,6 +16,7 @@ import { FxService } from './integrations/market/fx';
 import type { MarketDataProvider } from './integrations/market/provider';
 import { YahooProvider } from './integrations/market/yahoo';
 import { NextcloudClient } from './integrations/nextcloud/client';
+import { NavidromeClient } from './integrations/navidrome/client';
 import { WeatherClient } from './integrations/weather/open-meteo';
 import {
   httpsTransport,
@@ -37,6 +38,8 @@ import { ExpenseService } from './modules/expenses/service';
 import { defaultChecker, type ServiceChecker } from './modules/homelab/checker';
 import { ServiceMonitor } from './modules/homelab/monitor';
 import { homelabRoutes } from './modules/homelab/routes';
+import { musicRoutes } from './modules/music/routes';
+import { MusicService } from './modules/music/service';
 import { searchRoutes } from './modules/search/routes';
 import { SearchService } from './modules/search/service';
 import { AuthService } from './modules/auth/service';
@@ -128,6 +131,7 @@ export interface AppServices {
   captureTokens: CaptureTokenService;
   homelab: ServiceMonitor;
   proxmox: ProxmoxClient;
+  music: MusicService;
   search: SearchService;
 }
 
@@ -321,6 +325,9 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
     now,
   });
   const weather = new WeatherClient(config.weather, outbound, now);
+  const music = new MusicService(
+    config.navidrome ? new NavidromeClient(config.navidrome, outbound) : null,
+  );
   const backups = new BackupService({
     database,
     drive,
@@ -355,6 +362,7 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
     captureTokens,
     homelab,
     proxmox,
+    music,
     search,
   });
 
@@ -430,6 +438,7 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
   await app.register(captureRoutes, { prefix: '/api/capture', tokens: captureTokens, home });
   await app.register(homelabRoutes, { prefix: '/api/homelab', monitor: homelab, proxmox });
   await app.register(searchRoutes, { prefix: '/api/search', search });
+  await app.register(musicRoutes, { prefix: '/api/music', music });
   registerStream(app, market);
   await app.register(icsRoutes, { feeds });
   await app.register(systemRoutes, {

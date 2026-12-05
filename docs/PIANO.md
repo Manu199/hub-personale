@@ -267,10 +267,9 @@ hub-personale/
 
 ## 15. Da fare dopo
 
-- **Servizi da controllare in Homelab** (Homelab → Aggiungi servizio): inserire i servizi
-  dell'homelab da controllare ogni minuto, con il loro indirizzo `http://192.168.1.x:porta`
-  (o `tcp://host:porta`). Per esempio Navidrome (CT 107) e Nginx Proxy Manager (CT 103), poi gli
-  altri (Nextcloud, WireGuard, site-host…). Proxmox è già collegato in sola lettura (token
+- **Servizi da controllare in Homelab** (Homelab → Aggiungi servizio): Nextcloud (CT 106) e
+  Navidrome (CT 107) aggiunti il 6 dicembre 2026, con il loro link nella Home; restano Nginx Proxy
+  Manager (CT 103), WireGuard, site-host… Proxmox è già collegato in sola lettura (token
   `qg@pve!qg`, ruolo PVEAuditor su utente e token, nodo `pve`).
 - **Sito sito-personale.example** (portfolio/CV statico, scelto il 4 dicembre 2026):
   - DNS su Namecheap (nameserver `registrar-servers.com`): il record A `@` punta a
@@ -308,3 +307,32 @@ Approvata il 4 dicembre 2026. È un servizio a parte, non dentro QG: i file stan
 - **Backup**: ogni notte alle 03:45 nel container, ultimi 14.
 - **Test**: il codice dei nodi Code sta in `infra/n8n/code/` ed è testato con Vitest (progetto
   `n8n`), eseguendo proprio il codice del `workflow.json` committato.
+
+## 17. Fase 9 — Musica (lettore per Navidrome)
+
+Approvata il 6 dicembre 2026, insieme ai link rapidi della Home. La musica sta in Navidrome
+(CT 107, `infra/navidrome/README.md`); QG diventa un lettore web che parla con Navidrome.
+
+- **Link rapidi**: ogni servizio Homelab ha un «Indirizzo da aprire» facoltativo; il riquadro
+  «Stato homelab» della Home mostra quei servizi come pulsanti con il pallino di stato.
+- **Collegamento**: `NAVIDROME_URL`, `NAVIDROME_USER`, `NAVIDROME_PASSWORD` nel `.env` (tutti o
+  nessuno). Conviene un utente Navidrome dedicato, non amministratore. Il server di QG usa l'API
+  Subsonic (autenticazione con token = md5(password + sale), sale nuovo a ogni richiesta): il
+  browser non vede mai indirizzo né credenziali di Navidrome, quindi la musica funziona anche
+  fuori casa senza esporre Navidrome.
+- **API** `/api/music/*`: stato, novità/a caso/ascoltati di recente, artisti, artista, album,
+  playlist, ricerca, copertine (cache privata) e **stream** con `Range` (si può saltare in avanti),
+  passato così com'è senza compressione; «ascoltato» inviato a Navidrome (scrobble).
+- **Qualità**: _Originale_ (FLAC/ALAC così come sono: lossless) se il browser sa riprodurre quel
+  formato, altrimenti MP3 320; _Alta_ MP3 320 kbps; _Risparmio_ MP3 128 kbps. MP3 perché ogni
+  browser lo riproduce (Opus/AAC non ovunque). La scelta è per dispositivo (salvata nel browser).
+- **Lettore**: pagina «Musica» (novità, artisti, playlist, ricerca), pagine artista e album,
+  barra del lettore sempre visibile mentre navighi nell'hub: play/pausa, precedente/successivo,
+  barra di avanzamento, volume, coda (riproduci tutto, casuale, aggiungi in coda, riproduci
+  dopo). Media Session API: comandi e copertina nella schermata di blocco e nelle cuffie, la
+  musica continua in background.
+- **Fuori dallo scopo**: download offline, modifica di tag e playlist (si fanno in Navidrome o
+  con le app Subsonic), radio, testi.
+- **Test**: client Subsonic contro un finto Navidrome (`fetch` iniettabile), rotte con
+  `createTestApp()`, pagine e lettore con happy-dom, un test e2e che riproduce un brano dal finto
+  server.

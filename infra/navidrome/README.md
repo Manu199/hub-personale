@@ -68,6 +68,25 @@ In ogni app: server `https://musica.tuodominio.duckdns.org` (fuori casa) oppure
 - Il limite si può imporre anche dal server: interfaccia web → **Lettori** → scegli il lettore →
   «Bitrate massimo» / transcodifica.
 
+## Ascoltare dall'hub (pagina Musica di QG)
+
+QG ha un lettore che parla con Navidrome dal server: il browser non vede mai Navidrome, quindi
+funziona anche fuori casa senza pubblicarlo su NPM.
+
+1. In Navidrome → **Impostazioni → Utenti → +**: crea l'utente `qg`, **non** amministratore, con
+   una password lunga e unica.
+2. Nel `.env` di QG (CT 108, `/opt/qg/.env`) aggiungi, scrivendo la password solo lì:
+   ```
+   NAVIDROME_URL=http://<IP-NAVIDROME>:4533
+   NAVIDROME_USER=qg
+   NAVIDROME_PASSWORD=…
+   ```
+3. Riavvia QG (`cd /opt/qg && docker compose up -d`): compare **Musica** nel menu.
+
+La qualità si sceglie per dispositivo dal pulsante della coda: _Originale_ (lossless, se il
+browser sa decodificare il formato: FLAC ovunque, ALAC solo su Safari, altrimenti arriva MP3 320),
+_Alta_ (MP3 320) o _Risparmio_ (MP3 128, per la rete mobile).
+
 ## Accesso da fuori casa (Nginx Proxy Manager)
 
 Questi passi li fai tu nell'interfaccia di NPM (`<IP-NPM>`):

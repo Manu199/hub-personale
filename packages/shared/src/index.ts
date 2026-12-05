@@ -17,6 +17,7 @@ export * from './schemas/extras';
 export * from './schemas/homelab';
 export * from './schemas/errors';
 export * from './schemas/market';
+export * from './schemas/music';
 export * from './schemas/notifications';
 export * from './schemas/review';
 export * from './schemas/system';

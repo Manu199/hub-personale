@@ -121,6 +121,7 @@ describe('homelab page', () => {
     id: 1,
     name: 'Jellyfin',
     url: 'https://jellyfin.lan:8920',
+    openUrl: 'https://jellyfin.example.org/',
     kind: 'http',
     skipTlsVerify: true,
     notify: true,
@@ -145,7 +146,10 @@ describe('homelab page', () => {
     });
     renderRoute('/homelab');
     const list = await screen.findByRole('list', { name: 'Servizi' });
-    expect(within(list).getByText('Jellyfin')).toBeInTheDocument();
+    expect(within(list).getByRole('link', { name: /Jellyfin/ })).toHaveAttribute(
+      'href',
+      'https://jellyfin.example.org/',
+    );
     expect(within(list).getByText(/Non risponde/)).toBeInTheDocument();
     expect(within(list).getByText(/HTTP 503/)).toBeInTheDocument();
     expect(screen.getByText('Proxmox non collegato')).toBeInTheDocument();

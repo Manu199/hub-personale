@@ -2,10 +2,14 @@ import helmet from '@fastify/helmet';
 import type { FastifyInstance } from 'fastify';
 import type { AppConfig } from '../config/env';
 
-/** Browser features the app never uses: deny them so injected content cannot request them. */
+/**
+ * Browser features the app never uses: deny them so injected content cannot request them.
+ * Autoplay is allowed for the app itself: the music player starts the next song of the queue
+ * without a click.
+ */
 const PERMISSIONS_POLICY = [
   'accelerometer=()',
-  'autoplay=()',
+  'autoplay=(self)',
   'camera=()',
   'display-capture=()',
   'geolocation=()',
