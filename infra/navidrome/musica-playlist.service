@@ -1,0 +1,9 @@
+# /etc/systemd/system/musica-playlist.service on the Proxmox node
+[Unit]
+Description=Music library folders to Navidrome playlists (.m3u8)
+RequiresMountsFor=/mnt/musica
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/musica-playlist
+Nice=10
