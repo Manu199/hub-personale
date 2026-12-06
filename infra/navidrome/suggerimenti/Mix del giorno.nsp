@@ -1,0 +1,7 @@
+{
+  "name": "Mix del giorno",
+  "comment": "50 brani a caso tra i preferiti e quelli che ascolti di più, rimescolati a ogni apertura",
+  "any": [{ "is": { "loved": true } }, { "gt": { "playCount": 2 } }],
+  "sort": "random",
+  "limit": 50
+}

@@ -51,6 +51,25 @@ Sul nodo: script [`musica-playlist.sh`](musica-playlist.sh) → `/usr/local/sbin
 (`NC_USER="<il tuo utente Nextcloud>"`). Per lanciarlo subito:
 `systemctl start musica-playlist`; log: `journalctl -u musica-playlist`.
 
+### Suggerimenti (playlist intelligenti)
+
+La cartella `Musica/_Suggerimenti` contiene le playlist «intelligenti» di Navidrome
+([`suggerimenti/`](suggerimenti/), file `.nsp`): regole che Navidrome ricalcola ogni volta che le
+apri, in base a cosa ascolti, ai cuori e alla data di caricamento.
+
+| Playlist               | Cosa contiene                                                  |
+| ---------------------- | -------------------------------------------------------------- |
+| Mix del giorno         | 50 brani a caso tra preferiti e brani ascoltati più di 2 volte |
+| Riscoperte             | brani ascoltati spesso ma non negli ultimi 2 mesi              |
+| Scopri la tua libreria | 50 brani a caso mai ascoltati                                  |
+| Aggiunti di recente    | caricati negli ultimi 30 giorni                                |
+| I più ascoltati        | i 50 brani con più ascolti                                     |
+| Preferiti              | tutti i brani con il cuore                                     |
+
+Diventano utili man mano che ascolti e metti i cuori. Per cambiare una regola modifica il file
+`.nsp` (JSON, [formato](https://www.navidrome.org/docs/usage/smartplaylists/)) dal sito di
+Nextcloud: Navidrome la rilegge da solo.
+
 Per caricare tutta la libreria la prima volta conviene il client desktop di Nextcloud con la
 cartella Musica sincronizzata (o il caricamento dal sito trascinando le cartelle).
 

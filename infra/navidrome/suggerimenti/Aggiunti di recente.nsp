@@ -1,0 +1,8 @@
+{
+  "name": "Aggiunti di recente",
+  "comment": "Brani caricati negli ultimi 30 giorni, dal più nuovo",
+  "all": [{ "inTheLast": { "dateAdded": 30 } }],
+  "sort": "dateAdded",
+  "order": "desc",
+  "limit": 200
+}
