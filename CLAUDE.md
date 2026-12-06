@@ -196,8 +196,9 @@ Maintenance CLI inside the container: `docker compose exec qg node dist/cli.js <
   (`infra/n8n/apps-script/bot-ore.gs`, runs as the owner; the owner's Google organization blocks
   service-account keys), called with a shared secret; only C/D are written, as `6.00.00` like
   typed; dates come from D1+A2 formulas; tests run the script against a fake SpreadsheetApp.
-  Credential id (named «Telegram bot ore», or the only Telegram one), script URL and secret
-  are placeholders filled from the DB and `.env` by
+  Credential id (named «Telegram bot ore», or the only Telegram one), owner's chat id
+  (`TELEGRAM_CHAT_ID`), year documents (`DOCUMENTI_ORE`), script URL and secret are placeholders
+  filled from the DB and `.env` by
   `install-workflow.sh` (CLI `import:workflow` + `publish:workflow`, then restart: the CLI does
   not notify the running instance). n8n 3.x: `N8N_WEBHOOK_URL` replaces `WEBHOOK_URL`; Debian's
   `docker.io` needs `docker-cli` with `--no-install-recommends`.
@@ -225,3 +226,6 @@ Maintenance CLI inside the container: `docker compose exec qg node dist/cli.js <
   sent `briefing.lastSent`) runs every minute at :10 s, sends between the chosen time and
   max(11:00, time + 60 min), marks the day as sent before sending and needs a push channel.
   Tests: `test/fake-work-hours.ts`, also served by the e2e fake server under `/macros/`.
+- **Public repository**: no personal data in tracked files (domain, home location, LAN
+  addresses, chat/document ids, names). Docs use placeholders (`<IP-PROXMOX>`, `tuodominio`…);
+  the real values live in the gitignored `docs/LOCALE.md` and in the servers' `.env` files.

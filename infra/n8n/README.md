@@ -23,13 +23,13 @@ Gira su n8n self-hosted (nessun limite di esecuzioni) in un container dedicato d
   svuota orari, netto, IRPEF e ferie del mese, e aggiorna le formule dei totali annui.
 - Risposta: `✅ Ven 04/12/2026: 6:00–14:00 (8:00 h)` + il totale del mese preso dal foglio.
 - Se qualcosa va storto (Google irraggiungibile, foglio non condiviso…) arriva un messaggio ⚠️.
-- Risponde solo alla tua chat (`123456789`); gli altri messaggi vengono ignorati.
+- Risponde solo alla tua chat (`TELEGRAM_CHAT_ID` nel `.env`); gli altri messaggi vengono ignorati.
 
 ### Un documento per anno
 
 Il foglio ha l'anno in D1, quindi ogni anno ha il suo documento. A gennaio: fai una copia di
-«Work hours», scrivi il nuovo anno in D1, svuota gli orari e aggiungi il suo ID in `DOCUMENTI`
-dentro `build-workflow.mjs` (poi «Aggiornare il workflow»). Lo script già pubblicato apre il
+«Work hours», scrivi il nuovo anno in D1, svuota gli orari e aggiungi il suo ID a `DOCUMENTI_ORE`
+nel `.env` di n8n, poi rilancia `sh /opt/n8n/install-workflow.sh`. Lo script già pubblicato apre il
 documento giusto da solo (è tuo, quindi può aprire anche la copia). Finché manca, il bot te lo ricorda invece di scrivere nel posto sbagliato.
 
 ## Come è fatto

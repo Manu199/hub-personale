@@ -1,7 +1,7 @@
 // n8n Code node «Spiega errore» of the error workflow (mode: Run Once for Each Item).
 // Input: the Error Trigger's data about the failed execution of the bot.
 
-const CHAT_ID = __CHAT_ID__;
+const CHAT_ID = Number('__CHAT_ID__');
 
 const execution = $input.item.json.execution ?? {};
 const messaggio = String(execution.error?.message ?? 'errore sconosciuto');

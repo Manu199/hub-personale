@@ -27,7 +27,7 @@ Sei un senior full-stack engineer. Devi costruire **{{NOME_APP}}**: un'applicazi
 - Sviluppatore full-stack junior (React/TypeScript/Vite, Node.js, Laravel/PHP).
 - **Interfaccia in italiano**, codice, nomi e commenti in inglese.
 - Homelab: Proxmox + Docker; reverse proxy **Nginx Proxy Manager** con DuckDNS e Let's Encrypt; VPN **WireGuard** (PiVPN); **Nextcloud già self-hosted**: è lui il mio "drive".
-- Fuso orario `Europe/Rome`, località Roma: usala per meteo e orari di borsa.
+- Fuso orario `Europe/Rome`, località configurabile: usala per meteo e orari di borsa.
 
 ## Dati da compilare (chiedimeli se mancano)
 
@@ -79,7 +79,7 @@ Tabelle indicative (rifinisci tu): `entries`, `categories`, `tags`, `entry_tags`
 
 La dashboard deve essere **azionabile, non decorativa**: ogni widget porta a un'azione concreta.
 
-- Data, ora e meteo (Open-Meteo, senza API key) per Roma.
+- Data, ora e meteo (Open-Meteo, senza API key) per la località configurata.
 - Impegni di oggi e domani; to-do in scadenza o scadute.
 - Abitudini da spuntare oggi (modulo 6).
 - "Da ripassare oggi": numero di schede in scadenza (modulo 7).

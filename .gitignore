@@ -39,3 +39,6 @@ Thumbs.db
 
 # Personal homelab addresses (not part of the project)
 LINK.md
+
+# Real addresses and ids of the owner's homelab (never committed)
+docs/LOCALE.md
