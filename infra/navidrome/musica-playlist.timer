@@ -1,10 +1,10 @@
 # /etc/systemd/system/musica-playlist.timer on the Proxmox node
 [Unit]
-Description=Update music playlists every 10 minutes
+Description=Update music playlists once a day
 
 [Timer]
-OnBootSec=5min
-OnUnitActiveSec=10min
+OnCalendar=*-*-* 04:30
+Persistent=true
 
 [Install]
 WantedBy=timers.target
