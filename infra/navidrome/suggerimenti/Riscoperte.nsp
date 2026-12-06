@@ -1,0 +1,7 @@
+{
+  "name": "Riscoperte",
+  "comment": "Brani che ascoltavi spesso e che non senti da più di 2 mesi",
+  "all": [{ "gt": { "playCount": 2 } }, { "notInTheLast": { "lastPlayed": 60 } }],
+  "sort": "random",
+  "limit": 50
+}

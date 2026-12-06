@@ -1,0 +1,7 @@
+{
+  "name": "Scopri la tua libreria",
+  "comment": "50 brani a caso che non hai mai ascoltato",
+  "all": [{ "is": { "playCount": 0 } }],
+  "sort": "random",
+  "limit": 50
+}

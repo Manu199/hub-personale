@@ -1,0 +1,7 @@
+{
+  "name": "Preferiti",
+  "comment": "Tutti i brani con il cuore, dall'ultimo aggiunto",
+  "all": [{ "is": { "loved": true } }],
+  "sort": "dateLoved",
+  "order": "desc"
+}

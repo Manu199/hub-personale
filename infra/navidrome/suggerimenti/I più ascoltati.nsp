@@ -1,0 +1,8 @@
+{
+  "name": "I più ascoltati",
+  "comment": "I 50 brani che hai ascoltato più volte",
+  "all": [{ "gt": { "playCount": 0 } }],
+  "sort": "playCount",
+  "order": "desc",
+  "limit": 50
+}
