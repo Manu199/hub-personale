@@ -1,6 +1,7 @@
 #!/bin/sh
 # Imports (or overwrites) the bot workflow and its error workflow, links them to the credential
-# «Telegram bot ore» created in the n8n editor and to the sheet's Apps Script (APPS_SCRIPT_URL and
+# «Telegram bot ore» created in the n8n editor, to the owner's chat (TELEGRAM_CHAT_ID), to the
+# year documents (DOCUMENTI_ORE) and to the sheet's Apps Script (APPS_SCRIPT_URL and
 # APPS_SCRIPT_SECRET in .env), publishes the bot and starts n8n again, which registers the
 # Telegram webhook.
 # n8n is stopped meanwhile: the CLI changes the database behind the running instance's back,
@@ -10,10 +11,20 @@ set -eu
 cd /opt/n8n
 APPS_SCRIPT_URL=$(sed -n 's/^APPS_SCRIPT_URL=//p' .env)
 APPS_SCRIPT_SECRET=$(sed -n 's/^APPS_SCRIPT_SECRET=//p' .env)
+TELEGRAM_CHAT_ID=$(sed -n 's/^TELEGRAM_CHAT_ID=//p' .env)
+DOCUMENTI_ORE=$(sed -n 's/^DOCUMENTI_ORE=//p' .env | tr -d ' ')
 case "$APPS_SCRIPT_URL" in
   https://script.google.com/macros/s/*/exec) ;;
   *) echo "APPS_SCRIPT_URL in .env manca o non è l'URL di un'app web Apps Script." >&2; exit 1 ;;
 esac
+if ! printf '%s' "$TELEGRAM_CHAT_ID" | grep -Eq '^-?[0-9]+$'; then
+  echo "TELEGRAM_CHAT_ID in .env manca o non è un numero (l'id della tua chat con il bot)." >&2
+  exit 1
+fi
+if ! printf '%s' "$DOCUMENTI_ORE" | grep -Eq '^[0-9]{4}=[A-Za-z0-9_-]{10,}(,[0-9]{4}=[A-Za-z0-9_-]{10,})*$'; then
+  echo "DOCUMENTI_ORE in .env manca o non è nel formato 2026=<ID documento>,2027=<ID documento>." >&2
+  exit 1
+fi
 if [ ${#APPS_SCRIPT_SECRET} -lt 32 ]; then
   echo "APPS_SCRIPT_SECRET in .env manca o è troppo corto." >&2
   exit 1
@@ -41,7 +52,7 @@ fi
 
 for file in error-workflow.json workflow.json; do
   sed -e "s|__TELEGRAM_CREDENTIAL_ID__|$TELEGRAM_ID|g" -e "s|__APPS_SCRIPT_URL__|$APPS_SCRIPT_URL|g" \
-    -e "s|__APPS_SCRIPT_SECRET__|$APPS_SCRIPT_SECRET|g" "$file" > "$WORK/$file"
+    -e "s|__APPS_SCRIPT_SECRET__|$APPS_SCRIPT_SECRET|g" -e "s|__TELEGRAM_CHAT_ID__|$TELEGRAM_CHAT_ID|g"     -e "s|__DOCUMENTI_ORE__|$DOCUMENTI_ORE|g" "$file" > "$WORK/$file"
   chmod 644 "$WORK/$file"
 done
 

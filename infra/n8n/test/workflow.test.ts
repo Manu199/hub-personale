@@ -1,12 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import {
-  buildErrorWorkflow,
-  buildWorkflow,
-  CHAT_ID,
-  DOCUMENTI,
-  serialize,
-} from '../build-workflow.mjs';
+import { buildErrorWorkflow, buildWorkflow, serialize } from '../build-workflow.mjs';
 
 interface Node {
   name: string;
@@ -19,12 +13,18 @@ interface Workflow {
 
 type Json = Record<string, unknown>;
 
-const workflow = JSON.parse(
-  readFileSync(new URL('../workflow.json', import.meta.url), 'utf8'),
-) as Workflow;
-const errorWorkflow = JSON.parse(
-  readFileSync(new URL('../error-workflow.json', import.meta.url), 'utf8'),
-) as Workflow;
+/** What install-workflow.sh fills in from /opt/n8n/.env, with test values. */
+const CHAT_ID = 123456789;
+const DOCUMENTI = { 2025: 'documento-ore-2025', 2026: 'documento-ore-2026' };
+function installed(file: string): Workflow {
+  return JSON.parse(
+    readFileSync(new URL(file, import.meta.url), 'utf8')
+      .replaceAll('__TELEGRAM_CHAT_ID__', String(CHAT_ID))
+      .replaceAll('__DOCUMENTI_ORE__', '2025=documento-ore-2025,2026=documento-ore-2026'),
+  ) as Workflow;
+}
+const workflow = installed('../workflow.json');
+const errorWorkflow = installed('../error-workflow.json');
 
 /** Runs a Code node of the committed workflow the way n8n does (Run Once for Each Item). */
 function run(
@@ -64,7 +64,9 @@ describe('committed workflow', () => {
   it('never sends the n8n attribution and only listens to the owner', async () => {
     const json = await serialize(buildWorkflow());
     expect(json).toContain('"appendAttribution": false');
-    expect(json).toContain(`"chatIds": "${String(CHAT_ID)}"`);
+    expect(json).toContain('"chatIds": "__TELEGRAM_CHAT_ID__"');
+    // No personal data in the repository: chat and documents come from .env at install time.
+    expect(json).not.toMatch(/\b\d{7,}\b/);
   });
 });
 

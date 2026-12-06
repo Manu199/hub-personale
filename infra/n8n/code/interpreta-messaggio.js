@@ -2,8 +2,11 @@
 // Turns the Telegram text into the row to write, or into a reply (help, format errors).
 // Plain JS body of a Code node: `$input` and `$now` come from n8n; tests inject them.
 
-// One Google Sheets document per year (cell D1 holds the year): add next year's ID here.
-const DOCUMENTI = __DOCUMENTI__;
+// One Google Sheets document per year (cell D1 holds the year), from DOCUMENTI_ORE in .env:
+// "2026=<id>,2027=<id>".
+const DOCUMENTI = Object.fromEntries(
+  '__DOCUMENTI__'.split(',').map((voce) => voce.trim().split('=')),
+);
 const MESI = [
   'Gennaio',
   'Febbraio',
@@ -135,7 +138,7 @@ const documentId = DOCUMENTI[data.anno];
 if (!documentId) {
   return rispondi(
     `Non ho il foglio del ${data.anno}. Crea una copia di «Work hours», scrivi ${data.anno} in D1, ` +
-      'condividila con il service account e aggiungi il suo ID nel nodo «Interpreta messaggio».',
+      'aggiungi il suo ID a DOCUMENTI_ORE nel .env di n8n e rilancia install-workflow.sh.',
   );
 }
 

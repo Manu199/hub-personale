@@ -334,7 +334,7 @@ describe('homelab', () => {
     const { call } = await setup();
     const tcp = await call('POST', '/api/homelab/services', {
       name: 'SSH',
-      url: 'tcp://<IP-PROXMOX>:22',
+      url: 'tcp://192.168.1.2:22',
     });
     expect(serviceSchema.parse(tcp.json()).kind).toBe('tcp');
     const ftp = await call('POST', '/api/homelab/services', { name: 'FTP', url: 'ftp://x:21' });

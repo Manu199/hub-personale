@@ -98,7 +98,7 @@ const envSchema = z.object({
   NEXTCLOUD_APP_PASSWORD: z.string().trim().min(1).optional(),
   /** Finnhub API key (free plan): real-time US prices. Without it everything comes from Yahoo. */
   FINNHUB_API_KEY: z.string().trim().min(10).optional(),
-  /** Place of the Home weather (Open-Meteo, no key). Defaults to Roma. */
+  /** Place of the Home weather (Open-Meteo, no key). Defaults to Rome: set your own in .env. */
   WEATHER_LOCATION: z.string().trim().min(1).max(60).default('Roma'),
   WEATHER_LATITUDE: z.coerce.number().min(-90).max(90).default(41.9),
   WEATHER_LONGITUDE: z.coerce.number().min(-180).max(180).default(12.5),
@@ -109,7 +109,7 @@ const envSchema = z.object({
   PROXMOX_URL: z
     .url({
       protocol: /^https$/,
-      error: 'PROXMOX_URL deve essere un indirizzo https:// (es. https://<IP-PROXMOX>:8006)',
+      error: 'PROXMOX_URL deve essere un indirizzo https:// (es. https://192.168.1.2:8006)',
     })
     .optional(),
   /** "utente@realm!nome-token", e.g. qg@pve!homelab */
@@ -126,7 +126,7 @@ const envSchema = z.object({
   /** SHA-256 fingerprint of the Proxmox certificate (it is self-signed): pins it. */
   PROXMOX_TLS_FINGERPRINT: z.string().trim().optional(),
   /**
-   * Navidrome (music, Subsonic API) as seen from the server, e.g. http://<IP-NAVIDROME>:4533,
+   * Navidrome (music, Subsonic API) as seen from the server, e.g. http://192.168.1.30:4533,
    * with a dedicated non-admin user. All three or none.
    */
   NAVIDROME_URL: z

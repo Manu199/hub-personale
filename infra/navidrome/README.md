@@ -9,7 +9,7 @@ Navidrome è un server musicale (compatibile Subsonic) che gira nel container **
 | Cosa                | Dove                                                                                                                                       |
 | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
 | Libreria musicale   | volume LVM thin `pve/musica` (150 GB), montato sul nodo in `/mnt/musica` (`/etc/fstab`)                                                    |
-| Caricamento         | Nextcloud (CT 106): cartella **Musica** dell'utente «<il tuo utente Nextcloud>» (archiviazione esterna «Locale» → `/mnt/musica`)                     |
+| Caricamento         | Nextcloud (CT 106): cartella **Musica** del tuo utente Nextcloud (archiviazione esterna «Locale» → `/mnt/musica`)                          |
 | Lettura             | Navidrome vede la stessa cartella in **sola lettura** come `/music` (`mp0` di CT 107, `ro=1`)                                              |
 | Database e cache    | `/var/lib/navidrome` dentro CT 107                                                                                                         |
 | Backup del database | ogni notte alle 04:00, ne tiene 14, in `/backup` = `/mnt/musica/navidrome-backup` sul nodo (`mp1` di CT 107)                               |

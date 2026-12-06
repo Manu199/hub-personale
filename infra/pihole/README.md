@@ -9,7 +9,7 @@ dispositivo che lo usa come DNS smette di caricarli, senza installare niente. Gi
 | Cosa             | Valore                                                                                     |
 | ---------------- | ------------------------------------------------------------------------------------------ |
 | Container        | CT 110, non privilegiato, 1 core, 512 MB RAM (+256 swap), disco 4 GB, `nesting=1,keyctl=1` |
-| Rete             | `eth0` su `vmbr0`, IP fisso `<IP-PIHOLE>/24`, gateway il router                           |
+| Rete             | `eth0` su `vmbr0`, IP fisso `<IP-PIHOLE>/24`, gateway il router                            |
 | Versioni         | Core 6.6, Web 6.6.1, FTL 6.9 (installer ufficiale, `--unattended`)                         |
 | DNS a monte      | Cloudflare `1.1.1.1` e Quad9 `9.9.9.9`                                                     |
 | Chi può chiedere | solo la rete locale (`dns.listeningMode = LOCAL`)                                          |

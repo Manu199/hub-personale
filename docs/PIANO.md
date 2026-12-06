@@ -270,10 +270,10 @@ hub-personale/
 - **Servizi da controllare in Homelab** (Homelab → Aggiungi servizio): Nextcloud (CT 106) e
   Navidrome (CT 107) aggiunti il 6 dicembre 2026, con il loro link nella Home; restano Nginx Proxy
   Manager (CT 103), WireGuard, site-host… Proxmox è già collegato in sola lettura (token
-  `qg@pve!qg`, ruolo PVEAuditor su utente e token, nodo `pve`).
-- **Sito sito-personale.example** (portfolio/CV statico, scelto il 4 dicembre 2026):
+  `qg@pve!qg`, ruolo PVEAuditor su utente e token, nodo in `PROXMOX_NODE`).
+- **Sito personale** (portfolio/CV statico, dominio in `docs/LOCALE.md`, scelto il 4 dicembre 2026):
   - DNS su Namecheap (nameserver `registrar-servers.com`): il record A `@` punta a
-    `203.0.113.10`, un vecchio IP di casa (oggi è un altro, ed è dinamico). Va sostituito con un
+    un vecchio IP di casa (oggi è un altro, ed è dinamico). Va sostituito con un
     **ALIAS** `@` → `tuodominio.duckdns.org` e un **CNAME** `www` → `tuodominio.duckdns.org`, così
     segue l'IP che DuckDNS tiene aggiornato. `www` oggi non ha nessun record.
   - Hosting nel container 105 `site-host` (Ubuntu, `<IP-SITE-HOST>`, Docker installato, per il
@@ -299,7 +299,7 @@ Approvata il 4 dicembre 2026. È un servizio a parte, non dentro QG: i file stan
   del proprietario e accetta solo richieste con un segreto lungo condiviso con n8n. Al posto del
   service account previsto all'inizio: l'organizzazione Google del proprietario blocca la
   creazione delle chiavi (scelto il 4 dicembre 2026).
-- **Sicurezza**: risponde solo al chat id `123456789` (filtro nel trigger + nodo IF); token del
+- **Sicurezza**: risponde solo al chat id in `TELEGRAM_CHAT_ID` (filtro nel trigger + nodo IF); token del
   bot inserito dal proprietario nella credenziale n8n, cifrata con `N8N_ENCRYPTION_KEY` (solo nel
   `.env` del container e nel password manager); il segreto dell'Apps Script sta nel `.env` e
   nello script, mai nel repo.

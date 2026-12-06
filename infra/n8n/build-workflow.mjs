@@ -1,15 +1,16 @@
 // Builds the two n8n workflows (bot + error notifier) from the Code node sources in ./code.
 // Run `node infra/n8n/build-workflow.mjs` after changing them; a test fails if the committed
-// JSON is out of date. The Telegram credential id, the Apps Script URL and its secret are
-// placeholders, filled from the n8n database and /opt/n8n/.env by install-workflow.sh.
+// JSON is out of date. The Telegram credential id, the owner's chat id, the «Work hours»
+// documents, the Apps Script URL and its secret are placeholders, filled from the n8n database
+// and /opt/n8n/.env by install-workflow.sh: the repository holds no personal data.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import * as prettier from 'prettier';
 
-/** Owner's Telegram chat: the only one the bot answers. */
-export const CHAT_ID = 123456789;
-/** One «Work hours» document per year (D1 holds the year). */
-export const DOCUMENTI = { 2026: 'ID-DOCUMENTO-2026' };
+/** Owner's Telegram chat (TELEGRAM_CHAT_ID in .env): the only one the bot answers. */
+export const CHAT_ID = '__TELEGRAM_CHAT_ID__';
+/** One «Work hours» document per year (DOCUMENTI_ORE in .env, "2026=<id>,2027=<id>"). */
+export const DOCUMENTI = '__DOCUMENTI_ORE__';
 
 export const WORKFLOW_ID = 'QgOreLavoroBot01';
 export const ERROR_WORKFLOW_ID = 'QgOreLavoroErr01';
@@ -17,8 +18,8 @@ export const TELEGRAM_CREDENTIAL = { id: '__TELEGRAM_CREDENTIAL_ID__', name: 'Te
 
 function code(file) {
   return readFileSync(new URL(`./code/${file}`, import.meta.url), 'utf8')
-    .replace('__DOCUMENTI__', JSON.stringify(DOCUMENTI))
-    .replace('__CHAT_ID__', String(CHAT_ID));
+    .replace('__DOCUMENTI__', DOCUMENTI)
+    .replace('__CHAT_ID__', CHAT_ID);
 }
 
 function codeNode(name, file, position) {
@@ -84,14 +85,14 @@ export function buildWorkflow() {
         typeVersion: 1.5,
         position: [0, 0],
         webhookId: '6d2f8c1e-4b7a-4f3e-9a51-2c8d7e0b9f14',
-        parameters: { updates: ['message'], additionalFields: { chatIds: String(CHAT_ID) } },
+        parameters: { updates: ['message'], additionalFields: { chatIds: CHAT_ID } },
         credentials: { telegramApi: TELEGRAM_CREDENTIAL },
       },
       ifNode(
         'Solo la mia chat',
         [220, 0],
-        '={{ $json.message.chat.id }}',
-        { type: 'number', operation: 'equals' },
+        '={{ String($json.message.chat.id) }}',
+        { type: 'string', operation: 'equals' },
         CHAT_ID,
       ),
       codeNode('Interpreta messaggio', 'interpreta-messaggio.js', [440, 0]),
