@@ -12,6 +12,7 @@ import type { CheckResult, CheckTarget } from '../src/modules/homelab/checker';
 import { FakeMarketProvider, FakeSocket } from './fake-market';
 import { FAKE_NAVIDROME, FakeNavidrome } from './fake-navidrome';
 import { FAKE_WORK_HOURS, FakeWorkHours } from './fake-work-hours';
+import { FAKE_SOGI, FakeSogi } from './fake-sogi';
 import { FAKE_NEXTCLOUD, FakeNextcloud } from './fake-nextcloud';
 import { TEST_ENV, TEST_PASSWORD } from './fixtures';
 
@@ -43,6 +44,8 @@ export class FakeHttp {
   readonly navidrome = new FakeNavidrome();
   /** Requests to script.test go to this «Work hours» Apps Script (not recorded in `requests`). */
   readonly workHours = new FakeWorkHours();
+  /** Requests to sogi.test go to this school register (not recorded in `requests`). */
+  readonly sogi = new FakeSogi();
   private readonly statuses = new Map<string, number>();
   private readonly bodies = new Map<string, unknown>();
   private readonly failing = new Set<string>();
@@ -79,6 +82,7 @@ export class FakeHttp {
     if (host === new URL(FAKE_NEXTCLOUD.url).host) return this.nextcloud.fetch(input, init);
     if (host === new URL(FAKE_NAVIDROME.url).host) return this.navidrome.fetch(input, init);
     if (host === new URL(FAKE_WORK_HOURS.url).host) return this.workHours.fetch(input, init);
+    if (host === new URL(FAKE_SOGI.loginUrl).host) return this.sogi.fetch(input, init);
     const body = init?.body;
     this.requests.push({
       url,
@@ -166,6 +170,8 @@ export interface TestAppOptions {
   withWorkHours?: boolean;
   /** Read the school register agenda from this JSON file (SOGI_SOURCE=file). */
   schoolFile?: string;
+  /** Read the school register from the fake SOGI with its account (SOGI_SOURCE=http). */
+  withSogi?: boolean;
 }
 
 /** A fully migrated app on an in-memory database, ready for `app.inject()`. */
@@ -193,7 +199,16 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestC
     : {};
   const schoolEnv = options.schoolFile
     ? { SOGI_SOURCE: 'file', SOGI_FILE: options.schoolFile }
-    : {};
+    : options.withSogi
+      ? {
+          SOGI_SOURCE: 'http',
+          SOGI_LOGIN_URL: FAKE_SOGI.loginUrl,
+          SOGI_USERNAME: FAKE_SOGI.username,
+          SOGI_PASSWORD: FAKE_SOGI.password,
+          SOGI_CLASS_ID: FAKE_SOGI.classId,
+          SOGI_SUBJECT_IDS: FAKE_SOGI.subjectIds.join(', '),
+        }
+      : {};
   const config = loadConfig({
     ...TEST_ENV,
     ...nextcloudEnv,

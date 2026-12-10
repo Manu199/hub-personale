@@ -154,11 +154,31 @@ const envSchema = z.object({
     })
     .optional(),
   /**
-   * School register agenda (SOGI). Only "file" for now: the agenda is read from the JSON file in
-   * SOGI_FILE (same format as the register's agenda). The real connection comes later.
+   * School register agenda (SOGI). "http": the real register with the owner's account
+   * (SOGI_LOGIN_URL, SOGI_USERNAME, SOGI_PASSWORD, SOGI_CLASS_ID, SOGI_SUBJECT_IDS); "file": the
+   * JSON file in SOGI_FILE (same format as the register's agenda), for tests and the preview.
    */
-  SOGI_SOURCE: z.enum(['file'], { error: 'SOGI_SOURCE può valere solo «file»' }).optional(),
+  SOGI_SOURCE: z
+    .enum(['file', 'http'], { error: 'SOGI_SOURCE può valere «http» oppure «file»' })
+    .optional(),
   SOGI_FILE: z.string().trim().min(1).optional(),
+  SOGI_LOGIN_URL: z
+    .url({ protocol: /^https?$/, error: 'SOGI_LOGIN_URL deve essere l’indirizzo del registro' })
+    .optional(),
+  SOGI_USERNAME: z.string().trim().min(1).optional(),
+  SOGI_PASSWORD: z.string().min(1).optional(),
+  SOGI_CLASS_ID: z
+    .string()
+    .trim()
+    .regex(/^\d+$/, { error: 'SOGI_CLASS_ID deve essere un numero (id_classe)' })
+    .optional(),
+  SOGI_SUBJECT_IDS: z
+    .string()
+    .trim()
+    .regex(/^\d+(\s*,\s*\d+)*$/, {
+      error: 'SOGI_SUBJECT_IDS deve essere un elenco di numeri separati da virgole',
+    })
+    .optional(),
   /** Open-Meteo address (tests and `pnpm preview` point it at a local fake). */
   OPEN_METEO_URL: z.url().default('https://api.open-meteo.com'),
   VAPID_SUBJECT: z
@@ -169,6 +189,17 @@ const envSchema = z.object({
     })
     .optional(),
 });
+
+export type SchoolSourceConfig =
+  | { source: 'file'; file: string }
+  | {
+      source: 'http';
+      loginUrl: string;
+      username: string;
+      password: string;
+      classId: string;
+      subjectIds: string[];
+    };
 
 export interface AppConfig {
   env: 'development' | 'production' | 'test';
@@ -202,7 +233,7 @@ export interface AppConfig {
   /** Navidrome for the Music page (Subsonic API); null = not configured. */
   navidrome: { url: string; user: string; password: string } | null;
   /** School register agenda source; null = not configured. */
-  school: { source: 'file'; file: string } | null;
+  school: SchoolSourceConfig | null;
   /** The «Work hours» sheet through its Apps Script; null = not configured. */
   workHours: { url: string; secret: string; documents: Record<number, string> } | null;
 }
@@ -212,6 +243,50 @@ export class ConfigError extends Error {
     super(`Configurazione non valida:\n${problems.map((p) => `  - ${p}`).join('\n')}`);
     this.name = 'ConfigError';
   }
+}
+
+const SOGI_HTTP_VARS = [
+  'SOGI_LOGIN_URL',
+  'SOGI_USERNAME',
+  'SOGI_PASSWORD',
+  'SOGI_CLASS_ID',
+  'SOGI_SUBJECT_IDS',
+] as const;
+
+/** The register source from SOGI_*: every variable its source needs, none of the other one. */
+function schoolConfig(env: z.infer<typeof envSchema>): SchoolSourceConfig | null {
+  const httpSet = SOGI_HTTP_VARS.filter((name) => env[name] !== undefined);
+  if (env.SOGI_SOURCE === undefined) {
+    const stray = [...(env.SOGI_FILE === undefined ? [] : ['SOGI_FILE']), ...httpSet];
+    if (stray.length > 0) {
+      throw new ConfigError([`${stray.join(', ')} impostato ma manca SOGI_SOURCE (http o file)`]);
+    }
+    return null;
+  }
+  if (env.SOGI_SOURCE === 'file') {
+    if (env.SOGI_FILE === undefined) {
+      throw new ConfigError([
+        'SOGI_FILE: obbligatorio con SOGI_SOURCE=file (percorso del file JSON)',
+      ]);
+    }
+    return { source: 'file', file: path.resolve(env.SOGI_FILE) };
+  }
+  const missing = SOGI_HTTP_VARS.filter((name) => env[name] === undefined);
+  if (missing.length > 0) {
+    throw new ConfigError([`Con SOGI_SOURCE=http servono anche: ${missing.join(', ')}`]);
+  }
+  const loginUrl = new URL(env.SOGI_LOGIN_URL ?? '');
+  if (env.NODE_ENV === 'production' && loginUrl.protocol !== 'https:') {
+    throw new ConfigError(['SOGI_LOGIN_URL deve iniziare con https://']);
+  }
+  return {
+    source: 'http',
+    loginUrl: loginUrl.href,
+    username: env.SOGI_USERNAME ?? '',
+    password: env.SOGI_PASSWORD ?? '',
+    classId: env.SOGI_CLASS_ID ?? '',
+    subjectIds: (env.SOGI_SUBJECT_IDS ?? '').split(',').map((id) => id.trim()),
+  };
 }
 
 /** Reads and validates the environment once at startup: the app refuses to start on bad config. */
@@ -264,14 +339,7 @@ export function loadConfig(source: NodeJS.ProcessEnv = process.env): AppConfig {
       'WORK_HOURS_URL, WORK_HOURS_SECRET e WORK_HOURS_DOCUMENTS vanno impostati tutti e tre (oppure nessuno)',
     ]);
   }
-  if (env.SOGI_SOURCE === 'file' && env.SOGI_FILE === undefined) {
-    throw new ConfigError([
-      'SOGI_FILE: obbligatorio con SOGI_SOURCE=file (percorso del file JSON)',
-    ]);
-  }
-  if (env.SOGI_SOURCE === undefined && env.SOGI_FILE !== undefined) {
-    throw new ConfigError(['SOGI_FILE è impostato ma manca SOGI_SOURCE=file']);
-  }
+  const school = schoolConfig(env);
   const fingerprint =
     env.PROXMOX_TLS_FINGERPRINT === undefined || env.PROXMOX_TLS_FINGERPRINT === ''
       ? null
@@ -327,10 +395,7 @@ export function loadConfig(source: NodeJS.ProcessEnv = process.env): AppConfig {
             password: env.NAVIDROME_PASSWORD,
           }
         : null,
-    school:
-      env.SOGI_SOURCE === 'file' && env.SOGI_FILE
-        ? { source: 'file', file: path.resolve(env.SOGI_FILE) }
-        : null,
+    school,
     workHours:
       env.WORK_HOURS_URL && env.WORK_HOURS_SECRET && env.WORK_HOURS_DOCUMENTS
         ? {

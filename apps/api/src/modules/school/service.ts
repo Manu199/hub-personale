@@ -10,7 +10,11 @@ import {
 } from '@qg/shared';
 import type { DatabaseHandle } from '../../db/client';
 import { assignKeys, parseSogiItem, type ParsedSchoolEvent } from '../../integrations/sogi/parse';
-import { SchoolSourceError, type SchoolAgendaSource } from '../../integrations/sogi/source';
+import {
+  SchoolLoginError,
+  SchoolSourceError,
+  type SchoolAgendaSource,
+} from '../../integrations/sogi/source';
 import { AppError } from '../../lib/errors';
 import { fromRomeWallTime, localDateOf } from '../../lib/time';
 import { getSetting, setSetting } from '../settings/repo';
@@ -30,6 +34,9 @@ const savedStateSchema = z.object({
   lastError: z.string().nullable(),
   lastResult: schoolSyncResultSchema.nullable(),
   window: z.object({ from: z.string(), to: z.string() }).nullable(),
+  /** credentialsId of a refused login: the automatic sync waits while they are the same. */
+  blockedCredentials: z.string().nullable().default(null),
+  attemptsLeft: z.number().int().nullable().default(null),
 });
 type SavedState = z.infer<typeof savedStateSchema>;
 const EMPTY_STATE: SavedState = {
@@ -38,6 +45,8 @@ const EMPTY_STATE: SavedState = {
   lastError: null,
   lastResult: null,
   window: null,
+  blockedCredentials: null,
+  attemptsLeft: null,
 };
 
 export interface SchoolDeps {
@@ -90,8 +99,15 @@ export class SchoolService {
     setSetting(this.deps.database.db, STATE_KEY, state, new Date(this.deps.now()));
   }
 
+  /** A refused login with the credentials still in use: no automatic attempt. */
+  private loginBlocked(saved: SavedState): boolean {
+    const id = this.deps.source?.credentialsId ?? null;
+    return id !== null && saved.blockedCredentials === id;
+  }
+
   state(): SchoolSyncState {
     const saved = this.saved();
+    const blocked = this.loginBlocked(saved);
     return {
       configured: this.deps.source !== null,
       source: this.deps.source?.kind ?? null,
@@ -101,6 +117,8 @@ export class SchoolService {
       lastError: saved.lastError,
       lastResult: saved.lastResult,
       window: saved.window,
+      loginBlocked: blocked,
+      attemptsLeft: blocked ? saved.attemptsLeft : null,
     };
   }
 
@@ -125,7 +143,7 @@ export class SchoolService {
         new AppError(
           503,
           'SCHOOL_NOT_CONFIGURED',
-          'Il registro scolastico non è collegato: imposta SOGI_SOURCE e SOGI_FILE nel .env.',
+          'Il registro scolastico non è collegato: imposta SOGI_SOURCE nel .env.',
         ),
       );
     }
@@ -135,9 +153,13 @@ export class SchoolService {
     return this.running;
   }
 
-  /** The scheduled sync: failures are recorded in the state and logged, never thrown. */
+  /**
+   * The scheduled sync: failures are recorded in the state and logged, never thrown. After a
+   * refused login it does nothing until the credentials change or the owner syncs by hand.
+   */
   async scheduledSync(): Promise<void> {
     if (!this.deps.source) return;
+    if (this.loginBlocked(this.saved())) return;
     try {
       await this.sync();
     } catch (error) {
@@ -177,12 +199,31 @@ export class SchoolService {
         lastError: null,
         lastResult: result,
         window,
+        blockedCredentials: null,
+        attemptsLeft: null,
       });
       this.deps.log.info({ ...result, warnings: result.warnings.length }, 'school sync done');
       return result;
     } catch (error) {
       if (!(error instanceof SchoolSourceError)) throw error;
-      this.save({ ...this.saved(), lastAttemptAt: startedAt, lastError: error.message });
+      const saved = this.saved();
+      if (error instanceof SchoolLoginError) {
+        this.save({
+          ...saved,
+          lastAttemptAt: startedAt,
+          lastError: error.message,
+          blockedCredentials: source.credentialsId,
+          attemptsLeft: error.attemptsLeft,
+        });
+        throw new AppError(502, 'SCHOOL_LOGIN_FAILED', error.message);
+      }
+      this.save({
+        ...saved,
+        lastAttemptAt: startedAt,
+        lastError: error.message,
+        blockedCredentials: null,
+        attemptsLeft: null,
+      });
       throw new AppError(502, 'SCHOOL_OFFLINE', error.message);
     }
   }

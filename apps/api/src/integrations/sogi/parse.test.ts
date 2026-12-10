@@ -7,9 +7,11 @@ import {
   normalizeForKey,
   normalizeSogiDateTime,
   parseSogiDateTime,
+  parseLenientJson,
   parseSogiItem,
   type ParsedSchoolEvent,
 } from './parse';
+import { sogiRangeBound } from './http-source';
 
 const SAMPLE = {
   start: '2026-12-11T21:00',
@@ -219,5 +221,26 @@ describe('register identities', () => {
     expect(duplicates).toBe(1);
     expect(events).toHaveLength(1);
     expect(events[0]?.title).toBe('Verifica scritta');
+  });
+});
+
+describe('register answers', () => {
+  it('reads JSON with raw line breaks and tabs inside strings', () => {
+    const text = '\uFEFF[{"title":"Verifica","description":"\n<p>riga 1\n\triga \\"2\\"</p>\r\n"}]';
+    expect(() => JSON.parse(text.slice(1)) as unknown).toThrow();
+    expect(parseLenientJson(text)).toEqual([
+      { title: 'Verifica', description: '\n<p>riga 1\n\triga "2"</p>\r\n' },
+    ]);
+    expect(parseLenientJson('{"login" : true, "id" : 4242 }')).toEqual({ login: true, id: 4242 });
+  });
+
+  it('still refuses what is not JSON', () => {
+    expect(() => parseLenientJson('<!DOCTYPE html><html></html>')).toThrow(SyntaxError);
+    expect(() => parseLenientJson('')).toThrow(SyntaxError);
+  });
+
+  it('asks the register for Italian midnights with their offset', () => {
+    expect(sogiRangeBound('2026-11-30')).toBe('2026-11-30T00:00:00+01:00');
+    expect(sogiRangeBound('2027-05-30')).toBe('2027-05-30T00:00:00+02:00');
   });
 });

@@ -11,7 +11,8 @@ import { describeSyncResult } from './kinds';
 
 /**
  * The line under the calendar toolbar: when the register was last synced, whether the last
- * attempt failed, and «Sincronizza adesso».
+ * attempt failed (a refused login suspends the automatic sync: the message says what to do),
+ * and «Sincronizza adesso».
  */
 export function SchoolSyncStatus({ state }: { state: SchoolSyncState }) {
   const sync = useSyncSchool();
@@ -64,7 +65,9 @@ export function SchoolSyncStatus({ state }: { state: SchoolSyncState }) {
       {failed && (
         <span className="flex min-w-0 items-center gap-1.5 text-destructive">
           <AlertTriangle className="size-3.5 shrink-0" aria-hidden />
-          Ultimo tentativo non riuscito: {state.lastError}
+          {state.loginBlocked
+            ? 'Accesso al registro rifiutato'
+            : 'Ultimo tentativo non riuscito'}: {state.lastError}
         </span>
       )}
       <Button

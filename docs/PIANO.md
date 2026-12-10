@@ -394,9 +394,10 @@ eventi spariti dal registro nascosti e conservati 30 giorni; l'ID di SOGI usato 
 c'è (nell'esempio visto non c'è), altrimenti l'impronta SHA-256; feed `.ics`, promemoria e
 notifiche per questi eventi rimandati a una fase successiva.
 
-**Stato: in corso.** La fonte è ancora un file JSON locale: la fase si chiude solo quando è
-collegata al registro vero (serve un'esportazione iCal o un'interfaccia consentita dal servizio;
-endpoint e autenticazione li fornisce il proprietario, non vanno dedotti né aggirati).
+**Stato: completata** il 10 dicembre 2026: prima sincronizzazione reale sul server riuscita
+(12 eventi importati, nessuno scartato). Il registro non ha un'esportazione iCal: si legge con
+l'account del proprietario, che ha fornito richieste e risposte viste nel suo browser e confermato
+che l'accesso automatico è consentito; nessun CAPTCHA o secondo fattore.
 
 - **Separazione**: tabella propria `school_events`, modulo `school` (`/api/school/*`), connettore
   `integrations/sogi/` dietro l'interfaccia `SchoolAgendaSource`. Gli eventi manuali (`events`)
@@ -417,3 +418,19 @@ endpoint e autenticazione li fornisce il proprietario, non vanno dedotti né agg
 - **Calendario**: eventi in sola lettura con la materia davanti al titolo, colore per tipo e una
   striscia scura a sinistra; voce «Registro scolastico» nel filtro; dettaglio al clic; riga di
   stato con ultima sincronizzazione, errore dell'ultimo tentativo e «Sincronizza adesso».
+- **Registro vero** (`integrations/sogi/http-source.ts`, `HttpAgendaSource`): GET della pagina del
+  registro (`SOGI_LOGIN_URL`, apre la sessione PHP `sessione`), POST di `creaCampi.php` accanto
+  con `login=1`, `username`, `password`, `rand` (come fa lo script della pagina di accesso;
+  risposta `{"login":true}` oppure `{"login":false,"resto":N}` con i tentativi rimasti), POST della
+  pagina con `primoLogin=1` (il `form_login` che la pagina invia dopo l'accesso: entra nel registro
+  e imposta il cookie della classe), poi POST di `/_admin/admin_ajax.php` con
+  `op=agendaHomeAlunno`, `id_classe`, `idMaterieAlunno`, `start`/`end` (mezzanotte italiana con
+  offset). Le due chiamate AJAX (accesso e agenda) portano `X-Requested-With: XMLHttpRequest` come jQuery: senza, il registro risponde una pagina vuota. La sessione si riusa tra una sincronizzazione e l'altra; se l'agenda non risponde con un
+  elenco (sessione scaduta) si rifà l'accesso **una volta** e si richiede **una volta**. Le
+  risposte hanno a capo «grezzi» dentro le stringhe: `parseLenientJson` li rende validi.
+- **Account protetto**: un accesso rifiutato non viene mai ripetuto in automatico (il registro
+  blocca l'account dopo 10 tentativi): `SCHOOL_LOGIN_FAILED`, sincronizzazione automatica sospesa
+  finché le credenziali non cambiano o il proprietario preme «Sincronizza adesso»; la riga di stato
+  dice «Accesso al registro rifiutato» con i tentativi rimasti. Credenziali e ID solo nel `.env`.
+- **Prova sul server**: `docker compose exec qg node dist/cli.js school:prova` fa accesso e lettura
+  e mostra cosa importerebbe, senza salvare nulla.

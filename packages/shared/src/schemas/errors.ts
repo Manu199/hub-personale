@@ -38,6 +38,8 @@ export const ERROR_CODES = [
   'WORK_NOT_CONFIGURED',
   /** School register: the agenda could not be read (the saved events stay). */
   'SCHOOL_OFFLINE',
+  /** School register: the register refused the login (the automatic sync stops). */
+  'SCHOOL_LOGIN_FAILED',
   /** School register: SOGI_SOURCE is not set in .env. */
   'SCHOOL_NOT_CONFIGURED',
 ] as const;

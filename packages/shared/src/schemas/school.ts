@@ -87,8 +87,8 @@ export type SchoolSyncResult = z.infer<typeof schoolSyncResultSchema>;
 export const schoolSyncStateSchema = z.object({
   /** A source is set in .env (SOGI_SOURCE). */
   configured: z.boolean(),
-  /** "file" while the real register is not connected yet. */
-  source: z.enum(['file']).nullable(),
+  /** "http" = the real register with the owner's account; "file" = a local JSON file. */
+  source: z.enum(['file', 'http']).nullable(),
   running: z.boolean(),
   lastAttemptAt: z.iso.datetime().nullable(),
   lastSuccessAt: z.iso.datetime().nullable(),
@@ -97,5 +97,9 @@ export const schoolSyncStateSchema = z.object({
   lastResult: schoolSyncResultSchema.nullable(),
   /** Dates the last sync covered ("YYYY-MM-DD", end exclusive). */
   window: z.object({ from: z.string(), to: z.string() }).nullable(),
+  /** The register refused the login: the automatic sync is suspended until fixed. */
+  loginBlocked: z.boolean(),
+  /** Attempts left before the register locks the account (while loginBlocked). */
+  attemptsLeft: z.number().int().nullable(),
 });
 export type SchoolSyncState = z.infer<typeof schoolSyncStateSchema>;

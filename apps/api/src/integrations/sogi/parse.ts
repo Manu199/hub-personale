@@ -479,3 +479,43 @@ export function assignKeys(events: readonly ParsedSchoolEvent[]): {
   }
   return { events: keyed, duplicates };
 }
+
+// --- Answers --------------------------------------------------------------------------------
+
+/**
+ * JSON as the register sends it. Its agenda puts raw line breaks and tabs inside the
+ * description strings, which `JSON.parse` refuses: control characters found inside a string are
+ * escaped and the text parsed again. Throws a SyntaxError when it is not JSON even then.
+ */
+export function parseLenientJson(text: string): unknown {
+  const clean = text.replace(/^\uFEFF/, '');
+  try {
+    return JSON.parse(clean) as unknown;
+  } catch {
+    return JSON.parse(escapeControlsInStrings(clean)) as unknown;
+  }
+}
+
+function escapeControlsInStrings(text: string): string {
+  let out = '';
+  let inString = false;
+  let escaped = false;
+  for (const char of text) {
+    if (inString) {
+      if (escaped) {
+        escaped = false;
+      } else if (char === '\\') {
+        escaped = true;
+      } else if (char === '"') {
+        inString = false;
+      } else if (char < ' ') {
+        out += `\\u${char.charCodeAt(0).toString(16).padStart(4, '0')}`;
+        continue;
+      }
+    } else if (char === '"') {
+      inString = true;
+    }
+    out += char;
+  }
+  return out;
+}
