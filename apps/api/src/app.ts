@@ -78,6 +78,9 @@ import { taskRoutes } from './modules/tasks/routes';
 import { TaskService } from './modules/tasks/service';
 import { workRoutes } from './modules/work/routes';
 import { WorkService } from './modules/work/service';
+import { schoolRoutes } from './modules/school/routes';
+import { SchoolService } from './modules/school/service';
+import { FileAgendaSource } from './integrations/sogi/source';
 import { registerAuthGuard } from './plugins/auth-guard';
 import { registerCsrfProtection } from './plugins/csrf';
 import { registerErrorHandling } from './plugins/errors';
@@ -140,6 +143,7 @@ export interface AppServices {
   search: SearchService;
   work: WorkService;
   briefing: BriefingService;
+  school: SchoolService;
 }
 
 declare module 'fastify' {
@@ -340,6 +344,12 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
     client: config.workHours ? new WorkHoursClient(config.workHours, outbound) : null,
     now,
   });
+  const school = new SchoolService({
+    database,
+    source: config.school ? new FileAgendaSource(config.school.file) : null,
+    log: app.log,
+    now,
+  });
   const briefing = new BriefingService({
     database,
     notifications,
@@ -388,6 +398,7 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
     search,
     work,
     briefing,
+    school,
   });
 
   /** Housekeeping: sessions, lockouts, idle vault keys, the 30-day trashes, old reminders. */
@@ -403,6 +414,7 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
     market.cleanup();
     backups.cleanup();
     homelab.cleanup();
+    school.purgeRemoved();
   };
   cleanup();
   reminders.planAll();
@@ -431,9 +443,18 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
           { name: 'homelab-checks', pattern: '30 * * * * *', run: () => homelab.checkAll() },
           // Morning summary: due at the chosen minute, or later if the server was off.
           { name: 'briefing', pattern: '10 * * * * *', run: () => briefing.tick() },
+          // School register: every half hour, plus 06:40 so the morning starts up to date.
+          { name: 'school-sync', pattern: '0 */30 * * * *', run: () => school.scheduledSync() },
+          {
+            name: 'school-sync-morning',
+            pattern: '0 40 6 * * *',
+            run: () => school.scheduledSync(),
+          },
         ],
         app.log,
       );
+      // Server was off for a while: bring the register up to date without waiting.
+      void school.catchUp(30 * 60_000);
     });
     app.addHook('onClose', async () => {
       stopJobs?.();
@@ -467,6 +488,7 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
   await app.register(musicRoutes, { prefix: '/api/music', music });
   await app.register(workRoutes, { prefix: '/api/work', work });
   await app.register(briefingRoutes, { prefix: '/api/briefing', briefing });
+  await app.register(schoolRoutes, { prefix: '/api/school', school });
   registerStream(app, market);
   await app.register(icsRoutes, { feeds });
   await app.register(systemRoutes, {

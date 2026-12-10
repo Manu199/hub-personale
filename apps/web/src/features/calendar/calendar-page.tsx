@@ -36,6 +36,7 @@ import {
   type Calendar,
   type EditScope,
   type EventOccurrence,
+  type SchoolEvent,
   type TaskOccurrence,
 } from '@qg/shared';
 import { Button } from '@/components/ui/button';
@@ -55,6 +56,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { useSchoolEvents, useSchoolStatus } from '@/features/school/api';
+import { SCHOOL_KINDS, schoolEventTitle } from '@/features/school/kinds';
+import { SchoolEventDialog } from '@/features/school/school-event-dialog';
+import { SchoolSyncStatus } from '@/features/school/school-sync-status';
 import { TaskDialog } from '@/features/tasks/task-dialog';
 import { apiRequest, errorMessage } from '@/lib/api';
 import { formatTime } from '@/lib/format';
@@ -84,6 +89,12 @@ function defaultView(): ViewId {
     : 'dayGridMonth';
 }
 
+/** What a FullCalendar event stands for. */
+type EventProps =
+  | { kind: 'event'; occurrence: EventOccurrence }
+  | { kind: 'task'; task: TaskOccurrence }
+  | { kind: 'school'; event: SchoolEvent };
+
 interface PendingMove {
   occurrence: EventOccurrence;
   timing: { allDay: boolean; start: string; end: string };
@@ -108,15 +119,24 @@ export function CalendarPage() {
     true,
     (value) => typeof value === 'boolean',
   );
+  const [showSchool, setShowSchool] = usePersistentState<boolean>(
+    'qg.calendar.school',
+    true,
+    (value) => typeof value === 'boolean',
+  );
   const [range, setRange] = useState<{ from: string; to: string } | null>(null);
   const [dialog, setDialog] = useState<EventDialogTarget | null>(null);
   const [taskUid, setTaskUid] = useState<string | null>(null);
+  const [schoolId, setSchoolId] = useState<number | null>(null);
   const [managing, setManaging] = useState(false);
   const [pendingMove, setPendingMove] = useState<PendingMove | null>(null);
 
   const controller = useCalendarController();
   const calendars = useCalendars();
   const occurrences = useOccurrences(range);
+  const schoolStatus = useSchoolStatus();
+  const schoolConfigured = schoolStatus.data?.configured === true;
+  const schoolEvents = useSchoolEvents(range, schoolConfigured && showSchool);
   const update = useUpdateEvent();
   const queryClient = useQueryClient();
 
@@ -154,8 +174,32 @@ export function CalendarPage() {
         });
       }
     }
+    if (schoolConfigured && showSchool) {
+      // Read-only: they change in the register, never here.
+      for (const item of schoolEvents.data ?? []) {
+        result.push({
+          id: `school-${String(item.id)}`,
+          title: schoolEventTitle(item),
+          start: item.start,
+          end: item.end,
+          allDay: item.allDay,
+          color: SCHOOL_KINDS[item.kind].color,
+          classNames: ['qg-school'],
+          editable: false,
+          extendedProps: { kind: 'school', event: item },
+        });
+      }
+    }
     return result;
-  }, [occurrences.data, hidden, showTasks, colors]);
+  }, [
+    occurrences.data,
+    hidden,
+    showTasks,
+    colors,
+    schoolConfigured,
+    showSchool,
+    schoolEvents.data,
+  ]);
 
   const onDatesSet = (info: DatesSetInfo) => {
     // Named time zone: the strings carry Italian dates.
@@ -184,9 +228,9 @@ export function CalendarPage() {
 
   const onEventClick = (info: EventClickInfo) => {
     info.jsEvent.preventDefault();
-    const props = info.event.extendedProps as
-      { kind: 'event'; occurrence: EventOccurrence } | { kind: 'task'; task: TaskOccurrence };
+    const props = info.event.extendedProps as EventProps;
     if (props.kind === 'task') setTaskUid(props.task.uid);
+    else if (props.kind === 'school') setSchoolId(props.event.id);
     else
       setDialog({
         kind: 'edit',
@@ -197,8 +241,11 @@ export function CalendarPage() {
 
   /** Drag & drop or resize: saved straight away (recurring events ask which occurrences). */
   const onEventChange = (info: EventChangeInfo) => {
-    const props = info.event.extendedProps as
-      { kind: 'event'; occurrence: EventOccurrence } | { kind: 'task'; task: TaskOccurrence };
+    const props = info.event.extendedProps as EventProps;
+    if (props.kind === 'school') {
+      info.revert();
+      return;
+    }
     const allDay = info.event.allDay;
     const start = allDay ? info.event.startStr.slice(0, 10) : info.event.startStr;
     if (props.kind === 'task') {
@@ -295,6 +342,7 @@ export function CalendarPage() {
             onHiddenChange={setHidden}
             showTasks={showTasks}
             onShowTasksChange={setShowTasks}
+            school={schoolConfigured ? { show: showSchool, onChange: setShowSchool } : null}
           />
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
@@ -382,13 +430,21 @@ export function CalendarPage() {
         </Select>
       </div>
 
+      {schoolStatus.data && <SchoolSyncStatus state={schoolStatus.data} />}
+
+      {schoolEvents.isError && (
+        <p className="text-sm text-destructive" role="alert">
+          Impossibile caricare gli eventi del registro: {errorMessage(schoolEvents.error)}
+        </p>
+      )}
+
       {occurrences.isError && (
         <p className="text-sm text-destructive" role="alert">
           Impossibile caricare gli eventi: {errorMessage(occurrences.error)}
         </p>
       )}
 
-      <div className="qg-calendar" aria-busy={occurrences.isFetching}>
+      <div className="qg-calendar" aria-busy={occurrences.isFetching || schoolEvents.isFetching}>
         <FullCalendar
           controller={controller}
           plugins={PLUGINS}
@@ -425,6 +481,7 @@ export function CalendarPage() {
 
       {dialog && <EventDialog target={dialog} onClose={() => setDialog(null)} />}
       {taskUid && <TaskDialog uid={taskUid} onClose={() => setTaskUid(null)} />}
+      {schoolId !== null && <SchoolEventDialog id={schoolId} onClose={() => setSchoolId(null)} />}
       {managing && <CalendarsDialog onClose={() => setManaging(false)} />}
       {pendingMove && (
         <ScopeDialog
@@ -456,14 +513,17 @@ function CalendarFilter({
   onHiddenChange,
   showTasks,
   onShowTasksChange,
+  school,
 }: {
   calendars: Calendar[];
   hidden: number[];
   onHiddenChange: (hidden: number[]) => void;
   showTasks: boolean;
   onShowTasksChange: (show: boolean) => void;
+  /** The register's events (null while the register is not connected). */
+  school: { show: boolean; onChange: (show: boolean) => void } | null;
 }) {
-  const active = hidden.length > 0 || !showTasks;
+  const active = hidden.length > 0 || !showTasks || (school !== null && !school.show);
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -504,6 +564,15 @@ function CalendarFilter({
         >
           Attività con scadenza
         </DropdownMenuCheckboxItem>
+        {school && (
+          <DropdownMenuCheckboxItem
+            checked={school.show}
+            onSelect={(event) => event.preventDefault()}
+            onCheckedChange={(checked) => school.onChange(checked)}
+          >
+            Registro scolastico
+          </DropdownMenuCheckboxItem>
+        )}
       </DropdownMenuContent>
     </DropdownMenu>
   );

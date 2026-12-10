@@ -386,3 +386,34 @@ rifiuto del segreto di lettura per scrivere. QG: client con `fetch` iniettabile 
 Apps Script, servizio e rotte con `createTestApp()`, il testo del riepilogo con dati finti e
 orologio fisso (sezioni vuote, ora già passata, recupero entro le 11, nessun doppio invio), pagina
 e riquadro con happy-dom, un e2e che apre la pagina Lavoro dal finto server.
+
+## 19. Fase 11 — Registro scolastico (SOGI) nel calendario
+
+Approvata il 10 dicembre 2026, con queste scelte: sincronizzazione ogni 30 minuti più alle 06:40;
+eventi spariti dal registro nascosti e conservati 30 giorni; l'ID di SOGI usato come identità se
+c'è (nell'esempio visto non c'è), altrimenti l'impronta SHA-256; feed `.ics`, promemoria e
+notifiche per questi eventi rimandati a una fase successiva.
+
+**Stato: in corso.** La fonte è ancora un file JSON locale: la fase si chiude solo quando è
+collegata al registro vero (serve un'esportazione iCal o un'interfaccia consentita dal servizio;
+endpoint e autenticazione li fornisce il proprietario, non vanno dedotti né aggirati).
+
+- **Separazione**: tabella propria `school_events`, modulo `school` (`/api/school/*`), connettore
+  `integrations/sogi/` dietro l'interfaccia `SchoolAgendaSource`. Gli eventi manuali (`events`)
+  non vengono mai letti né scritti dalla sincronizzazione; nessun secondo calendario.
+- **Identità**: SHA-256 di data italiana + titolo e materia normalizzati (minuscolo, senza
+  accenti né punteggiatura); più eventi uguali nello stesso giorno ricevono `#2`, `#3`… in ordine
+  di orario; un elemento ripetuto identico nella stessa risposta conta una volta. Cambiano ora,
+  fine o descrizione → aggiornamento; cambiano titolo, materia o giorno → evento nuovo e il
+  vecchio risulta sparito.
+- **Sincronizzazione**: una transazione; finestra da 30 giorni fa a 180 giorni avanti; sono
+  segnati come spariti solo gli eventi dentro la finestra; un evento che torna riprende la sua
+  riga. Una risposta vuota non segna niente come sparito (più probabile una sessione scaduta che
+  un'agenda vuota); una risposta illeggibile lascia tutto com'è e registra l'errore.
+- **Lettura**: date in tutte le varianti viste (`2026-12-1122:00` → `2026-12-11T22:00`, spazio,
+  secondi, solo data = tutto il giorno, `gg/mm/aaaa`, offset espliciti) come ora di Roma; fine
+  mancante o non valida → un'ora; HTML ridotto a testo (mai mostrato come HTML); materia da
+  «Materia: …» o «Verifica/Compiti/… di <Materia>»; tipo verifica / compiti / appuntamento.
+- **Calendario**: eventi in sola lettura con la materia davanti al titolo, colore per tipo e una
+  striscia scura a sinistra; voce «Registro scolastico» nel filtro; dettaglio al clic; riga di
+  stato con ultima sincronizzazione, errore dell'ultimo tentativo e «Sincronizza adesso».

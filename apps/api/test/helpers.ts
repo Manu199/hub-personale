@@ -164,6 +164,8 @@ export interface TestAppOptions {
   withNavidrome?: boolean;
   /** Connect the work-hours sheet to the fake Apps Script (WORK_HOURS_* variables). */
   withWorkHours?: boolean;
+  /** Read the school register agenda from this JSON file (SOGI_SOURCE=file). */
+  schoolFile?: string;
 }
 
 /** A fully migrated app on an in-memory database, ready for `app.inject()`. */
@@ -189,11 +191,15 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestC
         WORK_HOURS_DOCUMENTS: `2026=${FAKE_WORK_HOURS.documentId}`,
       }
     : {};
+  const schoolEnv = options.schoolFile
+    ? { SOGI_SOURCE: 'file', SOGI_FILE: options.schoolFile }
+    : {};
   const config = loadConfig({
     ...TEST_ENV,
     ...nextcloudEnv,
     ...navidromeEnv,
     ...workEnv,
+    ...schoolEnv,
     ...options.env,
   });
   const database = options.database ?? openDatabase(':memory:');

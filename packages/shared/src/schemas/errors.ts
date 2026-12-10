@@ -36,6 +36,10 @@ export const ERROR_CODES = [
   'WORK_OFFLINE',
   /** Work hours: WORK_HOURS_URL / SECRET / DOCUMENTS are not set in .env. */
   'WORK_NOT_CONFIGURED',
+  /** School register: the agenda could not be read (the saved events stay). */
+  'SCHOOL_OFFLINE',
+  /** School register: SOGI_SOURCE is not set in .env. */
+  'SCHOOL_NOT_CONFIGURED',
 ] as const;
 
 export const errorCodeSchema = z.enum(ERROR_CODES);
