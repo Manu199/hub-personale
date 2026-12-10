@@ -22,6 +22,7 @@ export * from './schemas/notifications';
 export * from './schemas/review';
 export * from './schemas/system';
 export * from './schemas/work';
+export * from './schemas/school';
 export * from './schemas/briefing';
 export * from './zod-locale';
 export * from './user-agent';

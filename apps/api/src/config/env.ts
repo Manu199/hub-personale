@@ -153,6 +153,12 @@ const envSchema = z.object({
       error: 'WORK_HOURS_DOCUMENTS deve avere la forma 2026=<id>,2027=<id>',
     })
     .optional(),
+  /**
+   * School register agenda (SOGI). Only "file" for now: the agenda is read from the JSON file in
+   * SOGI_FILE (same format as the register's agenda). The real connection comes later.
+   */
+  SOGI_SOURCE: z.enum(['file'], { error: 'SOGI_SOURCE può valere solo «file»' }).optional(),
+  SOGI_FILE: z.string().trim().min(1).optional(),
   /** Open-Meteo address (tests and `pnpm preview` point it at a local fake). */
   OPEN_METEO_URL: z.url().default('https://api.open-meteo.com'),
   VAPID_SUBJECT: z
@@ -195,6 +201,8 @@ export interface AppConfig {
   proxmox: ProxmoxConfig | null;
   /** Navidrome for the Music page (Subsonic API); null = not configured. */
   navidrome: { url: string; user: string; password: string } | null;
+  /** School register agenda source; null = not configured. */
+  school: { source: 'file'; file: string } | null;
   /** The «Work hours» sheet through its Apps Script; null = not configured. */
   workHours: { url: string; secret: string; documents: Record<number, string> } | null;
 }
@@ -256,6 +264,14 @@ export function loadConfig(source: NodeJS.ProcessEnv = process.env): AppConfig {
       'WORK_HOURS_URL, WORK_HOURS_SECRET e WORK_HOURS_DOCUMENTS vanno impostati tutti e tre (oppure nessuno)',
     ]);
   }
+  if (env.SOGI_SOURCE === 'file' && env.SOGI_FILE === undefined) {
+    throw new ConfigError([
+      'SOGI_FILE: obbligatorio con SOGI_SOURCE=file (percorso del file JSON)',
+    ]);
+  }
+  if (env.SOGI_SOURCE === undefined && env.SOGI_FILE !== undefined) {
+    throw new ConfigError(['SOGI_FILE è impostato ma manca SOGI_SOURCE=file']);
+  }
   const fingerprint =
     env.PROXMOX_TLS_FINGERPRINT === undefined || env.PROXMOX_TLS_FINGERPRINT === ''
       ? null
@@ -310,6 +326,10 @@ export function loadConfig(source: NodeJS.ProcessEnv = process.env): AppConfig {
             user: env.NAVIDROME_USER,
             password: env.NAVIDROME_PASSWORD,
           }
+        : null,
+    school:
+      env.SOGI_SOURCE === 'file' && env.SOGI_FILE
+        ? { source: 'file', file: path.resolve(env.SOGI_FILE) }
         : null,
     workHours:
       env.WORK_HOURS_URL && env.WORK_HOURS_SECRET && env.WORK_HOURS_DOCUMENTS

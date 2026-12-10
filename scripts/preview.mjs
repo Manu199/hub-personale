@@ -13,6 +13,13 @@ const credentials = JSON.parse(fs.readFileSync('apps/api/test/test-credentials.j
 const dataDir = path.resolve('.preview-data');
 fs.mkdirSync(dataDir, { recursive: true });
 
+// School register: the sample agenda of the tests, copied once so it can be edited (or replaced
+// with apps/api/test/fixtures/sogi/agenda-aggiornata.json) and synced again from the calendar.
+const schoolFile = path.join(dataDir, 'sogi-agenda.json');
+if (!fs.existsSync(schoolFile)) {
+  fs.copyFileSync('apps/api/test/fixtures/sogi/agenda.json', schoolFile);
+}
+
 if (!fs.existsSync('apps/api/dist/main.js') || !fs.existsSync('apps/web/dist/index.html')) {
   console.error('Build mancante: esegui prima `pnpm build`.');
   process.exit(1);
@@ -47,6 +54,8 @@ const child = spawn(process.execPath, ['apps/api/dist/main.js'], {
     WORK_HOURS_URL: `http://127.0.0.1:${nextcloudPort}/macros/s/qg/exec`,
     WORK_HOURS_SECRET: 'r'.repeat(40),
     WORK_HOURS_DOCUMENTS: `${new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Rome' }).slice(0, 4)}=documento-2026-abcdef`,
+    SOGI_SOURCE: 'file',
+    SOGI_FILE: schoolFile,
   },
 });
 

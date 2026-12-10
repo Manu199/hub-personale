@@ -20,9 +20,18 @@ const SERVERS = [
 ] as const;
 
 const DATA_ROOT = path.resolve('.e2e-data');
+/**
+ * The school register agenda each server reads (SOGI_SOURCE=file). It starts empty so other
+ * tests see only their own events; e2e/school.spec.ts fills it and empties it again.
+ */
+const schoolFileFor = (project: string) => path.join(DATA_ROOT, project, 'sogi-agenda.json');
 // Only the main process resets the databases: worker processes load this file too.
 if (process.env.TEST_WORKER_INDEX === undefined) {
   fs.rmSync(DATA_ROOT, { recursive: true, force: true });
+  for (const { project } of SERVERS) {
+    fs.mkdirSync(path.join(DATA_ROOT, project), { recursive: true });
+    fs.writeFileSync(schoolFileFor(project), '[]');
+  }
 }
 
 export default defineConfig({
@@ -76,6 +85,8 @@ export default defineConfig({
         WORK_HOURS_URL: `http://127.0.0.1:${String(nextcloudPort)}/macros/s/qg/exec`,
         WORK_HOURS_SECRET: FAKE_WORK_HOURS.secret,
         WORK_HOURS_DOCUMENTS: `${new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Rome' }).slice(0, 4)}=${FAKE_WORK_HOURS.documentId}`,
+        SOGI_SOURCE: 'file',
+        SOGI_FILE: schoolFileFor(project),
       },
     })),
   ],

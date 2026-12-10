@@ -7,3 +7,4 @@ export * from './drive';
 export * from './market';
 export * from './daily';
 export * from './extras';
+export * from './school';

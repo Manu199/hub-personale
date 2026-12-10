@@ -1,0 +1,81 @@
+[
+  {
+    "start": "2026-12-11T20:30",
+    "title": "Verifica scritta",
+    "description": "<p>Data e ora dell'evento: Il 11/12/2026 alle 20:30</p><div>Verifica scritta di Storia: dal Congresso di Vienna all'Unità</div>",
+    "end": "2026-12-1122:00",
+    "color": "#F2DEDE",
+    "textColor": "#000000"
+  },
+  {
+    "start": "2026-12-14T18:30",
+    "title": "Interrogazione",
+    "description": "<p>Data e ora dell'evento: Il 14/12/2026 alle 18:30</p><div>Interrogazione orale di Lingua e letteratura italiana: Leopardi</div>",
+    "end": "2026-12-1419:30",
+    "color": "#F2DEDE",
+    "textColor": "#000000"
+  },
+  {
+    "start": "2026-12-16T20:00",
+    "title": "Verifica pratica",
+    "description": "<p>Data e ora dell'evento: Il 16/12/2026 alle 20:00</p><div>Materia: Sistemi e reti</div><div>Configurazione di una VLAN in laboratorio</div>",
+    "end": "2026-12-1622:00",
+    "color": "#F2DEDE",
+    "textColor": "#000000"
+  },
+  {
+    "start": "2026-12-17T18:00",
+    "title": "Colloqui con i docenti",
+    "description": "<p>Data e ora dell'evento: Il 17/12/2026 alle 18:00</p><div>Ricevimento generale in aula magna</div>",
+    "end": "2026-12-1720:00",
+    "color": "#D9EDF7",
+    "textColor": "#000000"
+  },
+  {
+    "start": "2026-12-18",
+    "title": "Assemblea d&#39;istituto",
+    "description": "<p>Assemblea degli studenti, l&rsquo;orario delle lezioni &egrave; sospeso.</p>",
+    "color": "#D9EDF7",
+    "textColor": "#000000"
+  },
+  {
+    "start": "2026-12-21T19:00",
+    "title": "Verifica scritta",
+    "description": "<p>Data e ora dell'evento: Il 21/12/2026 alle 19:00</p><div>Verifica scritta di Inglese &ndash; unit 5</div>",
+    "end": "2026-12-2120:00",
+    "color": "#F2DEDE",
+    "textColor": "#000000"
+  },
+  {
+    "start": "2026-12-21T21:00",
+    "title": "Verifica scritta",
+    "description": "<p>Data e ora dell'evento: Il 21/12/2026 alle 21:00</p><div>Verifica scritta di Inglese &ndash; listening</div>",
+    "end": "2026-12-2122:00",
+    "color": "#F2DEDE",
+    "textColor": "#000000"
+  },
+  {
+    "start": "2026-12-22T19:00",
+    "title": "Verifica scritta",
+    "description": "<p>Data e ora dell'evento: Il 22/12/2026 alle 19:00</p><div>Verifica scritta di Matematica: equazioni di secondo grado</div>",
+    "end": "2026-12-2220:00",
+    "color": "#F2DEDE",
+    "textColor": "#000000"
+  },
+  {
+    "start": "2026-12-23",
+    "end": "2027-01-07",
+    "title": "Vacanze di Natale",
+    "description": "<div>Sospensione delle attività didattiche</div>",
+    "allDay": true,
+    "color": "#D9EDF7",
+    "textColor": "#000000"
+  },
+  {
+    "start": "2027-01-11T18:00",
+    "title": "Consegna",
+    "description": "<p>Data e ora dell'evento: Il 11/01/2027 alle 18:00</p><div>Consegna della relazione di Informatica sul progetto del database</div>",
+    "color": "#DFF0D8",
+    "textColor": "#000000"
+  }
+]

@@ -44,6 +44,8 @@ export const DEFAULT_MESSAGES: Record<ErrorCode, string> = {
     'Il foglio «Work hours» non risponde. Il resto del sito funziona: riprova tra poco.',
   WORK_NOT_CONFIGURED:
     'Il foglio delle ore non è collegato: mancano le impostazioni WORK_HOURS_* nel .env.',
+  SCHOOL_OFFLINE: 'Il registro scolastico non risponde: restano visibili gli eventi già importati.',
+  SCHOOL_NOT_CONFIGURED: 'Il registro scolastico non è collegato: manca SOGI_SOURCE nel .env.',
 };
 
 /** Maps an HTTP status coming from Fastify or a plugin to our error codes. */
