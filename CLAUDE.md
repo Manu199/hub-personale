@@ -6,20 +6,20 @@ repetition) running in the owner's homelab. Full spec: `docs/PROMPT.md`. Approve
 
 ## Phase status
 
-| Phase                             | Status                                                                                                                                                                      |
-| --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 0 — Plan, scaffolding, Docker     | done — image verified on Docker Desktop 29.10 (healthy, ~47 MB RAM)                                                                                                         |
-| 1 — Login and shell               | done — auth, 2FA, lockout, sessions, settings, PWA; verified in Docker                                                                                                      |
-| 2 — Diary                         | done — entries, categories, tags, FTS5 search, links, trash, vault, Obsidian ZIP export/import (attachments arrive with Phase 4)                                            |
-| 3 — Calendar/to-do                | done — events with RRULE + exceptions, to-do with subtasks, reminders (Web Push + ntfy), private .ics feed, login alerts                                                    |
-| 4 — Drive                         | done — Nextcloud WebDAV browser, chunked upload v2 with resume, public links, circuit breaker, diary attachments (encrypted for private entries)                            |
-| 5 — Stocks                        | done — watchlist, Yahoo + Finnhub WS real time, exchange calendar, SSE stream, portfolio (big.js, ECB rates), price alerts                                                  |
-| 6 — Home/habits/review/backup     | done — Home widgets + quick capture, weather, habits, FSRS review (basic/cloze), nightly backup to Nextcloud + CLI restore                                                  |
-| 7 — Extras                        | done — bookmarks with previews, quick expenses, homelab checks + Proxmox (read-only), capture API with tokens, Ctrl+K search                                                |
-| 8 — Work-hours bot (n8n)          | done — `infra/n8n/`: n8n in LXC 109, Telegram → Apps Script → «Work hours», months created on demand, nightly backups                                                       |
-| 9 — Music player (Navidrome)      | done — `/musica`: Subsonic proxy with streaming and ranges, queue, per-device quality, Media Session; Homelab quick links on the Home                                       |
-| 10 — Morning summary + work hours | done — `/lavoro` reads «Work hours» through the Apps Script (read-only secret), Home widget; morning push summary with chosen time/days/sections                            |
-| 11 — School register (SOGI)       | **in progress** — `school` module, `school_events`, sync + calendar UI done with `FileAgendaSource` and JSON fixtures; not done until the real register source is connected |
+| Phase                             | Status                                                                                                                                                                          |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0 — Plan, scaffolding, Docker     | done — image verified on Docker Desktop 29.10 (healthy, ~47 MB RAM)                                                                                                             |
+| 1 — Login and shell               | done — auth, 2FA, lockout, sessions, settings, PWA; verified in Docker                                                                                                          |
+| 2 — Diary                         | done — entries, categories, tags, FTS5 search, links, trash, vault, Obsidian ZIP export/import (attachments arrive with Phase 4)                                                |
+| 3 — Calendar/to-do                | done — events with RRULE + exceptions, to-do with subtasks, reminders (Web Push + ntfy), private .ics feed, login alerts                                                        |
+| 4 — Drive                         | done — Nextcloud WebDAV browser, chunked upload v2 with resume, public links, circuit breaker, diary attachments (encrypted for private entries)                                |
+| 5 — Stocks                        | done — watchlist, Yahoo + Finnhub WS real time, exchange calendar, SSE stream, portfolio (big.js, ECB rates), price alerts                                                      |
+| 6 — Home/habits/review/backup     | done — Home widgets + quick capture, weather, habits, FSRS review (basic/cloze), nightly backup to Nextcloud + CLI restore                                                      |
+| 7 — Extras                        | done — bookmarks with previews, quick expenses, homelab checks + Proxmox (read-only), capture API with tokens, Ctrl+K search                                                    |
+| 8 — Work-hours bot (n8n)          | done — `infra/n8n/`: n8n in LXC 109, Telegram → Apps Script → «Work hours», months created on demand, nightly backups                                                           |
+| 9 — Music player (Navidrome)      | done — `/musica`: Subsonic proxy with streaming and ranges, queue, per-device quality, Media Session; Homelab quick links on the Home                                           |
+| 10 — Morning summary + work hours | done — `/lavoro` reads «Work hours» through the Apps Script (read-only secret), Home widget; morning push summary with chosen time/days/sections                                |
+| 11 — School register (SOGI)       | done — `school` module, `school_events`, sync every 30 min + 06:40, calendar UI; real register via `HttpAgendaSource` (login + agenda), first real sync 12 events on 10/12/2026 |
 
 Working rules from the owner: work phase by phase; at the end of each phase run `pnpm check`,
 commit, list what the owner should try, then **stop and wait**. No TODOs, placeholders or fake
@@ -232,12 +232,20 @@ Maintenance CLI inside the container: `docker compose exec qg node dist/cli.js <
   the real values live in the gitignored `docs/LOCALE.md` and in the servers' `.env` files.
 - **School register (Phase 11)**: `integrations/sogi/` (`parse.ts` pure: dates read as Rome wall
   time in every spelling seen, HTML → text lines, subject and kind; `source.ts`:
-  `SchoolAgendaSource`, only `FileAgendaSource` until the owner provides an allowed source —
-  never guess SOGI endpoints or work around its login). `SchoolService` syncs in one transaction
+  `SchoolAgendaSource`, `FileAgendaSource` for tests/preview — never guess SOGI endpoints or work
+  around its login). `SchoolService` syncs in one transaction
   into `school_events` (never `events`): key = SHA-256 of Rome date + normalized title/subject
   (+ `#n` for same-day twins; an item `id`, if ever present, wins), `content_hash` tells updates,
   `removed_at` only within the synced window (−30/+180 days), an empty answer removes nothing,
   removed rows purged after 30 days by `cleanup`. State in setting `school.sync`. Jobs every 30
-  min + 06:40, catch-up at startup. Web: `features/school/`, merged into the calendar page as a
+  min + 06:40, catch-up at startup. Real register: `http-source.ts` (GET register page → PHP
+  `sessione` cookie, POST `creaCampi.php` `login=1`/username/password/rand → `{login:true}` or
+  `{login:false,resto}`, POST register page `primoLogin=1` (enters, class cookie), POST
+  `/_admin/admin_ajax.php` `op=agendaHomeAlunno`), as seen in the owner's browser and the login
+  page's script, with the owner's permission; AJAX calls need `X-Requested-With: XMLHttpRequest` (else an empty page); session reused, one re-login per sync when the agenda is
+  not a list; answers carry raw newlines inside strings (`parseLenientJson`). A refused login is
+  never retried automatically (`SCHOOL_LOGIN_FAILED`, `blockedCredentials` = hash of the
+  credentials in `school.sync`; manual sync still tries). CLI `school:prova` = dry run. Tests:
+  `test/fake-sogi.ts` (`withSogi`), real answer in `fixtures/sogi/agenda-reale.txt`. Web: `features/school/`, merged into the calendar page as a
   third read-only event kind. e2e servers start with an empty agenda file (`.e2e-data/<project>/
 sogi-agenda.json`); `school.spec.ts` fills it and leaves only a September event.

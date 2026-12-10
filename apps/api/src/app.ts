@@ -80,7 +80,7 @@ import { workRoutes } from './modules/work/routes';
 import { WorkService } from './modules/work/service';
 import { schoolRoutes } from './modules/school/routes';
 import { SchoolService } from './modules/school/service';
-import { FileAgendaSource } from './integrations/sogi/source';
+import { createSchoolSource } from './integrations/sogi/create-source';
 import { registerAuthGuard } from './plugins/auth-guard';
 import { registerCsrfProtection } from './plugins/csrf';
 import { registerErrorHandling } from './plugins/errors';
@@ -346,7 +346,7 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
   });
   const school = new SchoolService({
     database,
-    source: config.school ? new FileAgendaSource(config.school.file) : null,
+    source: createSchoolSource(config.school, outbound),
     log: app.log,
     now,
   });

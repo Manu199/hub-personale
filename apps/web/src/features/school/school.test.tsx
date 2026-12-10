@@ -47,6 +47,8 @@ function state(overrides: Partial<SchoolSyncState> = {}): SchoolSyncState {
     lastError: null,
     lastResult: RESULT,
     window: { from: '2026-11-10', to: '2027-06-08' },
+    loginBlocked: false,
+    attemptsLeft: null,
     ...overrides,
   };
 }
@@ -146,6 +148,25 @@ describe('SchoolSyncStatus', () => {
     renderWithQuery(<SchoolSyncStatus state={state({ running: true })} />);
     expect(screen.getByText('Sincronizzazione del registro…')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Sincronizza adesso' })).toBeDisabled();
+  });
+
+  it('says when the register refused the login, keeping the manual sync', () => {
+    renderWithQuery(
+      <SchoolSyncStatus
+        state={state({
+          source: 'http',
+          loginBlocked: true,
+          attemptsLeft: 9,
+          lastError:
+            'Il registro ha rifiutato la password (SOGI_PASSWORD). Tentativi rimasti: 9. La sincronizzazione automatica è sospesa: correggi il .env e premi «Sincronizza adesso».',
+        })}
+      />,
+    );
+    expect(
+      screen.getByText(/Accesso al registro rifiutato: .*Tentativi rimasti: 9/),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/da file locale/)).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Sincronizza adesso' })).toBeEnabled();
   });
 });
 

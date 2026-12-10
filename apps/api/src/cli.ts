@@ -12,11 +12,22 @@ import path from 'node:path';
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import type { ReadableStream as WebReadableStream } from 'node:stream/web';
-import { BACKUP_FOLDER, PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from '@qg/shared';
+import {
+  addDays,
+  BACKUP_FOLDER,
+  PASSWORD_MAX_LENGTH,
+  PASSWORD_MIN_LENGTH,
+  sogiAgendaSchema,
+} from '@qg/shared';
 import { ConfigError, loadConfig } from './config/env';
 import { openDatabase, type DatabaseHandle } from './db/client';
 import { getMigrationStatus, runMigrations } from './db/migrate';
 import { NextcloudClient } from './integrations/nextcloud/client';
+import { createSchoolSource } from './integrations/sogi/create-source';
+import { assignKeys, parseSogiItem, type ParsedSchoolEvent } from './integrations/sogi/parse';
+import { SchoolSourceError } from './integrations/sogi/source';
+import { isoInRome, localDateOf } from './lib/time';
+import { WINDOW_FUTURE_DAYS, WINDOW_PAST_DAYS } from './modules/school/service';
 import { sha256Hex } from './lib/crypto';
 import { PromptCancelledError, promptHidden } from './lib/prompt';
 import { hashPassword } from './modules/auth/password';
@@ -272,6 +283,52 @@ const COMMANDS: Record<string, Command> = {
         if (error instanceof RestoreError) throw new CliError(error.message);
         throw error;
       }
+    },
+  },
+
+  'school:prova': {
+    description:
+      'Legge l’agenda del registro scolastico (SOGI_*) e mostra cosa importerebbe, senza salvare',
+    async run() {
+      const config = loadConfig();
+      const source = createSchoolSource(config.school, fetch);
+      if (!source) throw new CliError('Il registro non è configurato: manca SOGI_SOURCE nel .env.');
+      const today = localDateOf(Date.now());
+      const from = addDays(today, -WINDOW_PAST_DAYS);
+      const to = addDays(today, WINDOW_FUTURE_DAYS);
+      console.log(`Leggo l’agenda dal ${from} al ${to} (sorgente: ${source.kind})…`);
+      let answer: unknown;
+      try {
+        answer = await source.fetchRange(from, to);
+      } catch (error) {
+        if (error instanceof SchoolSourceError) throw new CliError(error.message);
+        throw error;
+      }
+      const items = sogiAgendaSchema.safeParse(answer);
+      if (!items.success) throw new CliError('La risposta del registro non è un elenco di eventi.');
+      const parsed: ParsedSchoolEvent[] = [];
+      const problems: string[] = [];
+      items.data.forEach((item, index) => {
+        const outcome = parseSogiItem(item, index + 1);
+        if (outcome.ok) parsed.push(outcome.event);
+        else problems.push(outcome.problem);
+      });
+      const { events, duplicates } = assignKeys(parsed);
+      console.log(
+        `Ricevuti ${String(items.data.length)} elementi: ${String(events.length)} eventi, ` +
+          `${String(duplicates)} doppioni, ${String(problems.length)} scartati.`,
+      );
+      for (const event of [...events].sort((a, b) => a.spanStart - b.spanStart).slice(0, 20)) {
+        const when = event.allDay
+          ? `${event.startDate ?? ''} (tutto il giorno)`
+          : isoInRome(event.startAt ?? 0)
+              .slice(0, 16)
+              .replace('T', ' ');
+        console.log(`  ${when}  ${event.kind.padEnd(12)} ${event.subject ?? '-'} · ${event.title}`);
+      }
+      if (events.length > 20) console.log(`  … e altri ${String(events.length - 20)}.`);
+      for (const problem of problems.slice(0, 10)) console.log(`  Scartato: ${problem}`);
+      console.log('\nNessun dato salvato: è solo una prova.');
     },
   },
 

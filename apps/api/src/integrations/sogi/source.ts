@@ -1,14 +1,18 @@
 import { readFile, stat } from 'node:fs/promises';
+import { parseLenientJson } from './parse';
 
 /**
- * Where the school register agenda comes from. The sync service only sees this interface, so
- * the real connection to SOGI can be added later without touching the rest of the module.
- *
- * Until the owner provides an allowed way to read the register (an iCal export, or the agenda
- * request with its authentication), the only source is a local JSON file in the agenda format.
+ * Where the school register agenda comes from. The sync service only sees this interface:
+ * `FileAgendaSource` (a local JSON file, for tests and the preview) or `HttpAgendaSource` (the
+ * real register, with the owner's account).
  */
 export interface SchoolAgendaSource {
-  readonly kind: 'file';
+  readonly kind: 'file' | 'http';
+  /**
+   * Identifies the credentials in use (a hash, never the credentials), null without login. A
+   * refused login suspends the automatic sync until this changes or the owner syncs by hand.
+   */
+  readonly credentialsId: string | null;
   /**
    * The agenda between two Italian dates ("YYYY-MM-DD", `to` exclusive), as the register
    * answers it (validated by the caller). A source may return more than the range: items
@@ -25,6 +29,21 @@ export class SchoolSourceError extends Error {
   }
 }
 
+/**
+ * The register refused the credentials. Never retried automatically: every refused login uses
+ * up one of the account's attempts before the register locks it.
+ */
+export class SchoolLoginError extends SchoolSourceError {
+  constructor(
+    message: string,
+    /** Attempts left before the lock, when the register says so. */
+    readonly attemptsLeft: number | null,
+  ) {
+    super(message);
+    this.name = 'SchoolLoginError';
+  }
+}
+
 /** Larger files are refused: a real agenda is a few kilobytes. */
 const MAX_FILE_BYTES = 5 * 1024 * 1024;
 
@@ -34,6 +53,7 @@ const MAX_FILE_BYTES = 5 * 1024 * 1024;
  */
 export class FileAgendaSource implements SchoolAgendaSource {
   readonly kind = 'file' as const;
+  readonly credentialsId = null;
 
   constructor(private readonly path: string) {}
 
@@ -56,7 +76,7 @@ export class FileAgendaSource implements SchoolAgendaSource {
       );
     }
     try {
-      return JSON.parse(text.replace(/^\uFEFF/, '')) as unknown;
+      return parseLenientJson(text);
     } catch {
       throw new SchoolSourceError('Il file del registro non contiene JSON valido.');
     }

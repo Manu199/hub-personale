@@ -45,6 +45,8 @@ export const DEFAULT_MESSAGES: Record<ErrorCode, string> = {
   WORK_NOT_CONFIGURED:
     'Il foglio delle ore non è collegato: mancano le impostazioni WORK_HOURS_* nel .env.',
   SCHOOL_OFFLINE: 'Il registro scolastico non risponde: restano visibili gli eventi già importati.',
+  SCHOOL_LOGIN_FAILED:
+    'Il registro scolastico ha rifiutato l’accesso: la sincronizzazione automatica è sospesa.',
   SCHOOL_NOT_CONFIGURED: 'Il registro scolastico non è collegato: manca SOGI_SOURCE nel .env.',
 };
 

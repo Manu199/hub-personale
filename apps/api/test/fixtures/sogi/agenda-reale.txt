@@ -1,0 +1,28 @@
+[{"start":"2026-12-11T21:00","title":"Verifica scritta","description":"
+<p style='margin-top:10px;'>
+    Data e ora dell'evento: Il 11\/12\/2026 alle 21:00
+    <\/p>
+        <div style='margin-top:10px;'>
+            Verifica scritta di Storia<hr>
+            <\/div>
+                ","end":"2026-12-1122:00","color":"#F2DEDE","textColor":"#000000"},{"start":"2026-12-15T21:00","title":"Verifica scritta","description":"
+                <p style='margin-top:10px;'>
+                    Data e ora dell'evento: Il 15\/12\/2026 alle 21:00
+                    <\/p>
+                        <div style='margin-top:10px;'>
+                            Verifica scritta di Lingua e letteratura italiana<hr>
+                            <\/div>
+                                ","end":"2026-12-1522:00","color":"#F2DEDE","textColor":"#000000"},{"start":"2026-12-09T21:00","title":"Verifica scritta","description":"
+                                <p style='margin-top:10px;'>
+                                    Data e ora dell'evento: Il 09\/12\/2026 alle 21:00
+                                    <\/p>
+                                        <div style='margin-top:10px;'>
+                                            Verifica scritta di Lingua e letteratura italiana<hr>
+                                            <\/div>
+                                                ","end":"2026-12-0922:00","color":"#F2DEDE","textColor":"#000000"},{"start":"2026-12-11T20:00","title":"Verifica scritta","description":"
+                                                <p style='margin-top:10px;'>
+                                                    Data e ora dell'evento: Il 11\/12\/2026 alle 20:00
+                                                    <\/p>
+                                                        <div style='margin-top:10px;'>
+                                                            Verifica scritta di Informatica<hr>
+                                                            <\/div>","end":"2026-12-1121:00","color":"#F2DEDE","textColor":"#000000"}]
