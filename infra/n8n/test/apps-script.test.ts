@@ -18,6 +18,9 @@ const MONTHS = [
   'Dicembre',
 ];
 
+/** Public holidays the fake L column knows (month × 100 + day). */
+const HOLIDAYS = [101, 1208, 1225, 1226];
+
 interface Cell {
   value?: string;
   formula?: string;
@@ -38,6 +41,9 @@ function parseA1(a1: string): [number, number, number, number] {
 }
 
 /** Minimal in-memory sheet: column A shows the dates the real formulas compute from D1 + A2. */
+// Locale of the fake document: Italian sheets want «;» between arguments and «,» for decimals.
+let semicolonLocale = false;
+
 class FakeSheet {
   cells = new Map<string, Cell>();
   constructor(
@@ -59,14 +65,27 @@ class FakeSheet {
     }
     return cell;
   }
+  date(row: number): Date | null {
+    const year = Number(this.cell(1, 4).value);
+    const month = MONTHS.indexOf(this.cell(2, 1).value ?? '') + 1;
+    const day = row - 3;
+    if (row < 4 || row > 34 || month === 0) return null;
+    if (day > new Date(Date.UTC(year, month, 0)).getUTCDate()) return null;
+    return new Date(Date.UTC(year, month - 1, day));
+  }
   display(row: number, col: number): string {
+    const date = this.date(row);
+    const two = (n: number) => String(n).padStart(2, '0');
     if (col === 1 && row >= 4 && row <= 34) {
-      const year = Number(this.cell(1, 4).value);
-      const month = MONTHS.indexOf(this.cell(2, 1).value ?? '') + 1;
-      const day = row - 3;
-      if (month === 0 || day > new Date(Date.UTC(year, month, 0)).getUTCDate()) return '';
-      const two = (n: number) => String(n).padStart(2, '0');
-      return `${two(day)}/${two(month)}/${String(year)}`;
+      if (!date) return '';
+      return `${two(date.getUTCDate())}/${two(date.getUTCMonth() + 1)}/${String(date.getUTCFullYear())}`;
+    }
+    if (col === 12 && row >= 4 && row <= 34) {
+      // What the sheet formula in L computes: public holiday, Sunday, Saturday or nothing.
+      if (!date) return '';
+      const code = (date.getUTCMonth() + 1) * 100 + date.getUTCDate();
+      if (HOLIDAYS.includes(code)) return 'FEST';
+      return ['DOM', '', '', '', '', '', 'SAB'][date.getUTCDay()]!;
     }
     const cell = this.cell(row, col);
     return cell.display ?? cell.value ?? '';
@@ -78,24 +97,41 @@ class FakeSheet {
       Array.from({ length: nr }, (_, i) =>
         Array.from({ length: nc }, (_, j) => fn(r + i, c + j, i, j)),
       );
-    return {
+    const key = (row: number, cl: number) => `${String(row)},${String(cl)}`;
+    const range = {
       getDisplayValues: () => each((row, cl) => this.display(row, cl)),
       getDisplayValue: () => this.display(r, c),
-      setValues: (values: string[][]) => {
-        each((row, cl, i, j) =>
-          this.cells.set(`${String(row)},${String(cl)}`, { value: values[i]![j]! }),
-        );
+      getValues: () => each((row, cl) => this.cells.get(key(row, cl))?.value ?? ''),
+      getValue: () => {
+        const cell = this.cells.get(key(r, c));
+        // The locale probe: =SUM(1,2) is 3 with commas, 1.2 (one decimal number) with «;».
+        if (cell?.formula === '=SUM(1,2)') return semicolonLocale ? 1.2 : 3;
+        return cell?.value ?? '';
       },
-      setValue: (value: string) => {
-        this.cells.set(`${String(r)},${String(c)}`, { value });
+      getFormula: () => this.cells.get(key(r, c))?.formula ?? '',
+      setValues: (values: (string | number)[][]) => {
+        each((row, cl, i, j) => this.cells.set(key(row, cl), { value: String(values[i]![j]!) }));
+        return range;
+      },
+      setValue: (value: string | number) => {
+        this.cells.set(key(r, c), { value: String(value) });
+        return range;
       },
       setFormula: (formula: string) => {
-        this.cells.set(`${String(r)},${String(c)}`, { formula });
+        this.cells.set(key(r, c), { formula });
+        return range;
       },
+      setFormulas: (formulas: string[][]) => {
+        each((row, cl, i, j) => this.cells.set(key(row, cl), { formula: formulas[i]![j]! }));
+        return range;
+      },
+      setNumberFormat: () => range,
       clearContent: () => {
-        each((row, cl) => this.cells.delete(`${String(row)},${String(cl)}`));
+        each((row, cl) => this.cells.delete(key(row, cl)));
+        return range;
       },
     };
+    return range;
   }
 }
 
@@ -125,9 +161,9 @@ class FakeDoc {
     this.sheets.push(sheet);
     return sheet;
   }
-  insertSheet(name: string, index: number, options: { template: FakeSheet }) {
+  insertSheet(name: string, index: number, options?: { template: FakeSheet }) {
     const sheet = new FakeSheet(this, name);
-    for (const [key, cell] of options.template.cells) sheet.cells.set(key, { ...cell });
+    for (const [key, cell] of options?.template.cells ?? []) sheet.cells.set(key, { ...cell });
     this.sheets.splice(index, 0, sheet);
     return sheet;
   }
@@ -136,12 +172,14 @@ class FakeDoc {
 const DOCUMENT_ID = 'documento-2026';
 let doc: FakeDoc;
 let flushed = 0;
+let fixSheet: () => string = () => '';
 
 function load(secret = SECRET, readSecret = READ_SECRET) {
   const code = readFileSync(new URL('../apps-script/bot-ore.gs', import.meta.url), 'utf8')
     .replace("'__SEGRETO__'", `'${secret}'`)
     .replace("'__SEGRETO_LETTURA__'", `'${readSecret}'`);
   const SpreadsheetApp = {
+    getActiveSpreadsheet: () => doc,
     openById: (id: string) => {
       if (id !== DOCUMENT_ID) throw new Error('Documento non trovato');
       return doc;
@@ -162,9 +200,13 @@ function load(secret = SECRET, readSecret = READ_SECRET) {
     'SpreadsheetApp',
     'LockService',
     'ContentService',
-    `${code}\nreturn { doPost };`,
-  ) as (...globals: unknown[]) => { doPost: (e: unknown) => { text: string } };
-  const { doPost } = script(SpreadsheetApp, LockService, ContentService);
+    `${code}\nreturn { doPost, sistemaFoglio };`,
+  ) as (...globals: unknown[]) => {
+    doPost: (e: unknown) => { text: string };
+    sistemaFoglio: () => string;
+  };
+  const { doPost, sistemaFoglio } = script(SpreadsheetApp, LockService, ContentService);
+  fixSheet = sistemaFoglio;
   return (body: Record<string, unknown>) =>
     JSON.parse(doPost({ postData: { contents: JSON.stringify(body) } }).text) as Record<
       string,
@@ -234,17 +276,17 @@ describe('Apps Script web app', () => {
     expect(december.cell(7, 4).value).toBe('10.00.00');
     expect(december.cells.has('4,3')).toBe(false); // other days emptied
     expect(december.cells.has('24,7')).toBe(false); // net pay emptied
-    expect(december.cell(16, 7).value).toBe('10,154'); // hourly pay kept
-    const months = 'Febbraio!X,Ottobre!X,Novembre!X,Dicembre!X';
-    expect(december.cell(28, 7).formula).toBe(
-      `=IF(COUNT(${months.replaceAll('X', 'G24')})=0,"",SUM(${months.replaceAll('X', 'G24')}))`,
+    expect(december.cell(16, 7).formula).toBe('=Parametri!$B$5'); // hourly pay from «Parametri»
+    // The formulas are written again: same year-to-date sums in every month, no list to update.
+    expect(december.cell(28, 7).formula).toContain(
+      `(T$6>=12)*IFERROR(N(INDIRECT("'Dicembre'!T16")),0)`,
     );
-    expect(december.cell(33, 7).formula).toBe(
-      `=IF(G30="","",ROUND(SUM(${months.replaceAll('X', 'G30')}),3))`,
+    expect(december.cell(28, 7).formula).toContain(
+      `(T$6>=1)*IFERROR(N(INDIRECT("'Gennaio'!T16")),0)`,
     );
-    expect(december.cell(34, 7).formula).toBe(
-      `=IF(G30="","",ROUND(SUM(${months.replaceAll('X', 'G31')}),3))`,
-    );
+    expect(december.cell(30, 7).formula).toBe('=IF(T6>=T17,ROUND(Parametri!$B$21/12,3),0)');
+    expect(december.cell(31, 7).formula).toBe('=SUMIFS(M4:M34,I4:I34,"F")');
+    expect(december.cell(18, 7).formula).toBe('=SUM(E4:E34)');
     // The source month is untouched.
     expect(doc.getSheetByName('Novembre')!.cell(4, 3).value).toBe('6.00.00');
   });
@@ -262,7 +304,7 @@ describe('Apps Script web app', () => {
       'Febbraio',
       'Marzo',
     ]);
-    expect(doc.getSheetByName('Gennaio')!.cell(28, 7).formula).toContain('SUM(Gennaio!G24)');
+    expect(doc.getSheetByName('Gennaio')!.cell(20, 7).formula).toContain('Parametri!$B$2');
   });
 
   it('explains what is wrong instead of writing', () => {
@@ -342,5 +384,155 @@ describe('Apps Script web app', () => {
         foglio: 'Novembre',
       }),
     ).toMatchObject({ ok: false });
+  });
+
+  it('writes worked hours and clears a sick or holiday mark of that day', () => {
+    const november = doc.addMonth('Novembre');
+    november.cell(7, 9).value = 'M';
+    expect(load()(request())).toMatchObject({ ok: true, riga: 7 });
+    expect(november.cells.has('7,9')).toBe(false);
+  });
+});
+
+describe('sick and holiday days (azione «assenza»)', () => {
+  const absence = (extra: Record<string, unknown> = {}) => ({
+    segreto: SECRET,
+    azione: 'assenza',
+    documentId: DOCUMENT_ID,
+    tipo: 'M',
+    dal: '07/12/2026',
+    al: '13/12/2026',
+    ...extra,
+  });
+
+  it('marks the working days, empties their times and skips weekends and holidays', () => {
+    const december = doc.addMonth('Dicembre');
+    december.cell(35, 7).display = '56,616';
+    december.cell(10, 9).value = '';
+    for (let row = 4; row <= 34; row++) {
+      december.cell(row, 3).value = '6.00.00';
+      december.cell(row, 4).value = '14.00.00';
+    }
+    const answer = load()(absence());
+    expect(answer).toEqual({
+      ok: true,
+      tipo: 'M',
+      segnati: ['07/12/2026', '09/12/2026', '10/12/2026', '11/12/2026'],
+      saltati: ['08/12/2026', '12/12/2026', '13/12/2026'],
+      copiati: [],
+      ferieResidue: '56,616',
+    });
+    // 7 December is row 10: marked, times emptied; 8 December (holiday) untouched.
+    expect(december.cell(10, 9).value).toBe('M');
+    expect(december.cells.has('10,3')).toBe(false);
+    expect(december.cells.has('10,4')).toBe(false);
+    expect(december.cells.has('11,9')).toBe(false);
+    expect(december.cell(11, 3).value).toBe('6.00.00');
+    expect(december.cell(15, 3).value).toBe('6.00.00'); // Saturday 12 kept
+    expect(flushed).toBe(1);
+  });
+
+  it('crosses into a missing month by creating it', () => {
+    doc.addMonth('Novembre');
+    const answer = load()(absence({ tipo: 'F', dal: '30/11/2026', al: '02/12/2026' }));
+    expect(answer).toMatchObject({
+      ok: true,
+      tipo: 'F',
+      segnati: ['30/11/2026', '01/12/2026', '02/12/2026'],
+      saltati: [],
+      copiati: [{ foglio: 'Dicembre', copiatoDa: 'Novembre' }],
+    });
+    expect(doc.getSheetByName('Novembre')!.cell(33, 9).value).toBe('F');
+    expect(doc.getSheetByName('Dicembre')!.cell(4, 9).value).toBe('F');
+    expect(doc.getSheetByName('Dicembre')!.cell(5, 9).value).toBe('F');
+  });
+
+  it('refuses unknown types, reversed or too long periods and wrong dates', () => {
+    doc.addMonth('Dicembre');
+    const post = load();
+    for (const extra of [
+      { tipo: 'X' },
+      { dal: '11/12/2026', al: '07/12/2026' },
+      { dal: '01/11/2026', al: '02/12/2026' },
+      { dal: '31/11/2026' },
+      { al: '=1+1' },
+    ]) {
+      expect(post(absence(extra))).toEqual({ ok: false, errore: 'Richiesta non valida.' });
+    }
+    expect(post(absence({ segreto: READ_SECRET }))).toEqual({
+      ok: false,
+      errore: 'Codice segreto non valido.',
+    });
+    expect(doc.getSheetByName('Dicembre')!.cells.has('10,9')).toBe(false);
+  });
+});
+
+describe('sistemaFoglio (run once from the Apps Script editor)', () => {
+  it('creates «Parametri» without amounts and writes the formulas in every month', () => {
+    const february = doc.addMonth('Febbraio');
+    const march = doc.addMonth('Marzo');
+    february.cell(20, 9).formula = '=SUM(Febbraio!G20, Marzo!G20)';
+    february.cell(30, 7).value = '9,154'; // typed from the payslip: kept
+    february.cell(31, 7).value = '0';
+    march.cell(12, 9).value = 'F';
+    load();
+    expect(fixSheet()).toBe('Formule scritte in 2 mesi.');
+
+    const params = doc.getSheetByName('Parametri')!;
+    expect(doc.getSheets().map((sheet) => sheet.getName())).toEqual([
+      'Febbraio',
+      'Marzo',
+      'Parametri',
+    ]);
+    expect(params.cell(2, 1).value).toBe('Retribuzione mensile lorda (€)');
+    expect(params.cell(2, 2).value).toBe(''); // amounts are typed by the owner
+    expect(params.cell(3, 2).value).toBe('');
+    expect(params.cell(5, 2).formula).toBe('=IF(B2="","",B2/B4)');
+    expect(params.cell(4, 2).value).toBe('173');
+    expect(params.cell(26, 1).value).toBe('Data di assunzione (vuoto = 1° gennaio)');
+    expect(params.cell(26, 2).value).toBe(''); // personal data: typed by the owner
+    expect(params.cell(2, 6).value).toBe('1104');
+    expect(params.cell(13, 1).value).toBe('Straordinario festivo');
+    expect(params.cell(13, 2).value).toBe('0.61');
+
+    // The old sum in column I (now the marks) is gone.
+    expect(february.cell(20, 9)).toEqual({ value: '' });
+    expect(march.cell(12, 9).value).toBe('F');
+    expect(february.cell(30, 7).value).toBe('9,154');
+    expect(february.cell(31, 7).value).toBe('0');
+    expect(march.cell(30, 7).formula).toBe('=IF(T6>=T17,ROUND(Parametri!$B$21/12,3),0)');
+    expect(march.cell(4, 18).formula).toContain('Parametri!$F$2:$F$5');
+    expect(march.cell(20, 6).value).toBe('Lordo del mese (€)');
+    expect(march.cell(20, 7).formula).toContain('T18+SUM(P4:P34)+T19+N(Parametri!$B$27)');
+    expect(march.cell(23, 6).value).toBe('Netto stimato (€)');
+    expect(march.cell(4, 10).formula).toBe('=IF(E4="",0,ROUND(E4*24,2))');
+    expect(march.cell(34, 17).formula).toContain('IF(I34="M"');
+    expect(march.cell(1, 20).formula).toBe('=FLOOR(DATE($D$1,5,DAY(MINUTE($D$1/38)/2+56)),7)-33');
+
+    // Running it again changes nothing that was typed.
+    params.cell(2, 2).value = '1000';
+    expect(fixSheet()).toBe('Formule scritte in 2 mesi.');
+    expect(params.cell(2, 2).value).toBe('1000');
+    expect(february.cell(30, 7).value).toBe('9,154');
+  });
+
+  it('writes the formulas in the syntax of an Italian sheet', () => {
+    semicolonLocale = true;
+    try {
+      const march = doc.addMonth('Marzo');
+      load();
+      expect(fixSheet()).toBe('Formule scritte in 1 mesi.');
+      const params = doc.getSheetByName('Parametri')!;
+      expect(params.cell(5, 2).formula).toBe('=IF(B2="";"";B2/B4)');
+      expect(march.cell(4, 10).formula).toBe('=IF(E4="";0;ROUND(E4*24;2))');
+      // Decimal numbers get a comma, text and function names keep their dots and commas.
+      expect(march.cell(10, 20).formula).toContain('0,23*MIN(T9;28000/12)');
+      expect(march.cell(18, 20).formula).toContain('NETWORKDAYS.INTL(');
+      expect(march.cell(18, 20).formula).toContain('"0000001"');
+      expect(march.cell(28, 7).formula).toContain(`IFERROR(N(INDIRECT("'Marzo'!T16"));0)`);
+      expect(march.cell(21, 20).formula ?? '').toBe(''); // the probe cell is emptied
+    } finally {
+      semicolonLocale = false;
+    }
   });
 });

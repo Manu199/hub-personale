@@ -1,5 +1,6 @@
 // n8n Code node «Interpreta messaggio» (mode: Run Once for Each Item).
-// Turns the Telegram text into the row to write, or into a reply (help, format errors).
+// Turns the Telegram text into the row to write, the sick/holiday days to mark, or into a reply
+// (help, format errors).
 // Plain JS body of a Code node: `$input` and `$now` come from n8n; tests inject them.
 
 // One Google Sheets document per year (cell D1 holds the year), from DOCUMENTI_ORE in .env:
@@ -31,7 +32,11 @@ const AIUTO = [
   '• 6:30,14:30 → con i minuti',
   '• 7,15 03/04 → il 3 aprile',
   '• ieri ok → ieri 6:00–14:00',
-  'Se riscrivi lo stesso giorno, gli orari vengono sostituiti.',
+  '• M → oggi malattia; M 7/12 oppure M 7,12 → il 7 dicembre',
+  "• M 7,12 11,12 → malattia dal 7 all'11 dicembre",
+  '• F … → uguale, ma ferie (8 h al giorno, scalate dalle ferie)',
+  'Sabati, domeniche e festivi non vengono segnati.',
+  'Se riscrivi lo stesso giorno, gli orari (o M/F) vengono sostituiti.',
 ].join('\n');
 
 const message = $input.item.json.message ?? {};
@@ -102,6 +107,76 @@ if (testo === '') return rispondi(`Mandami un messaggio di testo.\n\n${AIUTO}`);
 if (['/start', '/aiuto', '/help', 'aiuto', 'help', '?'].includes(testo)) return rispondi(AIUTO);
 
 const oggi = oggiARoma();
+
+function documentoDellAnno(anno) {
+  return DOCUMENTI[anno] ?? null;
+}
+
+function senzaDocumento(anno) {
+  return rispondi(
+    `Non ho il foglio del ${anno}. Crea una copia di «Work hours», scrivi ${anno} in D1, ` +
+      'aggiungi il suo ID a DOCUMENTI_ORE nel .env di n8n e rilancia install-workflow.sh.',
+  );
+}
+
+const formatoFoglio = (d) => `${dueCifre(d.giorno)}/${dueCifre(d.mese)}/${d.anno}`;
+const etichettaGiorno = (d) => `${GIORNI[new Date(comeUtc(d)).getUTCDay()]} ${formatoFoglio(d)}`;
+
+// «M …» (sick) or «F …» (holiday): today, one day or a range of days.
+const TIPI = { m: 'M', malattia: 'M', f: 'F', ferie: 'F' };
+const parole = testo.split(' ');
+const posizioneTipo = parole.findIndex((parola) => Object.hasOwn(TIPI, parola));
+if (posizioneTipo >= 0) {
+  const tipo = TIPI[parole[posizioneTipo]];
+  const date = [];
+  for (const token of parole.filter((_, i) => i !== posizioneTipo)) {
+    if (token === 'oggi') {
+      date.push(oggi);
+    } else if (token === 'ieri') {
+      date.push(daUtc(comeUtc(oggi) - 86_400_000));
+    } else if (/^\d{1,2}[/,.]\d{1,2}([/,.](\d{2}|\d{4}))?$/.test(token)) {
+      const letta = leggiData(token.replace(/[,.]/g, '/'), oggi);
+      if (!letta) return rispondi(`La data «${token}» non esiste.`);
+      date.push(letta);
+    } else {
+      return rispondi(`Non ho capito «${testo}».\n\n${AIUTO}`);
+    }
+  }
+  if (date.length > 2) return rispondi(`Non ho capito «${testo}».\n\n${AIUTO}`);
+  const dal = date[0] ?? oggi;
+  const al = date[1] ?? dal;
+  if (comeUtc(al) < comeUtc(dal)) {
+    return rispondi('La seconda data viene prima della prima: scrivi prima il giorno di inizio.');
+  }
+  if (dal.anno !== al.anno) {
+    return rispondi('Un anno alla volta: dividi il periodo al 31 dicembre.');
+  }
+  if ((comeUtc(al) - comeUtc(dal)) / 86_400_000 >= 31) {
+    return rispondi('Al massimo 31 giorni per messaggio: dividi il periodo.');
+  }
+  const documentId = documentoDellAnno(dal.anno);
+  if (!documentId) return senzaDocumento(dal.anno);
+  const etichetta =
+    comeUtc(al) === comeUtc(dal)
+      ? etichettaGiorno(dal)
+      : `${etichettaGiorno(dal)} – ${etichettaGiorno(al)}`;
+  return {
+    json: {
+      azione: 'assenza',
+      chatId,
+      tipo,
+      etichetta,
+      richiesta: {
+        azione: 'assenza',
+        documentId,
+        tipo,
+        dal: formatoFoglio(dal),
+        al: formatoFoglio(al),
+      },
+    },
+  };
+}
+
 let data = oggi;
 const orari = [];
 for (const token of testo.split(' ')) {
@@ -134,17 +209,11 @@ if (inizio.ore === fine.ore && inizio.minuti === fine.minuti) {
   return rispondi('Inizio e fine sono uguali: controlla gli orari.');
 }
 
-const documentId = DOCUMENTI[data.anno];
-if (!documentId) {
-  return rispondi(
-    `Non ho il foglio del ${data.anno}. Crea una copia di «Work hours», scrivi ${data.anno} in D1, ` +
-      'aggiungi il suo ID a DOCUMENTI_ORE nel .env di n8n e rilancia install-workflow.sh.',
-  );
-}
+const documentId = documentoDellAnno(data.anno);
+if (!documentId) return senzaDocumento(data.anno);
 
 const foglio = MESI[data.mese - 1];
-const dataFoglio = `${dueCifre(data.giorno)}/${dueCifre(data.mese)}/${data.anno}`;
-const giorno = GIORNI[new Date(comeUtc(data)).getUTCDay()];
+const dataFoglio = formatoFoglio(data);
 return {
   json: {
     azione: 'scrivi',
@@ -152,10 +221,11 @@ return {
     documentId,
     foglio,
     dataFoglio,
-    etichetta: `${giorno} ${dataFoglio}`,
+    etichetta: etichettaGiorno(data),
     inizio: perFoglio(inizio),
     fine: perFoglio(fine),
     inizioTesto: perTesto(inizio),
     fineTesto: perTesto(fine),
+    richiesta: { documentId, foglio, dataFoglio, inizio: perFoglio(inizio), fine: perFoglio(fine) },
   },
 };

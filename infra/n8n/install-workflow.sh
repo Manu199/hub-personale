@@ -9,10 +9,14 @@
 # Run on the n8n container: sh /opt/n8n/install-workflow.sh
 set -eu
 cd /opt/n8n
-APPS_SCRIPT_URL=$(sed -n 's/^APPS_SCRIPT_URL=//p' .env)
-APPS_SCRIPT_SECRET=$(sed -n 's/^APPS_SCRIPT_SECRET=//p' .env)
-TELEGRAM_CHAT_ID=$(sed -n 's/^TELEGRAM_CHAT_ID=//p' .env)
-DOCUMENTI_ORE=$(sed -n 's/^DOCUMENTI_ORE=//p' .env | tr -d ' ')
+# Last value of a .env key, without carriage returns, spaces, quotes or `export`.
+leggi() {
+  sed -n "s/^[[:space:]]*\(export[[:space:]]\+\)\?$1[[:space:]]*=//p" .env | tail -n 1 | tr -d "\r\"' "
+}
+APPS_SCRIPT_URL=$(leggi APPS_SCRIPT_URL)
+APPS_SCRIPT_SECRET=$(leggi APPS_SCRIPT_SECRET)
+TELEGRAM_CHAT_ID=$(leggi TELEGRAM_CHAT_ID)
+DOCUMENTI_ORE=$(leggi DOCUMENTI_ORE)
 case "$APPS_SCRIPT_URL" in
   https://script.google.com/macros/s/*/exec) ;;
   *) echo "APPS_SCRIPT_URL in .env manca o non è l'URL di un'app web Apps Script." >&2; exit 1 ;;

@@ -15,12 +15,23 @@ Gira su n8n self-hosted (nessun limite di esecuzioni) in un container dedicato d
 | `ieri ok`     | 6.00.00 | 14.00.00 | ieri                 |
 | `/start`, `?` | —       | —        | risponde con l'aiuto |
 
+| Messaggio                | Cosa segna                                |
+| ------------------------ | ----------------------------------------- |
+| `M`                      | oggi malattia                             |
+| `M 7/12` oppure `M 7,12` | il 7 dicembre malattia                    |
+| `M 7,12 11,12`           | malattia dal 7 all'11 dicembre            |
+| `F …` (anche `ferie …`)  | come `M`, ma ferie: 8 h al giorno scalate |
+| `ieri M`, `ieri F`       | ieri                                      |
+
 - Maiuscole e spazi in più non contano; «oggi» è sempre quello di Roma.
 - Riscrivere lo stesso giorno **sostituisce** inizio e fine (le altre colonne sono formule e
   il bot non le tocca).
 - Una data senza anno più di un mese nel futuro vale per l'anno scorso (`ok 31/12` il 2 gennaio).
+- `M`/`F` scrivono la lettera nella colonna I dei giorni lavorativi e ne svuotano gli orari; sabati,
+  domeniche e festivi (colonna L del foglio) vengono saltati. Al massimo 31 giorni per messaggio,
+  anche a cavallo di due mesi. Segnare le ore di un giorno toglie la M/F.
 - Se il foglio del mese non c'è, il bot lo crea copiando il mese precedente: scrive il mese in A2,
-  svuota orari, netto, IRPEF e ferie del mese, e aggiorna le formule dei totali annui.
+  svuota orari, M/F, netto e IRPEF della busta, e riscrive le formule.
 - Risposta: `✅ Ven 04/12/2026: 6:00–14:00 (8:00 h)` + il totale del mese preso dal foglio.
 - Se qualcosa va storto (Google irraggiungibile, foglio non condiviso…) arriva un messaggio ⚠️.
 - Risponde solo alla tua chat (`TELEGRAM_CHAT_ID` nel `.env`); gli altri messaggi vengono ignorati.
@@ -31,6 +42,36 @@ Il foglio ha l'anno in D1, quindi ogni anno ha il suo documento. A gennaio: fai 
 «Work hours», scrivi il nuovo anno in D1, svuota gli orari e aggiungi il suo ID a `DOCUMENTI_ORE`
 nel `.env` di n8n, poi rilancia `sh /opt/n8n/install-workflow.sh`. Lo script già pubblicato apre il
 documento giusto da solo (è tuo, quindi può aprire anche la copia). Finché manca, il bot te lo ricorda invece di scrivere nel posto sbagliato.
+
+## Calcoli dello stipendio
+
+Gli importi stanno solo nel foglio, nella scheda **Parametri** (retribuzione, ERN, divisore orario,
+maggiorazioni, malattia, ferie/ROL/ex festività, INPS, addizionali, festività): ogni mese li legge
+da lì e si ricalcola da solo quando il bot o tu scrivete qualcosa.
+
+- Colonne per giorno (I–Q): `Tipo` (M/F), ore, ore di notte (22–6), giorno (`FEST`/`DOM`/`SAB`),
+  ore di malattia/ferie, ore della settimana, straordinario, extra in €, valore del giorno in €.
+- Riquadro F/G (lo legge anche QG): paga oraria, totale ore (G18), ore straordinarie, **lordo del
+  mese** (retribuzione + straordinari e maggiorazioni − ore feriali passate senza ore né M/F −
+  malattia oltre i giorni al 100%; a dicembre + tredicesima), **netto stimato** (INPS, IRPEF 2026 a
+  scaglioni con detrazioni e cuneo fiscale, addizionali), netto e IRPEF della busta (a mano),
+  scarto busta − stima, rateo di tredicesima, totali dell'anno, ferie maturate/usate/residue,
+  giorni di malattia, ROL ed ex festività maturati, ore non giustificate.
+- Colonne S/T: i passaggi del calcolo (Pasquetta, reddito annuo, IRPEF, detrazioni…).
+- I totali dell'anno sommano i mesi da Gennaio a quello del foglio con `INDIRECT`: la formula è la
+  stessa in ogni mese e un mese che manca conta zero.
+- Le ipotesi del netto stimato sono scritte anche in fondo a Parametri.
+- Come la busta: paga oraria = retribuzione / 173, quota giornaliera = retribuzione / 26; le ore di
+  domenica sono «mancato riposo» (+40%); festivi di domenica e festività soppresse (4 novembre,
+  Parametri F) sono pagati a parte come «festività non godute» (colonna R); ratei di tredicesima,
+  ferie, ROL ed ex festività dal mese di assunzione se lavorato almeno 15 giorni.
+
+Per scrivere le formule in un foglio che non le ha ancora (una volta sola): nell'editor Apps
+Script scegli la funzione **`sistemaFoglio`** ed eseguila. Crea Parametri se manca (senza importi:
+scrivi tu retribuzione mensile lorda in B2, ERN in B3 e, dalla busta, data di assunzione in B26,
+premio presenza in B27, detrazione annua in B28 e percentuale del bonus cuneo in B29), riscrive le formule di tutti i mesi e
+lascia stare quello che hai scritto a mano (netto, IRPEF, ferie della busta in G30/G31). Si può
+rieseguire quando vuoi.
 
 ## Come è fatto
 
@@ -43,7 +84,8 @@ Telegram ──HTTPS──▶ NPM (n8n.tuodominio.duckdns.org, solo /webhook/)
          → Scrivi nel foglio (POST all'Apps Script) → Conferma → Invia risposta
                       ▼
                     Apps Script dentro «Work hours» (gira come te): trova la riga, scrive
-                    Inizio/Fine, crea il mese se manca, risponde con le ore calcolate dal foglio
+                    Inizio/Fine (o M/F), crea il mese se manca, risponde con quello che calcola
+                    il foglio
 ```
 
 | File                     | Cosa contiene                                                                  |
@@ -110,8 +152,9 @@ echo '45 3 * * * root /opt/n8n/backup.sh >> /var/log/n8n-backup.log 2>&1' > /etc
       (_Avanzate → Vai a … (non sicuro) → Consenti_: lo script è tuo);
    4. copia l'URL dell'app web (`https://script.google.com/macros/s/…/exec`) in `APPS_SCRIPT_URL`
       nel `.env`.
-5. Se modifichi lo script: _Esegui il deployment → Gestisci deployment → ✏️ → Versione: Nuova
-   versione_, così l'URL resta lo stesso. Nel `.env` di QG: `WORK_HOURS_URL` = lo stesso URL,
+5. Se modifichi lo script: incolla la nuova versione mantenendo le due righe `SEGRETO` e
+   `SEGRETO_LETTURA` che hai già, poi _Esegui il deployment → Gestisci deployment → ✏️ → Versione:
+   Nuova versione_, così l'URL resta lo stesso. Nel `.env` di QG: `WORK_HOURS_URL` = lo stesso URL,
    `WORK_HOURS_SECRET` = `SEGRETO_LETTURA`, `WORK_HOURS_DOCUMENTS=2026=<ID del documento>`.
 6. **Nginx Proxy Manager** → _Proxy Hosts → Add_:
    - Domain `n8n.tuodominio.duckdns.org`, scheme `http`, IP `<IP-N8N>`, porta `5678`,

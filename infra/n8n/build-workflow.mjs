@@ -100,8 +100,8 @@ export function buildWorkflow() {
         'Da scrivere?',
         [660, 0],
         '={{ $json.azione }}',
-        { type: 'string', operation: 'equals' },
-        'scrivi',
+        { type: 'string', operation: 'notEquals' },
+        'rispondi',
       ),
       {
         id: 'http-scrivi-nel-foglio',
@@ -115,11 +115,11 @@ export function buildWorkflow() {
           sendBody: true,
           specifyBody: 'json',
           jsonBody:
-            "={{ JSON.stringify({ segreto: '__APPS_SCRIPT_SECRET__', documentId: $json.documentId, foglio: $json.foglio, dataFoglio: $json.dataFoglio, inizio: $json.inizio, fine: $json.fine }) }}",
+            "={{ JSON.stringify(Object.assign({ segreto: '__APPS_SCRIPT_SECRET__' }, $json.richiesta)) }}",
           // Apps Script answers with a redirect to the result: follow it.
           options: { timeout: 30_000, redirect: { redirect: { followRedirects: true } } },
         },
-        // Writing the same times twice is harmless.
+        // Writing the same times (or marking the same days) twice is harmless.
         retryOnFail: true,
         maxTries: 2,
         waitBetweenTries: 3000,
