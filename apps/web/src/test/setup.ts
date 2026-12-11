@@ -3,12 +3,15 @@ import '@testing-library/jest-dom/vitest';
 import { cleanup } from '@testing-library/react';
 import { afterEach } from 'vitest';
 import { configureItalianZodMessages } from '@qg/shared';
+import { loadPrivacyState } from '@/lib/privacy';
 
 configureItalianZodMessages();
 
 afterEach(() => {
   cleanup();
   localStorage.clear();
+  // Privacy mode lives in memory too: back to the (now empty) saved choice.
+  loadPrivacyState();
   document.documentElement.className = '';
 });
 

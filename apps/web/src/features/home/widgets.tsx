@@ -38,6 +38,7 @@ import {
   type WeatherIcon,
 } from '@qg/shared';
 import { QueryState } from '@/components/query-state';
+import { Sensitive } from '@/components/sensitive';
 import { Button } from '@/components/ui/button';
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -586,13 +587,20 @@ export function ExpensesWidget({ home }: { home: HomeData }) {
       <div className="flex items-center gap-3">
         <Wallet className="size-8 shrink-0 text-muted-foreground" aria-hidden />
         <div>
-          <p className="text-2xl font-semibold tabular-nums">{formatEuro(totalCents)}</p>
+          <p className="text-2xl font-semibold tabular-nums">
+            <Sensitive>{formatEuro(totalCents)}</Sensitive>
+          </p>
           <p className="text-sm text-muted-foreground">
-            {previousTotalCents === 0 && totalCents === 0
-              ? `Nessuna spesa a ${monthName}.`
-              : previousTotalCents === 0
-                ? `Spese di ${monthName} finora.`
-                : `${difference > 0 ? '+' : difference < 0 ? '−' : ''}${formatEuro(Math.abs(difference))} rispetto allo stesso periodo del mese scorso.`}
+            {previousTotalCents === 0 && totalCents === 0 ? (
+              `Nessuna spesa a ${monthName}.`
+            ) : previousTotalCents === 0 ? (
+              `Spese di ${monthName} finora.`
+            ) : (
+              <>
+                <Sensitive>{`${difference > 0 ? '+' : difference < 0 ? '−' : ''}${formatEuro(Math.abs(difference))}`}</Sensitive>{' '}
+                rispetto allo stesso periodo del mese scorso.
+              </>
+            )}
           </p>
         </div>
       </div>
@@ -627,20 +635,27 @@ export function WorkWidget() {
                 <BriefcaseBusiness className="size-8 shrink-0 text-muted-foreground" aria-hidden />
                 <div className="space-y-0.5">
                   <p className="text-2xl font-semibold tabular-nums">
-                    {formatWorkMinutes(data.totalMinutes)} h
+                    <Sensitive>{formatWorkMinutes(data.totalMinutes)} h</Sensitive>
                   </p>
                   <p className="text-sm text-muted-foreground">
                     {data.daysWorked === 1 ? '1 giorno' : `${String(data.daysWorked)} giorni`} a{' '}
                     {monthName} · ieri{' '}
-                    {data.yesterday.minutes === null
-                      ? 'riposo'
-                      : `${formatWorkMinutes(data.yesterday.minutes)} h`}
+                    <Sensitive>
+                      {data.yesterday.minutes === null
+                        ? 'riposo'
+                        : `${formatWorkMinutes(data.yesterday.minutes)} h`}
+                    </Sensitive>
                   </p>
                   {difference !== null && (
                     <p className="text-sm text-muted-foreground">
-                      {difference === 0
-                        ? 'Come lo stesso periodo del mese scorso.'
-                        : `${difference > 0 ? '+' : '−'}${formatWorkMinutes(Math.abs(difference))} h rispetto allo stesso periodo del mese scorso.`}
+                      {difference === 0 ? (
+                        'Come lo stesso periodo del mese scorso.'
+                      ) : (
+                        <>
+                          <Sensitive>{`${difference > 0 ? '+' : '−'}${formatWorkMinutes(Math.abs(difference))} h`}</Sensitive>{' '}
+                          rispetto allo stesso periodo del mese scorso.
+                        </>
+                      )}
                     </p>
                   )}
                   {data.stale && (
