@@ -1,12 +1,40 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
-import { HOME_WIDGET_IDS, addDays, type HomeData, type Weather } from '@qg/shared';
+import {
+  HOME_WIDGET_IDS,
+  addDays,
+  type HomeData,
+  type SchoolEvent,
+  type Weather,
+} from '@qg/shared';
 import { romeToday } from '@/lib/rome-time';
 import { habit } from '@/test/fixtures';
 import { findCall, jsonResponse, loggedInApi, renderRoute } from '@/test/render';
 
 const today = romeToday();
+
+function schoolEvent(
+  id: number,
+  date: string,
+  subject: string,
+  kind: SchoolEvent['kind'],
+): SchoolEvent {
+  return {
+    id,
+    title: kind === 'verifica' ? 'Verifica scritta' : 'Compiti',
+    subject,
+    kind,
+    description: '',
+    allDay: false,
+    start: `${date}T20:00:00.000Z`,
+    end: `${date}T21:00:00.000Z`,
+    sourceColor: null,
+    firstSeenAt: `${date}T00:00:00.000Z`,
+    updatedAt: `${date}T00:00:00.000Z`,
+    removedAt: null,
+  };
+}
 
 const HOME: HomeData = {
   date: today,
@@ -30,6 +58,12 @@ const HOME: HomeData = {
       },
     ],
     tomorrow: [],
+    schoolToday: [schoolEvent(1, today, 'Storia', 'verifica')],
+    schoolTomorrow: [
+      schoolEvent(2, addDays(today, 1), 'Informatica', 'verifica'),
+      schoolEvent(3, addDays(today, 1), 'Matematica', 'compito'),
+    ],
+    calendarColors: { '1': '#fde047' },
   },
   tasks: {
     overdue: [
@@ -115,7 +149,8 @@ describe('home', () => {
   it('shows the day from every module', async () => {
     homeApi();
     renderRoute('/');
-    expect(await screen.findByText('Verifica di reti')).toBeInTheDocument();
+    // In the highlights at the top and in the «Impegni» widget.
+    expect(await screen.findAllByText('Verifica di reti')).toHaveLength(2);
     expect(screen.getByText('Pagare la bolletta')).toBeInTheDocument();
     expect(screen.getByText('Bere acqua')).toBeInTheDocument();
     expect(screen.getByText('9 schede')).toBeInTheDocument();
@@ -138,8 +173,40 @@ describe('home', () => {
       }),
     });
     renderRoute('/');
-    await screen.findByText('Verifica di reti');
+    await screen.findAllByText('Verifica di reti');
     expect(screen.queryByText('Gita al lago')).not.toBeInTheDocument();
+  });
+
+  it('puts today’s tests and events at the top, and warns about tomorrow’s tests', async () => {
+    homeApi({
+      'GET /api/home': jsonResponse({
+        ...HOME,
+        widgets: HOME_WIDGET_IDS.map((id) => ({ id, visible: id !== 'agenda' })),
+      }),
+    });
+    renderRoute('/');
+    const top = await screen.findByRole('region', { name: 'In evidenza oggi' });
+    const test = within(top).getByRole('link', { name: /Verifica oggi/ });
+    expect(test).toHaveTextContent('Storia · Verifica scritta');
+    expect(test).toHaveAttribute('href', `/calendario?data=${today}`);
+    // A light calendar colour gets dark text.
+    const event = within(top).getByRole('link', { name: /Verifica di reti/ });
+    expect(event).toHaveStyle({ color: '#000000' });
+    expect(within(top).getByText(/Domani:/).parentElement).toHaveTextContent(
+      'Informatica · Verifica scritta',
+    );
+    expect(within(top).queryByText(/Matematica/)).not.toBeInTheDocument();
+  });
+
+  it('lists register events in «Impegni» next to the calendar', async () => {
+    homeApi();
+    renderRoute('/');
+    const widget = (await screen.findByText('Impegni')).closest('[data-slot="card"]');
+    expect(widget).not.toBeNull();
+    const card = within(widget as HTMLElement);
+    expect(card.getByText('Storia · Verifica scritta')).toBeInTheDocument();
+    expect(card.getAllByText('Registro · Verifica')).toHaveLength(2);
+    expect(card.getByText('Matematica · Compiti')).toBeInTheDocument();
   });
 
   it('previews and saves a quick capture', async () => {

@@ -27,6 +27,7 @@ import type { ExpenseService } from '../expenses/service';
 import type { HabitService } from '../habits/service';
 import type { ServiceMonitor } from '../homelab/monitor';
 import type { ReviewService } from '../review/service';
+import type { SchoolService } from '../school/service';
 import { getSetting, setSetting } from '../settings/repo';
 import { toTaskOccurrence, type TaskService } from '../tasks/service';
 
@@ -53,6 +54,7 @@ export interface HomeDeps {
   bookmarks: BookmarkService;
   expenses: ExpenseService;
   homelab: ServiceMonitor;
+  school: SchoolService;
   now: () => number;
 }
 
@@ -103,6 +105,11 @@ export class HomeService {
         ),
         tomorrow: agendaEvents.filter((event) =>
           startsOn(event.start, event.allDay, event.end, tomorrow),
+        ),
+        schoolToday: this.deps.school.events(today, tomorrow),
+        schoolTomorrow: this.deps.school.events(tomorrow, addDays(today, 2)),
+        calendarColors: Object.fromEntries(
+          this.deps.calendars.list().map((calendar) => [String(calendar.id), calendar.color]),
         ),
       },
       tasks: {

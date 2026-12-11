@@ -3,6 +3,7 @@ import { eventOccurrenceSchema, taskOccurrenceSchema } from './calendar';
 import { ENTRY_BODY_MAX } from './diary';
 import { habitSchema } from './habits';
 import { reviewCountsSchema } from './review';
+import { schoolEventSchema } from './school';
 
 export const HOME_WIDGET_IDS = [
   'capture',
@@ -69,6 +70,11 @@ export const homeSchema = z.object({
   agenda: z.object({
     today: z.array(eventOccurrenceSchema),
     tomorrow: z.array(eventOccurrenceSchema),
+    /** School register events (tests, homework, appointments) of today and tomorrow. */
+    schoolToday: z.array(schoolEventSchema),
+    schoolTomorrow: z.array(schoolEventSchema),
+    /** Calendar id → colour, to mark each event with its calendar. */
+    calendarColors: z.record(z.string(), z.string()),
   }),
   tasks: z.object({
     overdue: z.array(taskOccurrenceSchema),

@@ -31,7 +31,6 @@ import {
   formatEuro,
   formatWorkMinutes,
   parseCapture,
-  type EventOccurrence,
   type HomeData,
   type TaskOccurrence,
   type WatchlistItem,
@@ -54,6 +53,8 @@ import { formatCalendarDate, formatTime } from '@/lib/format';
 import { useLiveQuote } from '@/lib/live';
 import { romeToday } from '@/lib/rome-time';
 import { cn } from '@/lib/utils';
+import { SCHOOL_KINDS } from '@/features/school/kinds';
+import { agendaItems, type AgendaItem } from './agenda-items';
 import { useCapture, useWeather } from './api';
 
 function WidgetCard({
@@ -270,24 +271,31 @@ export function WeatherWidget() {
 
 // --- Agenda and to-do ------------------------------------------------------------------------
 
-function eventTime(event: EventOccurrence): string {
-  if (event.allDay) return 'Tutto il giorno';
-  return `${formatTime(new Date(event.start))}–${formatTime(new Date(event.end))}`;
-}
-
-function EventList({ events, empty }: { events: EventOccurrence[]; empty: string }) {
-  if (events.length === 0) return <Empty>{empty}</Empty>;
+function AgendaList({ items, empty }: { items: AgendaItem[]; empty: string }) {
+  if (items.length === 0) return <Empty>{empty}</Empty>;
   return (
     <ul className="space-y-1.5">
-      {events.map((event) => (
-        <li key={event.key} className="flex gap-3 text-sm">
-          <span className="w-24 shrink-0 text-muted-foreground tabular-nums">
-            {eventTime(event)}
-          </span>
+      {items.map((item) => (
+        <li
+          key={item.key}
+          className={cn(
+            'flex gap-3 rounded-md border-l-4 py-1 pl-2 text-sm',
+            item.kind === 'verifica' && 'bg-red-50 dark:bg-red-950/40',
+          )}
+          style={{ borderLeftColor: item.color }}
+        >
+          <span className="w-24 shrink-0 text-muted-foreground tabular-nums">{item.time}</span>
           <span className="min-w-0">
-            <span className="font-medium">{event.title}</span>
-            {event.location && (
-              <span className="block truncate text-xs text-muted-foreground">{event.location}</span>
+            <span className={cn('font-medium', item.kind === 'verifica' && 'font-bold')}>
+              {item.title}
+            </span>
+            {item.kind && (
+              <span className="block text-xs font-semibold" style={{ color: item.color }}>
+                Registro · {SCHOOL_KINDS[item.kind].label}
+              </span>
+            )}
+            {item.location && (
+              <span className="block truncate text-xs text-muted-foreground">{item.location}</span>
             )}
           </span>
         </li>
@@ -297,7 +305,6 @@ function EventList({ events, empty }: { events: EventOccurrence[]; empty: string
 }
 
 export function AgendaWidget({ home }: { home: HomeData }) {
-  const tomorrow = home.agenda.tomorrow;
   return (
     <WidgetCard title="Impegni" link={{ to: `/calendario?data=${home.date}`, label: 'Calendario' }}>
       <div className="space-y-4">
@@ -305,13 +312,13 @@ export function AgendaWidget({ home }: { home: HomeData }) {
           <h3 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
             Oggi
           </h3>
-          <EventList events={home.agenda.today} empty="Nessun impegno oggi." />
+          <AgendaList items={agendaItems(home, 'today')} empty="Nessun impegno oggi." />
         </section>
         <section className="space-y-2">
           <h3 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
             Domani
           </h3>
-          <EventList events={tomorrow} empty="Niente in programma domani." />
+          <AgendaList items={agendaItems(home, 'tomorrow')} empty="Niente in programma domani." />
         </section>
       </div>
     </WidgetCard>
