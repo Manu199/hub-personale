@@ -7,7 +7,7 @@ const OPTIONS: { value: ThemePreference; label: string; description: string; ico
   [
     { value: 'light', label: 'Chiaro', description: 'Sempre chiaro', icon: Sun },
     { value: 'dark', label: 'Scuro', description: 'Sempre scuro', icon: Moon },
-    { value: 'system', label: 'Sistema', description: 'Segue il dispositivo', icon: Monitor },
+    { value: 'system', label: 'Automatico', description: 'Segue il dispositivo', icon: Monitor },
   ];
 
 export function AppearancePage() {

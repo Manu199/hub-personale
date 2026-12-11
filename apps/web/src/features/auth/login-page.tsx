@@ -4,8 +4,9 @@ import { ArrowLeft, KeyRound, Loader2, LogIn, ShieldCheck } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { Navigate, useSearchParams } from 'react-router';
-import { APP_NAME, APP_SHORT_NAME, loginRequestSchema, type LoginRequest } from '@qg/shared';
+import { loginRequestSchema, type LoginRequest } from '@qg/shared';
 import { FormError } from '@/components/form-error';
+import { QGLogo } from '@/components/qg-logo';
 import { PasswordInput } from '@/components/password-input';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -36,14 +37,11 @@ export function LoginPage() {
   if (session.data?.authenticated) return <Navigate to={next} replace />;
 
   return (
-    <main className="flex min-h-dvh items-center justify-center bg-muted/30 px-4 py-10">
+    <main className="flex min-h-dvh items-center justify-center px-4 py-10">
       <div className="w-full max-w-sm space-y-6">
-        <div className="flex flex-col items-center gap-3 text-center">
-          <span className="flex size-12 items-center justify-center rounded-xl bg-primary text-sm font-bold text-primary-foreground">
-            {APP_SHORT_NAME}
-          </span>
-          <h1 className="text-xl font-semibold tracking-tight">{APP_NAME}</h1>
-        </div>
+        <h1 className="flex justify-center">
+          <QGLogo size={32} />
+        </h1>
         {step === 'password' ? (
           <PasswordStep
             notice={notice}

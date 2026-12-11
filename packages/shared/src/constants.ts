@@ -1,5 +1,5 @@
 /** Full product name, shown in the UI and in the PWA manifest. */
-export const APP_NAME = 'Quartier Generale';
+export const APP_NAME = 'QG · Quartier Generale';
 
 /** Short name: PWA home-screen label and Nextcloud root folder (`/QG/...`). */
 export const APP_SHORT_NAME = 'QG';

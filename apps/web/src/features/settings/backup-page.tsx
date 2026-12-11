@@ -159,7 +159,7 @@ function BackupRow({ backup, folder }: { backup: Backup; folder: string }) {
   return (
     <li className="flex flex-wrap items-center gap-3 px-3 py-2.5 text-sm">
       {backup.status === 'ok' ? (
-        <CheckCircle2 className="size-4 shrink-0 text-emerald-500" aria-label="Riuscito" />
+        <CheckCircle2 className="size-4 shrink-0 text-success" aria-label="Riuscito" />
       ) : backup.status === 'running' ? (
         <Loader2 className="size-4 shrink-0 animate-spin" aria-label="In corso" />
       ) : (

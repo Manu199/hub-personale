@@ -329,7 +329,7 @@ function PaletteBody({ onClose }: { onClose: () => void }) {
                             part.hit ? (
                               <mark
                                 key={index}
-                                className="rounded-sm bg-yellow-200/70 px-0.5 text-foreground dark:bg-yellow-500/30"
+                                className="rounded-sm bg-warning/25 px-0.5 text-foreground"
                               >
                                 {part.text}
                               </mark>

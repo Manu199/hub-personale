@@ -73,9 +73,9 @@ describe('HOTP / TOTP', () => {
 
 describe('totpUri', () => {
   it('builds the otpauth URI that authenticator apps expect', () => {
-    const uri = totpUri('JBSWY3DPEHPK3PXP', 'Quartier Generale', 'QG');
+    const uri = totpUri('JBSWY3DPEHPK3PXP', 'QG · Quartier Generale', 'QG');
     expect(uri).toBe(
-      'otpauth://totp/Quartier%20Generale%3AQG?secret=JBSWY3DPEHPK3PXP&issuer=Quartier+Generale&algorithm=SHA1&digits=6&period=30',
+      'otpauth://totp/QG%20%C2%B7%20Quartier%20Generale%3AQG?secret=JBSWY3DPEHPK3PXP&issuer=QG+%C2%B7+Quartier+Generale&algorithm=SHA1&digits=6&period=30',
     );
   });
 });

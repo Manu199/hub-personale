@@ -1,4 +1,4 @@
-# CLAUDE.md — Quartier Generale (QG)
+# CLAUDE.md — QG · Quartier Generale
 
 Single-user personal command center (diary, calendar, Nextcloud drive, stocks, habits, spaced
 repetition) running in the owner's homelab. Full spec: `docs/PROMPT.md`. Approved plan:
@@ -249,3 +249,17 @@ Maintenance CLI inside the container: `docker compose exec qg node dist/cli.js <
   `test/fake-sogi.ts` (`withSogi`), real answer in `fixtures/sogi/agenda-reale.txt`. Web: `features/school/`, merged into the calendar page as a
   third read-only event kind. e2e servers start with an empty agenda file (`.e2e-data/<project>/
 sogi-agenda.json`); `school.spec.ts` fills it and leaves only a September event.
+- **Identity («QG · Quartier Generale», icon «Tre livelli»)**: the kit lives in `brand/` as
+  delivered (ignored by ESLint/Prettier). `brand/code/qg-theme.css` is the **only source of
+  colours**: `index.css` imports it and maps the shadcn names (`--background`, `--primary`…) to the
+  `--qg-*` tokens; `vite.config.ts` reads the page backgrounds from it for the manifest and the
+  `theme-color` metas. In components use tokens only (`text-success`, `bg-warning/10`,
+  `text-status-foreground` on a full status background), never Tailwind palette colours or hex;
+  the exceptions are colours chosen by the user (calendars, categories, habits), with text from
+  `lib/readable-on.ts`. Canvas charts read the variables with `getComputedStyle`.
+- **Theme**: `<html data-theme="light|dark">`, no attribute = «Automatico» (the CSS follows the
+  system); the `dark:` variant covers both. `public/theme-init.js` (before the first paint) and
+  `app/theme.tsx` must do the same job. The start-up screen is static markup in `index.html`,
+  same look as `SplashScreen`.
+- **Icons**: copies of `brand/icons/` in `apps/web/public/icons/`; the manifest uses the light set
+  (manifests have no dark variant). Logo: `components/qg-logo.tsx`; font Inter, self-hosted.

@@ -38,10 +38,7 @@ export function QuoteBadges({
   return (
     <span className="flex flex-wrap items-center gap-1">
       {quote.stale ? (
-        <Badge
-          variant="outline"
-          className="gap-1 border-amber-500/50 text-amber-700 dark:text-amber-400"
-        >
+        <Badge variant="outline" className="gap-1 border-warning/50 text-warning">
           <TriangleAlert className="size-3" aria-hidden />
           Non aggiornato
         </Badge>
@@ -51,10 +48,7 @@ export function QuoteBadges({
           Ritardato
         </Badge>
       ) : (
-        <Badge
-          variant="outline"
-          className="gap-1 border-emerald-500/50 text-emerald-700 dark:text-emerald-400"
-        >
+        <Badge variant="outline" className="gap-1 border-success/50 text-success">
           <Radio className="size-3" aria-hidden />
           Tempo reale
         </Badge>
@@ -97,7 +91,7 @@ export function Sparkline({
       viewBox={`0 0 ${String(width)} ${String(height)}`}
       className={cn(
         'h-8 w-24',
-        up === null ? 'text-muted-foreground' : up ? 'text-emerald-500' : 'text-red-500',
+        up === null ? 'text-muted-foreground' : up ? 'text-success' : 'text-destructive',
       )}
       role="img"
       aria-label={label}

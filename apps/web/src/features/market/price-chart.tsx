@@ -23,10 +23,17 @@ function romeSeconds(utcSeconds: number): UTCTimestamp {
   return (utcSeconds + offset) as UTCTimestamp;
 }
 
-const COLORS = {
-  light: { text: '#52525b', grid: '#f4f4f5', up: '#059669', down: '#dc2626' },
-  dark: { text: '#a1a1aa', grid: '#27272a', up: '#34d399', down: '#f87171' },
-};
+/** The library draws on a canvas and wants real values: the theme's, as they are right now. */
+function themeColors(element: HTMLElement) {
+  const style = getComputedStyle(element);
+  const read = (name: string) => style.getPropertyValue(name).trim();
+  return {
+    text: read('--qg-text-muted'),
+    grid: read('--qg-surface-2'),
+    up: read('--qg-success'),
+    down: read('--qg-danger'),
+  };
+}
 
 /** Area chart of a symbol's history, green or red with the period's direction. */
 export function PriceChart({ history, intraday }: { history: History; intraday: boolean }) {
@@ -38,7 +45,7 @@ export function PriceChart({ history, intraday }: { history: History; intraday: 
   useEffect(() => {
     const element = container.current;
     if (!element) return;
-    const colors = COLORS[resolved];
+    const colors = themeColors(element);
     const created = createChart(element, {
       autoSize: true,
       layout: {
@@ -64,10 +71,10 @@ export function PriceChart({ history, intraday }: { history: History; intraday: 
 
   useEffect(() => {
     const current = series.current;
-    if (!current || !chart.current) return;
+    if (!current || !chart.current || !container.current) return;
     const points = history.points;
     const up = points.length < 2 || (points.at(-1)?.close ?? 0) >= (points[0]?.close ?? 0);
-    const colors = COLORS[resolved];
+    const colors = themeColors(container.current);
     const line = up ? colors.up : colors.down;
     current.applyOptions({
       lineColor: line,

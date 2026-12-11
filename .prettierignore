@@ -8,3 +8,4 @@ playwright-report/
 .e2e-data/
 pnpm-workspace.yaml
 .preview-data/
+brand/

@@ -13,10 +13,7 @@ function Snippet({ text }: { text: string }) {
     <>
       {snippetParts(text).map((part, index) =>
         part.hit ? (
-          <mark
-            key={index}
-            className="rounded bg-amber-200/70 px-0.5 text-foreground dark:bg-amber-500/30"
-          >
+          <mark key={index} className="rounded bg-warning/25 px-0.5 text-foreground">
             {part.text}
           </mark>
         ) : (
@@ -38,10 +35,10 @@ export function EntryFlags({
     entry.important && {
       icon: Star,
       label: 'Importante',
-      className: 'fill-amber-400 text-amber-500',
+      className: 'fill-warning text-warning',
     },
-    entry.pinned && { icon: Pin, label: 'Fissata in alto', className: 'text-sky-600' },
-    entry.review && { icon: Repeat2, label: 'Da rivedere', className: 'text-violet-600' },
+    entry.pinned && { icon: Pin, label: 'Fissata in alto', className: 'text-primary' },
+    entry.review && { icon: Repeat2, label: 'Da rivedere', className: 'text-primary' },
     entry.private && { icon: Lock, label: 'Privata', className: 'text-muted-foreground' },
   ].filter((flag) => flag !== false);
   if (flags.length === 0) return null;

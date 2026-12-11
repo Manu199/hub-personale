@@ -237,7 +237,7 @@ function HabitCard({
               <Flame
                 className={cn(
                   'size-4',
-                  habit.streak > 0 ? 'text-orange-500' : 'text-muted-foreground',
+                  habit.streak > 0 ? 'text-warning' : 'text-muted-foreground',
                 )}
                 aria-hidden
               />
@@ -293,7 +293,7 @@ function HabitCard({
           <AlertDialogFooter>
             <AlertDialogCancel>Annulla</AlertDialogCancel>
             <AlertDialogAction
-              className="bg-destructive text-white hover:bg-destructive/90"
+              className="bg-destructive text-status-foreground hover:bg-destructive/90"
               onClick={() => {
                 remove
                   .mutateAsync(habit.id)

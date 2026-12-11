@@ -24,7 +24,7 @@ function ErrorView({ notFound }: { notFound: boolean }) {
       </h1>
       <p className="text-sm text-muted-foreground">
         {notFound
-          ? 'L’indirizzo non corrisponde a nessuna pagina di Quartier Generale.'
+          ? 'L’indirizzo non corrisponde a nessuna pagina di QG · Quartier Generale.'
           : 'Si è verificato un errore imprevisto in questa pagina. Il resto dell’app funziona ancora.'}
       </p>
       <div className="flex gap-2">

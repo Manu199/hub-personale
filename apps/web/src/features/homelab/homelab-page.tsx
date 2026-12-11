@@ -183,7 +183,7 @@ function Meter({ label, value, detail }: { label: string; value: number; detail:
         <div
           className={cn(
             'h-2 rounded-full',
-            percent >= 90 ? 'bg-destructive' : percent >= 75 ? 'bg-amber-500' : 'bg-primary/70',
+            percent >= 90 ? 'bg-destructive' : percent >= 75 ? 'bg-warning' : 'bg-primary/70',
           )}
           style={{ width: `${String(percent)}%` }}
         />
@@ -278,9 +278,7 @@ function ProxmoxCard({ status }: { status: ProxmoxStatus }) {
                     <span
                       className={cn(
                         'rounded-full px-2 py-0.5 text-xs',
-                        running
-                          ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
-                          : 'bg-muted text-muted-foreground',
+                        running ? 'bg-success/10 text-success' : 'bg-muted text-muted-foreground',
                       )}
                     >
                       {running ? 'acceso' : guest.status === 'stopped' ? 'spento' : guest.status}
@@ -309,7 +307,7 @@ function StatusDot({ status }: { status: Service['status'] }) {
     <span
       className={cn(
         'inline-block size-2.5 shrink-0 rounded-full',
-        status === 'up' && 'bg-emerald-500',
+        status === 'up' && 'bg-success',
         status === 'down' && 'bg-destructive',
         status === 'unknown' && 'bg-muted-foreground/50',
       )}
@@ -342,8 +340,8 @@ function HistoryStrip({ history }: { history: (number | null)[] }) {
             className={cn(
               'flex-1 rounded-[2px]',
               value === null && 'bg-muted',
-              value === 1 && 'bg-emerald-500/80',
-              value !== null && value < 1 && value >= 0.9 && 'bg-amber-400',
+              value === 1 && 'bg-success/80',
+              value !== null && value < 1 && value >= 0.9 && 'bg-warning',
               value !== null && value < 0.9 && 'bg-destructive/80',
             )}
           >
@@ -410,7 +408,7 @@ function ServiceCard({
               className={cn(
                 'font-medium',
                 service.status === 'down' && 'text-destructive',
-                service.status === 'up' && 'text-emerald-700 dark:text-emerald-400',
+                service.status === 'up' && 'text-success',
               )}
             >
               {STATUS_TEXT[service.status]}

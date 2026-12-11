@@ -55,7 +55,7 @@ export function TwoFactorCard({ status }: { status: SecurityStatus }) {
         {status.totpEnabled && (
           <p
             className={
-              lowCodes ? 'text-sm font-medium text-amber-600' : 'text-sm text-muted-foreground'
+              lowCodes ? 'text-sm font-medium text-warning' : 'text-sm text-muted-foreground'
             }
           >
             Codici di recupero rimasti: {status.recoveryCodesLeft} su 10.

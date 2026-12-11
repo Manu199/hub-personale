@@ -1,0 +1,93 @@
+/* =========================================================
+   QG · Quartier Generale: token di colore (light + dark)
+   Tema chiaro di default; il tema scuro si attiva con
+   <html data-theme="dark"> oppure in automatico seguendo
+   il sistema quando data-theme non è impostato.
+   ========================================================= */
+
+:root {
+  /* Marchio: i tre livelli */
+  --qg-layer-top: #7FC6C0;
+  --qg-layer-mid: #1F6F78;
+  --qg-layer-bot: #0E3B43;
+
+  /* Superfici */
+  --qg-bg: #F2F5F4;          /* sfondo pagina */
+  --qg-surface: #FFFFFF;     /* card, pannelli */
+  --qg-surface-2: #E8EEED;   /* hover, input, righe alternate */
+  --qg-border: #D5DFDD;
+
+  /* Testo */
+  --qg-text: #0E2A2E;
+  --qg-text-muted: #4A6266;
+
+  /* Azioni */
+  --qg-primary: #1F6F78;     /* bottoni, link, selezione */
+  --qg-primary-hover: #185A62;
+  --qg-on-primary: #FFFFFF;
+  --qg-primary-soft: #DCEFEC; /* badge, sfondo voce attiva */
+  --qg-focus: #1F6F78;
+
+  /* Stati (anche per le azioni: su/giù) */
+  --qg-success: #1E7A4F;
+  --qg-danger: #B3362B;
+  --qg-warning: #9A6A00;
+
+  --qg-radius: 12px;
+  --qg-font: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  --qg-layer-top: #A8DCD6;
+  --qg-layer-mid: #4FA39E;
+  --qg-layer-bot: #2A6E70;
+
+  --qg-bg: #0B1A1C;
+  --qg-surface: #12272A;
+  --qg-surface-2: #193538;
+  --qg-border: #24403F;
+
+  --qg-text: #E6F0EE;
+  --qg-text-muted: #9DB5B2;
+
+  --qg-primary: #7FC6C0;
+  --qg-primary-hover: #9AD5D0;
+  --qg-on-primary: #0B1A1C;
+  --qg-primary-soft: #173C3D;
+  --qg-focus: #A8DCD6;
+
+  --qg-success: #5CC98F;
+  --qg-danger: #F08A80;
+  --qg-warning: #E5B94E;
+  color-scheme: dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    --qg-layer-top: #A8DCD6;
+    --qg-layer-mid: #4FA39E;
+    --qg-layer-bot: #2A6E70;
+    --qg-bg: #0B1A1C;
+    --qg-surface: #12272A;
+    --qg-surface-2: #193538;
+    --qg-border: #24403F;
+    --qg-text: #E6F0EE;
+    --qg-text-muted: #9DB5B2;
+    --qg-primary: #7FC6C0;
+    --qg-primary-hover: #9AD5D0;
+    --qg-on-primary: #0B1A1C;
+    --qg-primary-soft: #173C3D;
+    --qg-focus: #A8DCD6;
+    --qg-success: #5CC98F;
+    --qg-danger: #F08A80;
+    --qg-warning: #E5B94E;
+    color-scheme: dark;
+  }
+}
+
+body {
+  background: var(--qg-bg);
+  color: var(--qg-text);
+  font-family: var(--qg-font);
+}

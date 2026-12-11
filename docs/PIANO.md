@@ -1,4 +1,4 @@
-# Quartier Generale (QG) — Piano di progetto
+# QG · Quartier Generale — Piano di progetto
 
 > Stato: **approvato il 01/12/2026** · redatto il 01/12/2026
 > Le scelte emerse durante lo sviluppo (ESLint 10 + jsx-a11y-x, `PUBLIC_URL` anticipato) sono nel registro decisioni di `CLAUDE.md`.
@@ -10,7 +10,7 @@
 
 | Tema     | Decisione                                                                                                                                                                         |
 | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Nome     | **Quartier Generale**, abbreviato **QG** (nome breve della PWA, cartella Nextcloud `/QG/…`, scope dei pacchetti `@qg/*`)                                                          |
+| Nome     | **QG · Quartier Generale**, abbreviato **QG** (nome breve della PWA, cartella Nextcloud `/QG/…`, scope dei pacchetti `@qg/*`)                                                     |
 | Password | **Cambiabile dal sito.** L'hash in `.env` serve solo al primo avvio; dopo un cambio dalle Impostazioni vale l'hash nel DB. Comando di reset da terminale per quando la dimentichi |
 | Voci 🔒  | **Cifrate sul disco** con una passphrase separata dalla password di login (dettagli al §5)                                                                                        |
 | Docker   | Installi **Docker Desktop** su questo PC: verifico immagine, healthcheck e volume a ogni fase                                                                                     |

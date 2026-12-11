@@ -1,6 +1,7 @@
 import { Loader2, LogOut, MoreHorizontal, Search } from 'lucide-react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router';
-import { APP_NAME, APP_SHORT_NAME } from '@qg/shared';
+import { APP_NAME } from '@qg/shared';
+import { QGLogo } from '@/components/qg-logo';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
@@ -73,13 +74,14 @@ function Shell() {
   );
 }
 
-function Logo({ withName }: { withName: boolean }) {
+function Logo() {
   return (
-    <NavLink to="/" className="flex items-center gap-2 font-semibold" aria-label={APP_NAME}>
-      <span className="flex size-8 items-center justify-center rounded-lg bg-primary text-xs font-bold text-primary-foreground">
-        {APP_SHORT_NAME}
-      </span>
-      {withName && <span>{APP_NAME}</span>}
+    <NavLink
+      to="/"
+      className="inline-flex rounded-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+      aria-label={APP_NAME}
+    >
+      <QGLogo />
     </NavLink>
   );
 }
@@ -89,7 +91,7 @@ function Sidebar() {
   return (
     <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col border-r bg-sidebar px-3 py-4 md:flex">
       <div className="px-2 pb-4">
-        <Logo withName />
+        <Logo />
       </div>
       <button
         type="button"
@@ -156,7 +158,7 @@ function MobileHeader() {
   return (
     <header className="sticky top-0 z-20 border-b bg-background/85 pt-[env(safe-area-inset-top)] backdrop-blur md:hidden">
       <div className="flex h-12 items-center justify-between px-4">
-        <Logo withName />
+        <Logo />
         <div className="flex items-center gap-1">
           <PrivacyToggle />
           <Button variant="ghost" size="icon" aria-label="Cerca" onClick={openCommandPalette}>
@@ -176,7 +178,7 @@ function BottomNav() {
     cn(
       'flex min-h-14 w-full flex-col items-center justify-center gap-0.5 text-xs font-medium transition-colors',
       'focus-visible:bg-accent focus-visible:outline-none',
-      active ? 'text-foreground' : 'text-muted-foreground',
+      active ? 'text-primary' : 'text-muted-foreground',
     );
   return (
     <nav

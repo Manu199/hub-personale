@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useState, type ReactNode } from 'react';
 import { THEME_STORAGE_KEY, ThemeContext, type ThemePreference } from './theme-context';
 
 function readPreference(): ThemePreference {
@@ -7,6 +7,25 @@ function readPreference(): ThemePreference {
     return stored === 'light' || stored === 'dark' ? stored : 'system';
   } catch {
     return 'system';
+  }
+}
+
+/**
+ * Same job as public/theme-init.js: no attribute means «Automatico» (the CSS follows the system),
+ * and the browser bar colour follows the choice through the `media` of its two <meta> tags.
+ */
+function applyTheme(preference: ThemePreference) {
+  const root = document.documentElement;
+  if (preference === 'system') delete root.dataset.theme;
+  else root.dataset.theme = preference;
+  for (const meta of document.querySelectorAll<HTMLMetaElement>('meta[data-scheme]')) {
+    const scheme = meta.dataset.scheme ?? 'light';
+    meta.media =
+      preference === 'system'
+        ? `(prefers-color-scheme: ${scheme})`
+        : preference === scheme
+          ? 'all'
+          : 'not all';
   }
 }
 
@@ -29,11 +48,11 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 
   const resolved = preference === 'system' ? (systemDark ? 'dark' : 'light') : preference;
 
-  useEffect(() => {
-    const root = document.documentElement;
-    root.classList.toggle('dark', resolved === 'dark');
-    root.style.colorScheme = resolved;
-  }, [resolved]);
+  // Layout effect: components that read the colours in their own effects (the price chart) must
+  // already find the new theme applied.
+  useLayoutEffect(() => {
+    applyTheme(preference);
+  }, [preference]);
 
   const setPreference = useCallback((next: ThemePreference) => {
     setPreferenceState(next);

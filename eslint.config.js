@@ -17,6 +17,8 @@ export default defineConfig(
       'playwright-report/**',
       'test-results/**',
       'apps/api/src/db/migrations/**',
+      // Identity kit, kept as delivered (the app has its own adapted copy of the logo).
+      'brand/**',
       // Plain browser script loaded before React (kept ES5 for the earliest possible paint).
       'apps/web/public/**',
     ],

@@ -98,10 +98,11 @@ describe('theme', () => {
     const dark = await screen.findByRole('radio', { name: /Scuro/ });
     await userEvent.click(dark);
     expect(dark).toHaveAttribute('aria-checked', 'true');
-    expect(document.documentElement).toHaveClass('dark');
+    expect(document.documentElement).toHaveAttribute('data-theme', 'dark');
     expect(localStorage.getItem('qg-theme')).toBe('dark');
 
-    await userEvent.click(screen.getByRole('radio', { name: /Sistema/ }));
+    await userEvent.click(screen.getByRole('radio', { name: /Automatico/ }));
+    expect(document.documentElement).not.toHaveAttribute('data-theme');
     expect(localStorage.getItem('qg-theme')).toBeNull();
   });
 });

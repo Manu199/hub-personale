@@ -66,8 +66,8 @@ self.addEventListener('push', (event: PushEvent) => {
     self.registration.showNotification(payload.title, {
       body: payload.body,
       tag: payload.tag,
-      icon: '/pwa-192x192.png',
-      badge: '/pwa-64x64.png',
+      icon: '/icons/icon-light-192.png',
+      badge: '/icons/icon-light-192.png',
       data: { url: payload.url },
     }),
   );

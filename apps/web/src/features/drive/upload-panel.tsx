@@ -83,7 +83,7 @@ function UploadRow({ item }: { item: UploadItem }) {
     <li className="space-y-1 px-3 py-2">
       <div className="flex items-center gap-2">
         {item.status === 'done' && (
-          <CheckCircle2 className="size-4 shrink-0 text-green-600" aria-hidden />
+          <CheckCircle2 className="size-4 shrink-0 text-success" aria-hidden />
         )}
         {item.status === 'error' && (
           <XCircle className="size-4 shrink-0 text-destructive" aria-hidden />
@@ -133,7 +133,7 @@ function UploadRow({ item }: { item: UploadItem }) {
           <div
             className={cn(
               'h-full rounded-full transition-[width]',
-              item.status === 'waiting' ? 'bg-amber-500' : 'bg-primary',
+              item.status === 'waiting' ? 'bg-warning' : 'bg-primary',
             )}
             style={{ width: `${String(percent)}%` }}
           />

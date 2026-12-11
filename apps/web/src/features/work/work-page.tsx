@@ -138,7 +138,7 @@ function MonthView({ work }: { work: WorkMonth }) {
   return (
     <div className="space-y-4">
       {work.stale && (
-        <p className="text-sm text-amber-700 dark:text-amber-400">
+        <p className="text-sm text-warning">
           Google non risponde: sono i dati salvati alle {formatTime(new Date(work.fetchedAt))} del{' '}
           {formatCalendarDate(work.fetchedAt.slice(0, 10))}.
         </p>

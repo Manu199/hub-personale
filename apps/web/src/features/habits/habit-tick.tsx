@@ -61,7 +61,7 @@ export function HabitTick({ habit }: { habit: Habit }) {
       <span
         className={cn(
           'min-w-12 text-center text-sm font-semibold tabular-nums',
-          reached && 'text-emerald-600 dark:text-emerald-400',
+          reached && 'text-success',
         )}
         aria-label={`${String(progress)} su ${String(habit.target)}${habit.frequency === 'weekly' ? ' questa settimana' : ' oggi'}`}
       >

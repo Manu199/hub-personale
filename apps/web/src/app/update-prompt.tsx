@@ -28,7 +28,7 @@ export function UpdatePrompt() {
     if (!needRefresh) return;
     toast('Nuova versione disponibile', {
       id: TOAST_ID,
-      description: 'Aggiorna per usare l’ultima versione di Quartier Generale.',
+      description: 'Aggiorna per usare l’ultima versione di QG · Quartier Generale.',
       duration: Number.POSITIVE_INFINITY,
       action: { label: 'Aggiorna', onClick: () => void updateServiceWorker(true) },
       cancel: { label: 'Più tardi', onClick: () => setNeedRefresh(false) },

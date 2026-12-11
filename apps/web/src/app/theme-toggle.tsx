@@ -5,7 +5,7 @@ import { useTheme, type ThemePreference } from './theme-context';
 const OPTIONS: { value: ThemePreference; label: string; icon: LucideIcon }[] = [
   { value: 'light', label: 'Tema chiaro', icon: Sun },
   { value: 'dark', label: 'Tema scuro', icon: Moon },
-  { value: 'system', label: 'Tema di sistema', icon: Monitor },
+  { value: 'system', label: 'Tema automatico', icon: Monitor },
 ];
 
 /** Three-way segmented control: light, dark, or follow the device. */

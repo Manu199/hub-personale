@@ -468,7 +468,7 @@ function FlagToggle({
     >
       <Icon
         aria-hidden
-        className={cn(pressed && label === 'Importante' && 'fill-amber-400 text-amber-500')}
+        className={cn(pressed && label === 'Importante' && 'fill-warning text-warning')}
       />
       {label}
     </Button>

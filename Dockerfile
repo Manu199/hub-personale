@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1.7
 #
-# Quartier Generale — single image: Fastify API + built SPA + SQLite on the /data volume.
+# QG · Quartier Generale — single image: Fastify API + built SPA + SQLite on the /data volume.
 # Build:  docker compose build      Run:  docker compose up -d
 
 ARG NODE_VERSION=26
