@@ -1,15 +1,33 @@
 @import 'tailwindcss';
 @import 'tw-animate-css';
 @import 'shadcn/tailwind.css';
-@import '@fontsource-variable/geist';
+@import '@fontsource-variable/inter';
+/* The only source of colours: identity kit tokens (--qg-*), light and dark. */
+@import '../../../brand/code/qg-theme.css';
 
-@custom-variant dark (&:is(.dark *));
+/* <html data-theme="dark">, or no attribute («Automatico») on a dark system. */
+@custom-variant dark {
+  &:where([data-theme='dark'], [data-theme='dark'] *) {
+    @slot;
+  }
+  @media (prefers-color-scheme: dark) {
+    &:where(:root:not([data-theme]), :root:not([data-theme]) *) {
+      @slot;
+    }
+  }
+}
 /* Privacy mode (lib/privacy.ts sets <html data-privacy="on">): `privacy:blur-sm` on charts. */
 @custom-variant privacy (&:is([data-privacy='on'] *));
 
 @theme inline {
   --font-heading: var(--font-sans);
-  --font-sans: 'Geist Variable', sans-serif;
+  --font-sans: var(--qg-font);
+  --color-primary-hover: var(--qg-primary-hover);
+  --color-primary-soft: var(--qg-primary-soft);
+  --color-success: var(--qg-success);
+  --color-warning: var(--qg-warning);
+  /* Text on a full primary/success/warning/destructive background. */
+  --color-status-foreground: var(--qg-on-primary);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -50,73 +68,42 @@
   --radius-4xl: calc(var(--radius) * 2.6);
 }
 
+/* shadcn/ui names → identity kit tokens. Never write a colour here: change the kit instead. */
 :root {
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --radius: 0.625rem;
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
-}
-
-.dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
+  --qg-font: 'Inter Variable', 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --background: var(--qg-bg);
+  --foreground: var(--qg-text);
+  --card: var(--qg-surface);
+  --card-foreground: var(--qg-text);
+  --popover: var(--qg-surface);
+  --popover-foreground: var(--qg-text);
+  --primary: var(--qg-primary);
+  --primary-foreground: var(--qg-on-primary);
+  --secondary: var(--qg-surface-2);
+  --secondary-foreground: var(--qg-text);
+  --muted: var(--qg-surface-2);
+  --muted-foreground: var(--qg-text-muted);
+  --accent: var(--qg-surface-2);
+  --accent-foreground: var(--qg-text);
+  --destructive: var(--qg-danger);
+  --border: var(--qg-border);
+  --input: var(--qg-border);
+  --ring: var(--qg-focus);
+  --chart-1: var(--qg-layer-top);
+  --chart-2: var(--qg-layer-mid);
+  --chart-3: var(--qg-layer-bot);
+  --chart-4: var(--qg-success);
+  --chart-5: var(--qg-warning);
+  --chart-heat: var(--qg-primary);
+  --radius: var(--qg-radius);
+  --sidebar: var(--qg-surface);
+  --sidebar-foreground: var(--qg-text);
+  --sidebar-primary: var(--qg-primary);
+  --sidebar-primary-foreground: var(--qg-on-primary);
+  --sidebar-accent: var(--qg-primary-soft);
+  --sidebar-accent-foreground: var(--qg-primary);
+  --sidebar-border: var(--qg-border);
+  --sidebar-ring: var(--qg-focus);
 }
 
 @layer base {
@@ -211,12 +198,6 @@
 .heatmap-cell[data-level='4'] {
   fill: var(--chart-heat);
 }
-:root {
-  --chart-heat: oklch(0.6 0.15 150);
-}
-.dark {
-  --chart-heat: oklch(0.7 0.16 150);
-}
 
 /*
  * FullCalendar 7 ("breezy" theme) wired to the app's design tokens, so the calendar follows the
@@ -224,7 +205,7 @@
  */
 .qg-calendar {
   --fc-breezy-primary: var(--primary);
-  --fc-breezy-primary-over: color-mix(in oklch, var(--primary) 85%, var(--background));
+  --fc-breezy-primary-over: var(--qg-primary-hover);
   --fc-breezy-primary-foreground: var(--primary-foreground);
   --fc-breezy-secondary: var(--background);
   --fc-breezy-secondary-over: var(--accent);
@@ -232,8 +213,8 @@
   --fc-breezy-secondary-foreground: var(--foreground);
   --fc-breezy-secondary-icon: var(--muted-foreground);
   --fc-breezy-secondary-icon-over: var(--foreground);
-  --fc-breezy-event: #2563eb;
-  --fc-breezy-event-contrast: #fff;
+  --fc-breezy-event: var(--primary);
+  --fc-breezy-event-contrast: var(--primary-foreground);
   --fc-breezy-background-event: var(--primary);
   --fc-breezy-highlight: color-mix(in oklch, var(--primary) 10%, transparent);
   --fc-breezy-now: var(--destructive);
@@ -265,7 +246,7 @@
 }
 .qg-calendar .qg-school {
   /* Imported from the register: a darker stripe on the left tells them from own events. */
-  box-shadow: inset 3px 0 0 color-mix(in oklch, black 35%, transparent);
+  box-shadow: inset 3px 0 0 color-mix(in oklch, var(--qg-layer-bot) 60%, transparent);
 }
 .qg-calendar .qg-task-done {
   opacity: 0.6;

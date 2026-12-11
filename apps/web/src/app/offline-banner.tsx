@@ -21,7 +21,7 @@ export function OfflineBanner() {
   return (
     <div
       role="status"
-      className="flex items-center justify-center gap-2 bg-amber-500 px-4 py-1.5 text-sm font-medium text-amber-950"
+      className="flex items-center justify-center gap-2 bg-warning px-4 py-1.5 text-sm font-medium text-status-foreground"
     >
       <WifiOff className="size-4" aria-hidden />
       Sei offline: i dati si aggiorneranno appena torna la connessione.

@@ -32,10 +32,10 @@ const ALL_TAGS = '__all';
 const MAX_DURATION_MS = 10 * 60_000;
 
 const RATING_STYLES: Record<ReviewRating, string> = {
-  1: 'border-red-500/50 hover:bg-red-500/10',
-  2: 'border-amber-500/50 hover:bg-amber-500/10',
-  3: 'border-emerald-500/50 hover:bg-emerald-500/10',
-  4: 'border-sky-500/50 hover:bg-sky-500/10',
+  1: 'border-destructive/50 hover:bg-destructive/10',
+  2: 'border-warning/50 hover:bg-warning/10',
+  3: 'border-success/50 hover:bg-success/10',
+  4: 'border-primary/50 hover:bg-primary/10',
 };
 
 export function ReviewSessionPage() {
@@ -79,19 +79,15 @@ function Counts({ counts }: { counts: ReviewQueue['counts'] }) {
     <dl className="flex gap-3 text-sm" aria-label="Schede di oggi">
       <div className="flex gap-1">
         <dt className="text-muted-foreground">Nuove</dt>
-        <dd className="font-semibold text-sky-600 tabular-nums dark:text-sky-400">{counts.new}</dd>
+        <dd className="font-semibold text-primary tabular-nums">{counts.new}</dd>
       </div>
       <div className="flex gap-1">
         <dt className="text-muted-foreground">In apprendimento</dt>
-        <dd className="font-semibold text-red-600 tabular-nums dark:text-red-400">
-          {counts.learning}
-        </dd>
+        <dd className="font-semibold text-destructive tabular-nums">{counts.learning}</dd>
       </div>
       <div className="flex gap-1">
         <dt className="text-muted-foreground">Da ripassare</dt>
-        <dd className="font-semibold text-emerald-600 tabular-nums dark:text-emerald-400">
-          {counts.review}
-        </dd>
+        <dd className="font-semibold text-success tabular-nums">{counts.review}</dd>
       </div>
     </dl>
   );
@@ -138,7 +134,7 @@ function Session({ queue, onRefresh }: { queue: ReviewQueue; onRefresh: () => vo
   if (!card) {
     return (
       <Card className="items-center gap-3 py-12 text-center">
-        <CheckCircle2 className="size-10 text-emerald-500" aria-hidden />
+        <CheckCircle2 className="size-10 text-success" aria-hidden />
         <h2 className="text-lg font-semibold">
           {queue.counts.total === 0 && done === 0 ? 'Niente da ripassare' : 'Hai finito per oggi'}
         </h2>

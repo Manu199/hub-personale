@@ -215,7 +215,7 @@ export function WeatherWidget() {
           return (
             <div className="space-y-3">
               <div className="flex items-center gap-3">
-                <Icon className="size-10 text-amber-500" aria-hidden />
+                <Icon className="size-10 text-warning" aria-hidden />
                 <div>
                   <p className="text-3xl font-semibold tabular-nums">
                     {temperature(data.current.temperature)}
@@ -248,7 +248,7 @@ export function WeatherWidget() {
                       </p>
                       {day.precipitationProbability !== null &&
                         day.precipitationProbability > 0 && (
-                          <p className="text-xs text-sky-600 dark:text-sky-400">
+                          <p className="text-xs text-primary">
                             pioggia {day.precipitationProbability}%
                           </p>
                         )}
@@ -257,7 +257,7 @@ export function WeatherWidget() {
                 })}
               </ul>
               {data.stale && (
-                <p className="text-xs text-amber-700 dark:text-amber-400">
+                <p className="text-xs text-warning">
                   Il servizio meteo non risponde: dati delle {formatTime(new Date(data.updatedAt))}.
                 </p>
               )}
@@ -280,7 +280,7 @@ function AgendaList({ items, empty }: { items: AgendaItem[]; empty: string }) {
           key={item.key}
           className={cn(
             'flex gap-3 rounded-md border-l-4 py-1 pl-2 text-sm',
-            item.kind === 'verifica' && 'bg-red-50 dark:bg-red-950/40',
+            item.kind === 'verifica' && 'bg-destructive/10',
           )}
           style={{ borderLeftColor: item.color }}
         >
@@ -666,7 +666,7 @@ export function WorkWidget() {
                     </p>
                   )}
                   {data.stale && (
-                    <p className="text-xs text-amber-700 dark:text-amber-400">
+                    <p className="text-xs text-warning">
                       Google non risponde: dati delle {formatTime(new Date(data.fetchedAt))}.
                     </p>
                   )}
@@ -691,7 +691,7 @@ export function HomelabWidget({ home }: { home: HomeData }) {
           <Empty>Nessun servizio da controllare: aggiungili dalla pagina Homelab.</Empty>
         ) : down.length === 0 ? (
           <p className="flex items-center gap-2 text-sm">
-            <Server className="size-4 text-emerald-600 dark:text-emerald-400" aria-hidden />
+            <Server className="size-4 text-success" aria-hidden />
             {up === total
               ? `Tutti i ${String(total)} servizi rispondono.`
               : `${String(up)} di ${String(total)} servizi rispondono; gli altri sono in verifica.`}
@@ -720,7 +720,7 @@ export function HomelabWidget({ home }: { home: HomeData }) {
                   <span
                     className={cn(
                       'size-2 rounded-full',
-                      link.status === 'up' && 'bg-emerald-500',
+                      link.status === 'up' && 'bg-success',
                       link.status === 'down' && 'bg-destructive',
                       link.status === 'unknown' && 'bg-muted-foreground/40',
                     )}

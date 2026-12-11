@@ -86,7 +86,7 @@ function BriefingForm({ state }: { state: BriefingState }) {
       }}
     >
       {!state.hasChannels && (
-        <p className="rounded-lg bg-amber-500/10 px-3 py-2 text-sm text-amber-800 dark:text-amber-300">
+        <p className="rounded-lg bg-warning/10 px-3 py-2 text-sm text-foreground">
           Nessun canale attivo: attiva le notifiche su questo dispositivo o ntfy in{' '}
           <Link to="/impostazioni/notifiche" className="underline underline-offset-2">
             Notifiche

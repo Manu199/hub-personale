@@ -58,6 +58,7 @@ import {
 } from '@/components/ui/select';
 import { useSchoolEvents, useSchoolStatus } from '@/features/school/api';
 import { SCHOOL_KINDS, schoolEventTitle } from '@/features/school/kinds';
+import { readableOn } from '@/lib/readable-on';
 import { SchoolEventDialog } from '@/features/school/school-event-dialog';
 import { SchoolSyncStatus } from '@/features/school/school-sync-status';
 import { TaskDialog } from '@/features/tasks/task-dialog';
@@ -150,15 +151,19 @@ export function CalendarPage() {
     if (!data) return [];
     const result: EventInput[] = data.events
       .filter((item) => !hidden.includes(item.calendarId))
-      .map((item) => ({
-        id: item.key,
-        title: item.title,
-        start: item.start,
-        end: item.end,
-        allDay: item.allDay,
-        color: colors.get(item.calendarId) ?? '#64748b',
-        extendedProps: { kind: 'event', occurrence: item },
-      }));
+      .map((item) => {
+        const color = colors.get(item.calendarId) ?? 'var(--muted-foreground)';
+        return {
+          id: item.key,
+          title: item.title,
+          start: item.start,
+          end: item.end,
+          allDay: item.allDay,
+          color,
+          contrastColor: readableOn(color),
+          extendedProps: { kind: 'event', occurrence: item },
+        };
+      });
     if (showTasks) {
       for (const task of data.tasks) {
         result.push({
@@ -167,7 +172,7 @@ export function CalendarPage() {
           start: task.start,
           allDay: task.allDay,
           color: 'transparent',
-          textColor: 'var(--foreground)',
+          contrastColor: 'var(--foreground)',
           classNames: ['qg-task', ...(task.completed ? ['qg-task-done'] : [])],
           durationEditable: false,
           extendedProps: { kind: 'task', task },

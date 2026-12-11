@@ -115,10 +115,10 @@ function MarketStatusStrip() {
             className={cn(
               'size-2 rounded-full',
               exchange.state === 'open'
-                ? 'bg-emerald-500'
+                ? 'bg-success'
                 : exchange.state === 'closed'
                   ? 'bg-muted-foreground/40'
-                  : 'bg-amber-500',
+                  : 'bg-warning',
             )}
             aria-hidden
           />

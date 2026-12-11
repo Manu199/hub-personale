@@ -48,9 +48,9 @@ export function HomePage() {
       </header>
 
       {security.data && !security.data.totpEnabled && (
-        <Card className="border-amber-500/40 bg-amber-500/5">
+        <Card className="border-warning/40 bg-warning/5">
           <CardHeader className="flex flex-row items-start gap-3">
-            <ShieldAlert className="mt-0.5 size-5 shrink-0 text-amber-600" aria-hidden />
+            <ShieldAlert className="mt-0.5 size-5 shrink-0 text-warning" aria-hidden />
             <div className="space-y-1">
               <CardTitle>Proteggi l&apos;accesso</CardTitle>
               <CardDescription>

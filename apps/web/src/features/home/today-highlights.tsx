@@ -4,7 +4,7 @@ import type { HomeData } from '@qg/shared';
 import { SCHOOL_KINDS } from '@/features/school/kinds';
 import { useNow } from '@/lib/use-now';
 import { cn } from '@/lib/utils';
-import { agendaItems, readableOn, type AgendaItem } from './agenda-items';
+import { agendaItems, type AgendaItem } from './agenda-items';
 
 /**
  * The top of the Home: what happens today, in bright colours, before any widget. Tests of the
@@ -27,7 +27,7 @@ export function TodayHighlights({ home }: { home: HomeData }) {
           key={item.key}
           to={`/calendario?data=${home.date}`}
           className={cn(
-            'flex items-center gap-3 rounded-xl bg-red-600 px-4 py-3 text-white shadow-md transition hover:bg-red-700 focus-visible:ring-2 focus-visible:ring-red-300 focus-visible:outline-none',
+            'flex items-center gap-3 rounded-xl bg-destructive px-4 py-3 text-status-foreground shadow-md transition hover:bg-destructive/90 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
             item.endMs <= now && 'opacity-60',
           )}
         >
@@ -51,7 +51,7 @@ export function TodayHighlights({ home }: { home: HomeData }) {
       )}
 
       {tomorrowTests.length > 0 && (
-        <p className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-xl border-2 border-amber-500 bg-amber-50 px-4 py-2 text-sm font-medium text-amber-900 dark:bg-amber-950/60 dark:text-amber-100">
+        <p className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-xl border-2 border-warning bg-warning/10 px-4 py-2 text-sm font-medium text-foreground">
           <GraduationCap className="size-4 shrink-0" aria-hidden />
           <span className="font-bold">Domani:</span>
           {tomorrowTests.map((item, index) => (
@@ -71,7 +71,7 @@ function HighlightCard({ item, date, past }: { item: AgendaItem; date: string; p
     <li>
       <Link
         to={`/calendario?data=${date}`}
-        style={{ backgroundColor: item.color, color: readableOn(item.color) }}
+        style={{ backgroundColor: item.color, color: item.onColor }}
         className={cn(
           'flex h-full items-center gap-3 rounded-xl px-4 py-2.5 shadow-sm transition hover:brightness-110 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
           past && 'opacity-60',

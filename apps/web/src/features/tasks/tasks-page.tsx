@@ -25,7 +25,7 @@ import { useCompleteTask, useCreateTask, useTaskProjects, useTasks } from './api
 import { TaskDialog } from './task-dialog';
 
 const ALL_PROJECTS = '__all__';
-const PRIORITY_COLORS = ['', 'text-sky-600', 'text-amber-600', 'text-red-600'];
+const PRIORITY_COLORS = ['', 'text-primary', 'text-warning', 'text-destructive'];
 
 /** The local day a task is due on ("" if it has no due date). */
 function dueDay(task: Pick<Task, 'dueDate' | 'dueAt'>): string {

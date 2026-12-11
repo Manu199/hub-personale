@@ -1,4 +1,4 @@
-# Quartier Generale (QG)
+# QG · Quartier Generale
 
 Centro di comando personale, mono-utente, per l'homelab: diario, calendario e to-do, drive su
 Nextcloud, azioni in tempo reale, abitudini e ripasso. Una sola immagine Docker (Fastify + React

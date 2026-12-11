@@ -59,7 +59,7 @@ export function PortfolioPanel() {
             />
           </section>
           {data.totals.missing > 0 && (
-            <p className="text-sm text-amber-700 dark:text-amber-400">
+            <p className="text-sm text-warning">
               {data.totals.missing === 1
                 ? '1 posizione non è'
                 : `${String(data.totals.missing)} posizioni non sono`}{' '}

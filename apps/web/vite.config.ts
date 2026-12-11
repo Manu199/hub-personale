@@ -1,13 +1,37 @@
+import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
-import { defineConfig } from 'vite';
+import { defineConfig, type Plugin } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
 const API_DEV_URL = process.env.QG_API_DEV_URL ?? 'http://localhost:3000';
 
+/** Page background of a theme, read from the identity kit: colours are written only there. */
+const themeCss = readFileSync(
+  fileURLToPath(new URL('../../brand/code/qg-theme.css', import.meta.url)),
+  'utf8',
+);
+function pageBackground(selector: string): string {
+  const color = themeCss.split(`${selector} {`)[1]?.match(/--qg-bg:\s*(#[0-9a-f]{6})/i)?.[1];
+  if (!color) throw new Error(`--qg-bg not found under "${selector}" in qg-theme.css`);
+  return color;
+}
+const BACKGROUND = {
+  light: pageBackground(':root'),
+  dark: pageBackground(':root[data-theme="dark"]'),
+};
+
+/** Fills the browser bar colours (<meta name="theme-color">) in index.html. */
+const themeColorMeta: Plugin = {
+  name: 'qg-theme-color',
+  transformIndexHtml: (html) =>
+    html.replace('%QG_BG_LIGHT%', BACKGROUND.light).replace('%QG_BG_DARK%', BACKGROUND.dark),
+};
+
 export default defineConfig({
   plugins: [
+    themeColorMeta,
     react(),
     tailwindcss(),
     VitePWA({
@@ -23,24 +47,39 @@ export default defineConfig({
         globIgnores: ['**/*.map'],
       },
       manifest: {
-        name: 'Quartier Generale',
+        name: 'QG · Quartier Generale',
         short_name: 'QG',
-        description: 'Il tuo centro di comando personale.',
+        description: 'Il mio quartier generale: calendario, diario, drive e azioni.',
         lang: 'it',
         dir: 'ltr',
         start_url: '/',
         scope: '/',
         display: 'standalone',
         orientation: 'any',
-        background_color: '#0a0a0a',
-        theme_color: '#171717',
+        background_color: BACKGROUND.light,
+        theme_color: BACKGROUND.light,
         categories: ['productivity'],
         icons: [
-          { src: 'pwa-64x64.png', sizes: '64x64', type: 'image/png' },
-          { src: 'pwa-192x192.png', sizes: '192x192', type: 'image/png' },
-          { src: 'pwa-512x512.png', sizes: '512x512', type: 'image/png' },
           {
-            src: 'maskable-icon-512x512.png',
+            src: '/icons/icon-light-192.png',
+            sizes: '192x192',
+            type: 'image/png',
+            purpose: 'any',
+          },
+          {
+            src: '/icons/icon-light-512.png',
+            sizes: '512x512',
+            type: 'image/png',
+            purpose: 'any',
+          },
+          {
+            src: '/icons/icon-light-maskable-192.png',
+            sizes: '192x192',
+            type: 'image/png',
+            purpose: 'maskable',
+          },
+          {
+            src: '/icons/icon-light-maskable-512.png',
             sizes: '512x512',
             type: 'image/png',
             purpose: 'maskable',

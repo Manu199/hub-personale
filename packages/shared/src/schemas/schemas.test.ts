@@ -3,7 +3,7 @@ import { apiErrorSchema, healthSchema, systemStatusSchema } from '../index';
 
 const validStatus = {
   app: {
-    name: 'Quartier Generale',
+    name: 'QG · Quartier Generale',
     version: '0.1.0',
     environment: 'production',
     nodeVersion: 'v26.14.0',

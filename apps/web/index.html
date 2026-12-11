@@ -6,20 +6,56 @@
     <meta name="robots" content="noindex, nofollow, noarchive" />
     <meta name="referrer" content="no-referrer" />
     <meta name="color-scheme" content="light dark" />
-    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#0a0a0a" media="(prefers-color-scheme: dark)" />
-    <link rel="icon" href="/favicon.ico" sizes="48x48" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link rel="apple-touch-icon" href="/apple-touch-icon-180x180.png" />
+    <!-- data-scheme: theme-init.js and ThemeProvider pick one when the theme is forced. -->
+    <meta
+      name="theme-color"
+      content="%QG_BG_LIGHT%"
+      media="(prefers-color-scheme: light)"
+      data-scheme="light"
+    />
+    <meta
+      name="theme-color"
+      content="%QG_BG_DARK%"
+      media="(prefers-color-scheme: dark)"
+      data-scheme="dark"
+    />
+    <link
+      rel="icon"
+      href="/icons/favicon-light.ico"
+      sizes="48x48"
+      media="(prefers-color-scheme: light)"
+    />
+    <link
+      rel="icon"
+      href="/icons/favicon-dark.ico"
+      sizes="48x48"
+      media="(prefers-color-scheme: dark)"
+    />
+    <link rel="icon" href="/icons/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon-light.png" />
     <meta name="apple-mobile-web-app-title" content="QG" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-    <title>Quartier Generale</title>
+    <title>QG · Quartier Generale</title>
     <script src="/theme-init.js"></script>
   </head>
   <body>
-    <div id="root"></div>
-    <noscript>Quartier Generale richiede JavaScript attivo.</noscript>
+    <!-- Start-up screen: on screen until React replaces it (same look as SplashScreen). -->
+    <div id="root">
+      <div class="flex min-h-dvh items-center justify-center">
+        <span class="inline-flex animate-pulse flex-col items-center gap-[18px]">
+          <svg width="61" height="56" viewBox="0 0 248 228" aria-hidden="true">
+            <rect x="18" y="158" width="230" height="70" rx="35" fill="var(--qg-layer-bot)" />
+            <rect x="9" y="79" width="230" height="70" rx="35" fill="var(--qg-layer-mid)" />
+            <rect x="0" y="0" width="230" height="70" rx="35" fill="var(--qg-layer-top)" />
+          </svg>
+          <span class="text-[23.5px] leading-none font-semibold tracking-[-0.01em]">
+            Quartier Generale
+          </span>
+        </span>
+      </div>
+    </div>
+    <noscript>QG · Quartier Generale richiede JavaScript attivo.</noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

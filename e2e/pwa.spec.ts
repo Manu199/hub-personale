@@ -15,7 +15,7 @@ test('the web app manifest makes the site installable', async ({ page, request }
     icons: { sizes: string; purpose?: string }[];
   };
   expect(manifest).toMatchObject({
-    name: 'Quartier Generale',
+    name: 'QG · Quartier Generale',
     short_name: 'QG',
     display: 'standalone',
     start_url: '/',
@@ -25,7 +25,11 @@ test('the web app manifest makes the site installable', async ({ page, request }
   );
   expect(manifest.icons.some((icon) => icon.purpose === 'maskable')).toBe(true);
 
-  for (const icon of ['/pwa-192x192.png', '/pwa-512x512.png', '/apple-touch-icon-180x180.png']) {
+  for (const icon of [
+    '/icons/icon-light-192.png',
+    '/icons/icon-light-512.png',
+    '/icons/apple-touch-icon-light.png',
+  ]) {
     const iconRes = await request.get(icon);
     expect(iconRes.status(), icon).toBe(200);
     expect(iconRes.headers()['content-type']).toBe('image/png');

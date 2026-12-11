@@ -1,7 +1,7 @@
 import { AlertTriangle, RotateCcw } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Navigate, useLocation } from 'react-router';
-import { APP_SHORT_NAME } from '@qg/shared';
+import { QGLogo } from '@/components/qg-logo';
 import { Button } from '@/components/ui/button';
 import { useQueryClient } from '@tanstack/react-query';
 import { useSessionState, wasExplicitLogout } from '@/features/auth/api';
@@ -42,6 +42,7 @@ export function RequireAuth({ children }: { children: ReactNode }) {
   return children;
 }
 
+/** Same look as the static one in index.html, which is on screen before React loads. */
 function SplashScreen() {
   return (
     <div
@@ -49,9 +50,7 @@ function SplashScreen() {
       role="status"
       aria-label="Caricamento in corso"
     >
-      <span className="flex size-12 animate-pulse items-center justify-center rounded-xl bg-primary text-sm font-bold text-primary-foreground">
-        {APP_SHORT_NAME}
-      </span>
+      <QGLogo stacked size={56} className="animate-pulse" />
     </div>
   );
 }

@@ -1,6 +1,7 @@
 import type { EventOccurrence, HomeData, SchoolEvent, SchoolEventKind } from '@qg/shared';
 import { SCHOOL_KINDS, schoolEventTitle } from '@/features/school/kinds';
 import { formatTime } from '@/lib/format';
+import { readableOn } from '@/lib/readable-on';
 
 /** One line of the Home agenda: a calendar event or a school register event. */
 export interface AgendaItem {
@@ -13,13 +14,15 @@ export interface AgendaItem {
   startMs: number;
   endMs: number;
   color: string;
+  /** Text on a `color` background. */
+  onColor: string;
   location: string | null;
   /** Set for school register events. */
   kind: SchoolEventKind | null;
 }
 
 /** Used when a calendar has no colour in the answer (it was deleted meanwhile). */
-const FALLBACK_COLOR = '#2563eb';
+const FALLBACK_COLOR = 'var(--primary)';
 
 function timeOf(allDay: boolean, start: string, end: string): string {
   if (allDay) return 'Tutto il giorno';
@@ -27,6 +30,7 @@ function timeOf(allDay: boolean, start: string, end: string): string {
 }
 
 function fromEvent(event: EventOccurrence, colors: Record<string, string>): AgendaItem {
+  const color = colors[String(event.calendarId)] ?? FALLBACK_COLOR;
   return {
     key: `event-${event.key}`,
     title: event.title,
@@ -34,7 +38,8 @@ function fromEvent(event: EventOccurrence, colors: Record<string, string>): Agen
     allDay: event.allDay,
     startMs: event.allDay ? 0 : Date.parse(event.start),
     endMs: event.allDay ? Number.MAX_SAFE_INTEGER : Date.parse(event.end),
-    color: colors[String(event.calendarId)] ?? FALLBACK_COLOR,
+    color,
+    onColor: readableOn(color),
     location: event.location,
     kind: null,
   };
@@ -49,6 +54,7 @@ function fromSchool(event: SchoolEvent): AgendaItem {
     startMs: event.allDay ? 0 : Date.parse(event.start),
     endMs: event.allDay ? Number.MAX_SAFE_INTEGER : Date.parse(event.end),
     color: SCHOOL_KINDS[event.kind].color,
+    onColor: readableOn(SCHOOL_KINDS[event.kind].color),
     location: null,
     kind: event.kind,
   };
@@ -63,17 +69,4 @@ export function agendaItems(home: HomeData, day: 'today' | 'tomorrow'): AgendaIt
     ...events.map((event) => fromEvent(event, agenda.calendarColors)),
     ...school.map(fromSchool),
   ].sort((a, b) => a.startMs - b.startMs || a.title.localeCompare(b.title, 'it-IT'));
-}
-
-/** Black or white, whichever reads better on this "#rrggbb" background. */
-export function readableOn(hex: string): string {
-  const value = Number.parseInt(hex.slice(1), 16);
-  if (Number.isNaN(value)) return '#ffffff';
-  const channel = (shift: number) => {
-    const c = ((value >> shift) & 0xff) / 255;
-    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
-  };
-  const luminance = 0.2126 * channel(16) + 0.7152 * channel(8) + 0.0722 * channel(0);
-  // Contrast with white vs with black: pick the higher.
-  return 1.05 / (luminance + 0.05) >= (luminance + 0.05) / 0.05 ? '#ffffff' : '#000000';
 }

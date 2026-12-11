@@ -2,7 +2,7 @@
   "name": "quartier-generale",
   "version": "0.1.0",
   "private": true,
-  "description": "Quartier Generale (QG) — personal single-user command center for the homelab.",
+  "description": "QG · Quartier Generale — personal single-user command center for the homelab.",
   "type": "module",
   "packageManager": "pnpm@12.25.1",
   "engines": {

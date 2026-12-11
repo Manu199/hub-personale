@@ -1,10 +1,10 @@
 import type { SchoolEvent, SchoolEventKind, SchoolSyncResult } from '@qg/shared';
 
-/** How each kind of register event reads and looks in the calendar. */
+/** How each kind of register event reads and looks in the calendar (colours of the theme). */
 export const SCHOOL_KINDS: Record<SchoolEventKind, { label: string; color: string }> = {
-  verifica: { label: 'Verifica', color: '#dc2626' },
-  compito: { label: 'Compiti', color: '#0d9488' },
-  appuntamento: { label: 'Appuntamento', color: '#64748b' },
+  verifica: { label: 'Verifica', color: 'var(--destructive)' },
+  compito: { label: 'Compiti', color: 'var(--primary)' },
+  appuntamento: { label: 'Appuntamento', color: 'var(--muted-foreground)' },
 };
 
 /** "Storia · Verifica scritta": the subject first, it is what tells events apart at a glance. */

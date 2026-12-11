@@ -1,15 +1,18 @@
 // Applies the saved theme before the first paint to avoid a white flash in dark mode.
 // External file (not inline) because the Content Security Policy forbids inline scripts.
+// Keep in step with src/app/theme.tsx: no data-theme = automatic, the CSS follows the system.
 (function () {
-  var dark;
+  var theme = null;
   try {
-    var stored = localStorage.getItem('qg-theme');
-    dark =
-      stored === 'dark' ||
-      (stored !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+    theme = localStorage.getItem('qg-theme');
   } catch (e) {
-    dark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+    // Storage disabled: follow the system.
   }
-  document.documentElement.classList.toggle('dark', dark);
-  document.documentElement.style.colorScheme = dark ? 'dark' : 'light';
+  if (theme !== 'light' && theme !== 'dark') return;
+  var root = document.documentElement;
+  root.setAttribute('data-theme', theme);
+  var metas = document.querySelectorAll('meta[data-scheme]');
+  for (var i = 0; i < metas.length; i++) {
+    metas[i].media = metas[i].getAttribute('data-scheme') === theme ? 'all' : 'not all';
+  }
 })();

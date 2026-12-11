@@ -48,7 +48,7 @@ describe('GET /api/system/status', () => {
     expect(res.statusCode).toBe(200);
     const status = systemStatusSchema.parse(res.json());
     expect(status.app).toMatchObject({
-      name: 'Quartier Generale',
+      name: 'QG · Quartier Generale',
       version: '0.0.0-test',
       environment: 'test',
     });
