@@ -23,6 +23,7 @@ import {
 import { Field } from '@/components/field';
 import { FormError } from '@/components/form-error';
 import { QueryState } from '@/components/query-state';
+import { Sensitive } from '@/components/sensitive';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -169,13 +170,21 @@ function MonthView({
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <p className="text-3xl font-semibold tabular-nums">{formatEuro(summary.totalCents)}</p>
+            <p className="text-3xl font-semibold tabular-nums">
+              <Sensitive>{formatEuro(summary.totalCents)}</Sensitive>
+            </p>
             <p className="text-sm text-muted-foreground">
               {summary.expenses.length === 1
                 ? '1 spesa'
                 : `${String(summary.expenses.length)} spese`}
-              {summary.previousTotalCents > 0 &&
-                ` · ${difference > 0 ? '+' : difference < 0 ? '−' : ''}${formatEuro(Math.abs(difference))} rispetto al mese prima (${formatEuro(summary.previousTotalCents)})`}
+              {summary.previousTotalCents > 0 && (
+                <>
+                  {' · '}
+                  <Sensitive>
+                    {`${difference > 0 ? '+' : difference < 0 ? '−' : ''}${formatEuro(Math.abs(difference))} rispetto al mese prima (${formatEuro(summary.previousTotalCents)})`}
+                  </Sensitive>
+                </>
+              )}
             </p>
           </CardContent>
         </Card>
@@ -206,7 +215,7 @@ function MonthView({
                     <div className="flex justify-between gap-2 text-sm">
                       <span>{item.category}</span>
                       <span className="tabular-nums">
-                        {formatEuro(item.totalCents)}{' '}
+                        <Sensitive>{formatEuro(item.totalCents)}</Sensitive>{' '}
                         <span className="text-muted-foreground">
                           ({Math.round((item.totalCents / summary.totalCents) * 100)}%)
                         </span>
@@ -237,7 +246,9 @@ function MonthView({
                     <h3 className="mb-1 flex justify-between text-xs font-medium text-muted-foreground">
                       <span className="first-letter:uppercase">{formatCalendarDate(date)}</span>
                       <span className="tabular-nums">
-                        {formatEuro(items.reduce((sum, item) => sum + item.amountCents, 0))}
+                        <Sensitive>
+                          {formatEuro(items.reduce((sum, item) => sum + item.amountCents, 0))}
+                        </Sensitive>
                       </span>
                     </h3>
                     <ul className="divide-y">
@@ -270,14 +281,17 @@ function TrendChart({ trend }: { trend: ExpenseMonth['trend'] }) {
         </CardTitle>
       </CardHeader>
       <CardContent>
-        <ol className="flex h-24 items-end gap-2" aria-label="Totale degli ultimi mesi">
+        <ol
+          className="flex h-24 items-end gap-2 privacy:pointer-events-none"
+          aria-label="Totale degli ultimi mesi"
+        >
           {trend.map((item) => (
             <li
               key={item.month}
               className="flex h-full flex-1 flex-col items-center justify-end gap-1"
             >
               <span className="sr-only">
-                {monthLabel(item.month)}: {formatEuro(item.totalCents)}
+                {monthLabel(item.month)}: <Sensitive>{formatEuro(item.totalCents)}</Sensitive>
               </span>
               <span
                 className="w-full rounded-t-sm bg-primary/70"
@@ -309,7 +323,9 @@ function ExpenseRow({ expense, onEdit }: { expense: Expense; onEdit: () => void 
         <p className="text-sm">{expense.category}</p>
         {expense.note && <p className="truncate text-xs text-muted-foreground">{expense.note}</p>}
       </div>
-      <span className="text-sm font-medium tabular-nums">{formatEuro(expense.amountCents)}</span>
+      <span className="text-sm font-medium tabular-nums">
+        <Sensitive>{formatEuro(expense.amountCents)}</Sensitive>
+      </span>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button variant="ghost" size="icon" aria-label={`Azioni per la spesa di ${label}`}>

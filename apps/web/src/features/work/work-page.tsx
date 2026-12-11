@@ -10,6 +10,7 @@ import { useSearchParams } from 'react-router';
 import { toast } from 'sonner';
 import { formatWorkMinutes, type WorkMonth } from '@qg/shared';
 import { QueryState } from '@/components/query-state';
+import { Sensitive } from '@/components/sensitive';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -151,7 +152,7 @@ function MonthView({ work }: { work: WorkMonth }) {
           </CardHeader>
           <CardContent>
             <p className="text-3xl font-semibold tabular-nums">
-              {formatWorkMinutes(work.totalMinutes)} h
+              <Sensitive>{formatWorkMinutes(work.totalMinutes)} h</Sensitive>
             </p>
             <p className="text-sm text-muted-foreground">
               {work.daysWorked === 1
@@ -167,12 +168,17 @@ function MonthView({ work }: { work: WorkMonth }) {
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <ol className="flex h-24 items-end gap-px" aria-label="Ore per giorno">
+            <ol
+              className="flex h-24 items-end gap-px privacy:pointer-events-none privacy:blur-sm"
+              aria-label="Ore per giorno"
+            >
               {work.days.map((day) => (
                 <li key={day.date} className="flex h-full flex-1 flex-col justify-end">
                   <span className="sr-only">
                     {formatCalendarDate(day.date)}:{' '}
-                    {day.minutes ? `${formatWorkMinutes(day.minutes)} h` : 'riposo'}
+                    <Sensitive>
+                      {day.minutes ? `${formatWorkMinutes(day.minutes)} h` : 'riposo'}
+                    </Sensitive>
                   </span>
                   <span
                     className="w-full rounded-t-sm bg-primary/70"
@@ -228,7 +234,7 @@ function MonthView({ work }: { work: WorkMonth }) {
                         {day.start && day.end ? `${day.start}–${day.end}` : '—'}
                       </td>
                       <td className="py-1.5 text-right tabular-nums">
-                        {formatWorkMinutes(day.minutes ?? 0)}
+                        <Sensitive>{formatWorkMinutes(day.minutes ?? 0)}</Sensitive>
                       </td>
                     </tr>
                   ))}
@@ -249,7 +255,9 @@ function MonthView({ work }: { work: WorkMonth }) {
                 {work.totals.map((total) => (
                   <div key={total.cell} className="flex justify-between gap-3 py-1.5">
                     <dt className="text-muted-foreground">{total.label}</dt>
-                    <dd className="text-right font-medium tabular-nums">{total.value}</dd>
+                    <dd className="text-right font-medium tabular-nums">
+                      <Sensitive>{total.value}</Sensitive>
+                    </dd>
                   </div>
                 ))}
               </dl>

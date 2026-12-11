@@ -4,6 +4,8 @@
 @import '@fontsource-variable/geist';
 
 @custom-variant dark (&:is(.dark *));
+/* Privacy mode (lib/privacy.ts sets <html data-privacy="on">): `privacy:blur-sm` on charts. */
+@custom-variant privacy (&:is([data-privacy='on'] *));
 
 @theme inline {
   --font-heading: var(--font-sans);

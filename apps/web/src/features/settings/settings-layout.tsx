@@ -12,6 +12,7 @@ const SECTIONS = [
   { to: 'home', label: 'Home' },
   { to: 'ripasso', label: 'Ripasso' },
   { to: 'backup', label: 'Backup' },
+  { to: 'privacy', label: 'Privacy' },
   { to: 'aspetto', label: 'Aspetto' },
   { to: 'sistema', label: 'Sistema' },
 ] as const;

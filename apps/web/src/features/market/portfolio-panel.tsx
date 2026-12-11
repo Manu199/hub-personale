@@ -6,6 +6,7 @@ import { CURRENCIES, type Position, type PositionInput } from '@qg/shared';
 import { Field } from '@/components/field';
 import { FormError } from '@/components/form-error';
 import { QueryState } from '@/components/query-state';
+import { Sensitive } from '@/components/sensitive';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -85,13 +86,15 @@ export function PortfolioPanel() {
                   >
                     <span className="block font-semibold">{position.symbol}</span>
                     <span className="block text-xs text-muted-foreground">
-                      {formatDecimal(position.quantity)} ×{' '}
-                      {formatPrice(Number(position.avgPrice), position.currency)} medio
+                      <Sensitive>
+                        {formatDecimal(position.quantity)} ×{' '}
+                        {formatPrice(Number(position.avgPrice), position.currency)} medio
+                      </Sensitive>
                     </span>
                   </Link>
                   <span className="text-right">
                     <span className="block font-semibold tabular-nums">
-                      {formatEur(position.marketValueEur)}
+                      <Sensitive>{formatEur(position.marketValueEur)}</Sensitive>
                     </span>
                     <span
                       className={cn(
@@ -99,9 +102,11 @@ export function PortfolioPanel() {
                         changeClass(Number(position.totalPlEur)),
                       )}
                     >
-                      {formatEur(position.totalPlEur, { signed: true })}
-                      {position.totalPlPercent !== null &&
-                        ` (${position.totalPlPercent.replace('.', ',')}%)`}
+                      <Sensitive>
+                        {formatEur(position.totalPlEur, { signed: true })}
+                        {position.totalPlPercent !== null &&
+                          ` (${position.totalPlPercent.replace('.', ',')}%)`}
+                      </Sensitive>
                     </span>
                   </span>
                   <span className="hidden md:block">
@@ -155,7 +160,9 @@ function Total({ label, value, className }: { label: string; value: string; clas
   return (
     <div className="rounded-xl border bg-card p-3">
       <p className="text-xs text-muted-foreground">{label}</p>
-      <p className={cn('text-lg font-semibold tabular-nums', className)}>{value}</p>
+      <p className={cn('text-lg font-semibold tabular-nums', className)}>
+        <Sensitive>{value}</Sensitive>
+      </p>
     </div>
   );
 }

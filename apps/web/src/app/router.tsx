@@ -272,6 +272,12 @@ export const routes: RouteObject[] = [
                 }),
               },
               {
+                path: 'privacy',
+                lazy: async () => ({
+                  Component: (await import('@/features/settings/privacy-page')).PrivacyPage,
+                }),
+              },
+              {
                 path: 'aspetto',
                 lazy: async () => ({
                   Component: (await import('@/features/settings/appearance-page')).AppearancePage,

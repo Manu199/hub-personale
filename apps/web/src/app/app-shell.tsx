@@ -19,6 +19,7 @@ import { useLiveConnection } from '@/lib/live';
 import { CommandPalette } from './command-palette';
 import { NAV_ITEMS } from './nav-items';
 import { OfflineBanner } from './offline-banner';
+import { PrivacyToggle, ShakeToHide } from './privacy-controls';
 import { KeyboardShortcuts } from './shortcuts';
 import { ThemeToggle } from './theme-toggle';
 
@@ -67,6 +68,7 @@ function Shell() {
       <UploadPanel />
       <KeyboardShortcuts />
       <CommandPalette />
+      <ShakeToHide />
     </div>
   );
 }
@@ -128,7 +130,10 @@ function Sidebar() {
         </ul>
       </nav>
       <div className="space-y-3 border-t px-1 pt-4">
-        <ThemeToggle />
+        <div className="flex items-center justify-between gap-2">
+          <ThemeToggle />
+          <PrivacyToggle />
+        </div>
         <Button
           variant="ghost"
           className="w-full justify-start text-muted-foreground"
@@ -152,9 +157,12 @@ function MobileHeader() {
     <header className="sticky top-0 z-20 border-b bg-background/85 pt-[env(safe-area-inset-top)] backdrop-blur md:hidden">
       <div className="flex h-12 items-center justify-between px-4">
         <Logo withName />
-        <Button variant="ghost" size="icon" aria-label="Cerca" onClick={openCommandPalette}>
-          <Search aria-hidden />
-        </Button>
+        <div className="flex items-center gap-1">
+          <PrivacyToggle />
+          <Button variant="ghost" size="icon" aria-label="Cerca" onClick={openCommandPalette}>
+            <Search aria-hidden />
+          </Button>
+        </div>
       </div>
     </header>
   );
