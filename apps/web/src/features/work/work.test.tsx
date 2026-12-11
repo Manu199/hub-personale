@@ -176,7 +176,7 @@ describe('morning summary settings', () => {
 
 const HOME_WITH_WORK_ONLY = {
   date: '2026-12-04',
-  agenda: { today: [], tomorrow: [] },
+  agenda: { today: [], tomorrow: [], schoolToday: [], schoolTomorrow: [], calendarColors: {} },
   tasks: { overdue: [], today: [], tomorrow: [] },
   habits: [],
   review: { new: 0, learning: 0, review: 0, total: 0 },

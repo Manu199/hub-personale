@@ -4,6 +4,7 @@ import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import {
   apiErrorSchema,
+  homeSchema,
   occurrenceListSchema,
   schoolEventListSchema,
   schoolEventSchema,
@@ -399,6 +400,25 @@ describe('school register sync', () => {
       400,
     );
     expect((await call('GET', '/api/school/events?from=2026-12-10')).statusCode).toBe(400);
+  });
+
+  it('shows today’s and tomorrow’s register events on the Home', async () => {
+    const register = registerFile('agenda.json');
+    const ctx = await createTestApp({
+      schoolFile: register.file,
+      clockStart: Date.parse('2026-12-11T08:00:00Z'),
+    });
+    contexts.push(ctx);
+    await ctx.app.qg.school.sync();
+    const cookies = await login(ctx.app);
+    const response = await ctx.app.inject({ method: 'GET', url: '/api/home', cookies });
+    expect(response.statusCode).toBe(200);
+    const { agenda } = homeSchema.parse(response.json());
+    expect(agenda.schoolToday.map((event) => [event.subject, event.kind])).toEqual([
+      ['Storia', 'verifica'],
+    ]);
+    expect(agenda.schoolTomorrow).toEqual([]);
+    expect(Object.keys(agenda.calendarColors).length).toBeGreaterThan(0);
   });
 
   it('refuses an incomplete configuration', async () => {

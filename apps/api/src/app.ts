@@ -321,6 +321,12 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
     log: app.log,
     now,
   });
+  const school = new SchoolService({
+    database,
+    source: createSchoolSource(config.school, outbound),
+    log: app.log,
+    now,
+  });
   const home = new HomeService({
     database,
     entries,
@@ -333,6 +339,7 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
     bookmarks,
     expenses,
     homelab,
+    school,
     now,
   });
   const weather = new WeatherClient(config.weather, outbound, now);
@@ -342,12 +349,6 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
   const work = new WorkService({
     database,
     client: config.workHours ? new WorkHoursClient(config.workHours, outbound) : null,
-    now,
-  });
-  const school = new SchoolService({
-    database,
-    source: createSchoolSource(config.school, outbound),
-    log: app.log,
     now,
   });
   const briefing = new BriefingService({

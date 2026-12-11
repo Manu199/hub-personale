@@ -24,6 +24,7 @@ import {
   WeatherWidget,
   WorkWidget,
 } from './widgets';
+import { TodayHighlights } from './today-highlights';
 
 /** "Oggi": the landing page, with the widgets chosen in Impostazioni → Home. */
 export function HomePage() {
@@ -94,13 +95,16 @@ function Widgets({ home }: { home: HomeData }) {
   const visible = home.widgets.filter((widget) => widget.visible);
   if (visible.length === 0) {
     return (
-      <p className="rounded-xl border border-dashed px-4 py-10 text-center text-sm text-muted-foreground">
-        Hai nascosto tutti i riquadri.{' '}
-        <Link to="/impostazioni/home" className="underline underline-offset-2">
-          Scegli cosa mostrare
-        </Link>
-        .
-      </p>
+      <div className="space-y-4">
+        <TodayHighlights home={home} />
+        <p className="rounded-xl border border-dashed px-4 py-10 text-center text-sm text-muted-foreground">
+          Hai nascosto tutti i riquadri.{' '}
+          <Link to="/impostazioni/home" className="underline underline-offset-2">
+            Scegli cosa mostrare
+          </Link>
+          .
+        </p>
+      </div>
     );
   }
   const render: Record<HomeWidgetId, () => React.ReactNode> = {
@@ -118,10 +122,13 @@ function Widgets({ home }: { home: HomeData }) {
     reading: () => <ReadingWidget home={home} />,
   };
   return (
-    <div className="grid gap-4 md:grid-cols-2">
-      {visible.map((widget) => (
-        <Fragment key={widget.id}>{render[widget.id]()}</Fragment>
-      ))}
+    <div className="space-y-4">
+      <TodayHighlights home={home} />
+      <div className="grid gap-4 md:grid-cols-2">
+        {visible.map((widget) => (
+          <Fragment key={widget.id}>{render[widget.id]()}</Fragment>
+        ))}
+      </div>
     </div>
   );
 }
