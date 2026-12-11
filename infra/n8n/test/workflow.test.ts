@@ -146,6 +146,111 @@ describe('Interpreta messaggio', () => {
   });
 });
 
+describe('Interpreta messaggio: malattia e ferie', () => {
+  it.each([
+    ['M', 'M', '04/12/2026', '04/12/2026'],
+    ['m', 'M', '04/12/2026', '04/12/2026'],
+    ['malattia', 'M', '04/12/2026', '04/12/2026'],
+    ['ieri M', 'M', '03/12/2026', '03/12/2026'],
+    ['M 7/12', 'M', '07/12/2026', '07/12/2026'],
+    ['M 7,12', 'M', '07/12/2026', '07/12/2026'],
+    ['M 7,12 11,12', 'M', '07/12/2026', '11/12/2026'],
+    ['F 7/12 11/12', 'F', '07/12/2026', '11/12/2026'],
+    ['ferie 28.12 31.12', 'F', '28/12/2026', '31/12/2026'],
+    ['F 30/11/2026 2/12/26', 'F', '30/11/2026', '02/12/2026'],
+  ])('«%s» → %s from %s to %s', (text, tipo, dal, al) => {
+    expect(parse(text)).toMatchObject({
+      azione: 'assenza',
+      chatId: CHAT_ID,
+      tipo,
+      richiesta: { azione: 'assenza', documentId: DOCUMENTI[2026], tipo, dal, al },
+    });
+  });
+
+  it('describes the period', () => {
+    expect(parse('M 7,12 11,12').etichetta).toBe('Lun 07/12/2026 – Ven 11/12/2026');
+    expect(parse('F').etichetta).toBe('Ven 04/12/2026');
+  });
+
+  it('refuses what it cannot mark', () => {
+    expect(String(parse('M 11,12 7,12').testo)).toContain('viene prima');
+    expect(String(parse('F 1/11 15/12').testo)).toContain('Al massimo 31 giorni');
+    expect(String(parse('M 31/02').testo)).toBe('La data «31/02» non esiste.');
+    expect(String(parse('M 1/12 2/12 3/12').testo)).toContain('Non ho capito');
+    expect(String(parse('M 7/12 domani').testo)).toContain('Non ho capito');
+    expect(String(parse('M 6,14').testo)).toBe('La data «6,14» non esiste.');
+    expect(String(parse('F 28/12/2026 2/1/2027').testo)).toContain('Un anno alla volta');
+    expect(String(parse('M', new Date('2027-01-04T09:00:00Z')).testo)).toContain(
+      'Non ho il foglio del 2027',
+    );
+    // Words that are not commands stay as before.
+    expect(String(parse('constructor').testo)).toContain('Non ho capito');
+  });
+
+  it('explains the new commands in the help', () => {
+    expect(String(parse('?').testo)).toContain("M 7,12 11,12 → malattia dal 7 all'11 dicembre");
+  });
+});
+
+describe('Conferma: malattia e ferie', () => {
+  const confirm = (text: string, answer: Json) =>
+    run(workflow, 'Conferma', answer, { 'Interpreta messaggio': parse(text) }).testo;
+
+  it('lists the marked days and the skipped ones', () => {
+    expect(
+      confirm('M 7,12 13,12', {
+        ok: true,
+        tipo: 'M',
+        segnati: ['07/12/2026', '09/12/2026', '10/12/2026', '11/12/2026'],
+        saltati: ['08/12/2026', '12/12/2026', '13/12/2026'],
+        copiati: [],
+        ferieResidue: '56,616',
+      }),
+    ).toBe(
+      '🤒 Malattia: Lun 07/12 – Ven 11/12 (4 giorni)\nNon segnati (sabato, domenica o festivo): Mar 08/12, Sab 12/12, Dom 13/12',
+    );
+  });
+
+  it('adds the hours and the remaining holidays for «F» and the created sheets', () => {
+    expect(
+      confirm('F 30/11 2/12', {
+        ok: true,
+        tipo: 'F',
+        segnati: ['30/11/2026', '01/12/2026', '02/12/2026'],
+        saltati: [],
+        copiati: [{ foglio: 'Dicembre', copiatoDa: 'Novembre' }],
+        ferieResidue: '32,616',
+      }),
+    ).toBe(
+      '🏖️ Ferie: Lun 30/11 – Mer 02/12 (3 giorni, 24 h)\nFerie residue: 32,616 h\nHo creato il foglio «Dicembre» copiando «Novembre».',
+    );
+    expect(
+      confirm('F 12/12', {
+        ok: true,
+        tipo: 'F',
+        segnati: [],
+        saltati: ['12/12/2026'],
+        copiati: [],
+        ferieResidue: '32,616',
+      }),
+    ).toBe(
+      'Nessun giorno lavorativo in Sab 12/12/2026: non ho segnato niente.\nNon segnati (sabato, domenica o festivo): Sab 12/12\nFerie residue: 32,616 h',
+    );
+  });
+
+  it('sends the whole request built by the parser to the Apps Script', () => {
+    const node = buildWorkflow().nodes.find((n) => n.name === 'Scrivi nel foglio');
+    expect(JSON.stringify(node?.parameters)).toContain('$json.richiesta');
+    expect(parse('ok').richiesta).toEqual({
+      documentId: DOCUMENTI[2026],
+      foglio: 'Dicembre',
+      dataFoglio: '04/12/2026',
+      inizio: '6.00.00',
+      fine: '14.00.00',
+    });
+  });
+});
+
 describe('Conferma', () => {
   const parsed = parse('6,10');
 
