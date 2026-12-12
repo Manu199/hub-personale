@@ -39,10 +39,10 @@ Usa la versione `light` su sfondi chiari e la `dark` su sfondi scuri. Lascia att
 | Livello alto | `#7FC6C0` | `#A8DCD6` |
 | Livello medio / primario | `#1F6F78` | `#4FA39E` (primario: `#7FC6C0`) |
 | Livello basso | `#0E3B43` | `#2A6E70` |
-| Sfondo | `#F2F5F4` | `#0B1A1C` |
-| Superficie (card) | `#FFFFFF` | `#12272A` |
-| Testo | `#0E2A2E` | `#E6F0EE` |
-| Testo secondario | `#4A6266` | `#9DB5B2` |
+| Sfondo | `#F2F5F4` | `#060707` |
+| Superficie (card) | `#FFFFFF` | `#101212` |
+| Testo | `#0E2A2E` | `#EDF1F0` |
+| Testo secondario | `#4A6266` | `#A3ACAA` |
 
 Tutte le coppie testo/sfondo e i colori di stato (successo, errore, avviso, usati anche per le azioni su/giù) superano il contrasto WCAG AA (≥ 4.5:1) in entrambi i temi.
 
