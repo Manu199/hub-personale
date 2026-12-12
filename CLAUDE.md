@@ -257,6 +257,8 @@ sogi-agenda.json`); `school.spec.ts` fills it and leaves only a September event.
   `text-status-foreground` on a full status background), never Tailwind palette colours or hex;
   the exceptions are colours chosen by the user (calendars, categories, habits), with text from
   `lib/readable-on.ts`. Canvas charts read the variables with `getComputedStyle`.
+- **Dark theme**: neutral black surfaces (owner's choice, differs from the delivered kit); teal only as
+  an accent (active item, buttons, focus, small icons), never as a background tint of page or cards.
 - **Theme**: `<html data-theme="light|dark">`, no attribute = «Automatico» (the CSS follows the
   system); the `dark:` variant covers both. `public/theme-init.js` (before the first paint) and
   `app/theme.tsx` must do the same job. The start-up screen is static markup in `index.html`,
