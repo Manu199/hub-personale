@@ -350,7 +350,7 @@ function WeekStrip({ habit }: { habit: Habit }) {
               disabled={setCount.isPending}
               onClick={() => toggle(day)}
               aria-label={`${formatCalendarDate(day.date)}: ${state}`}
-              className="flex w-9 flex-col items-center gap-1 rounded-md py-1 text-[10px] text-muted-foreground hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+              className="flex w-9 flex-col items-center gap-1 rounded-md py-1 text-xs text-muted-foreground hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
             >
               {label.slice(0, 1)}
               <span
@@ -378,7 +378,7 @@ function WeekStrip({ habit }: { habit: Habit }) {
 function ArchivedRow({ habit }: { habit: Habit }) {
   const update = useUpdateHabit();
   return (
-    <li className="flex items-center gap-3 rounded-lg border px-3 py-2">
+    <li className="flex items-center gap-3 rounded-lg border bg-card px-3 py-2">
       <span className="text-xl" aria-hidden>
         {habit.icon}
       </span>

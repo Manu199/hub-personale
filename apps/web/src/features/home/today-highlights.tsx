@@ -33,7 +33,7 @@ export function TodayHighlights({ home }: { home: HomeData }) {
         >
           <GraduationCap className="size-7 shrink-0" aria-hidden />
           <span className="min-w-0 flex-1">
-            <span className="block text-xs font-semibold tracking-wide uppercase opacity-90">
+            <span className="block text-xs font-semibold tracking-wide uppercase">
               Verifica oggi{item.endMs <= now ? ' · finita' : ''}
             </span>
             <span className="block text-lg leading-tight font-bold break-words">{item.title}</span>
@@ -80,7 +80,7 @@ function HighlightCard({ item, date, past }: { item: AgendaItem; date: string; p
         <Icon className="size-5 shrink-0" aria-hidden />
         <span className="min-w-0 flex-1">
           <span className="block truncate font-semibold">{item.title}</span>
-          <span className="block truncate text-xs opacity-90">
+          <span className="block truncate text-xs">
             {item.kind ? `${SCHOOL_KINDS[item.kind].label} · ` : ''}
             {item.time}
             {item.location ? ` · ${item.location}` : ''}

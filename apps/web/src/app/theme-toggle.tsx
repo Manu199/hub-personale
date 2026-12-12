@@ -33,7 +33,7 @@ export function ThemeToggle({ className }: { className?: string }) {
             className={cn(
               'inline-flex size-8 items-center justify-center rounded-md text-muted-foreground transition-colors',
               'hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
-              active && 'bg-background text-foreground shadow-sm',
+              active && 'bg-card text-foreground shadow-sm dark:bg-background',
             )}
           >
             <Icon className="size-4" aria-hidden />

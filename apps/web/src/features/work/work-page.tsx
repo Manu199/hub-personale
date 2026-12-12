@@ -20,6 +20,16 @@ import { formatCalendarDate, formatTime } from '@/lib/format';
 import { romeToday } from '@/lib/rome-time';
 import { useRefreshWorkMonth, useWorkMonth, useWorkStatus } from './api';
 
+/** Every day of the month, so the chart keeps its scale while the sheet is still being filled. */
+function wholeMonth(work: WorkMonth): { date: string; minutes: number | null }[] {
+  const [year = 0, month = 0] = work.month.split('-').map(Number);
+  const minutes = new Map(work.days.map((day) => [day.date, day.minutes]));
+  return Array.from({ length: new Date(Date.UTC(year, month, 0)).getUTCDate() }, (_, index) => {
+    const date = `${work.month}-${String(index + 1).padStart(2, '0')}`;
+    return { date, minutes: minutes.get(date) ?? null };
+  });
+}
+
 /** «Lavoro»: the hours of the «Work hours» sheet, month by month (read only). */
 export function WorkPage() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -172,7 +182,7 @@ function MonthView({ work }: { work: WorkMonth }) {
               className="flex h-24 items-end gap-px privacy:pointer-events-none privacy:blur-sm"
               aria-label="Ore per giorno"
             >
-              {work.days.map((day) => (
+              {wholeMonth(work).map((day) => (
                 <li key={day.date} className="flex h-full flex-1 flex-col justify-end">
                   <span className="sr-only">
                     {formatCalendarDate(day.date)}:{' '}
@@ -192,6 +202,11 @@ function MonthView({ work }: { work: WorkMonth }) {
                 </li>
               ))}
             </ol>
+            <div className="mt-1 flex justify-between text-xs text-muted-foreground" aria-hidden>
+              <span>1</span>
+              <span>15</span>
+              <span>{wholeMonth(work).length}</span>
+            </div>
           </CardContent>
         </Card>
       </div>

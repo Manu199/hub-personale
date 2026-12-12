@@ -23,7 +23,7 @@ export function ReviewLayout() {
                     'block rounded-md px-3 py-1.5 text-sm font-medium whitespace-nowrap transition-colors',
                     'focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
                     isActive
-                      ? 'bg-background text-foreground shadow-sm'
+                      ? 'bg-card text-foreground shadow-sm dark:bg-background'
                       : 'text-muted-foreground hover:text-foreground',
                   )
                 }

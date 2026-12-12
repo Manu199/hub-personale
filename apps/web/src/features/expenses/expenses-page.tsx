@@ -294,7 +294,7 @@ function TrendChart({ trend }: { trend: ExpenseMonth['trend'] }) {
                 {monthLabel(item.month)}: <Sensitive>{formatEuro(item.totalCents)}</Sensitive>
               </span>
               <span
-                className="w-full rounded-t-sm bg-primary/70"
+                className="mx-auto w-full max-w-8 rounded-t-sm bg-primary/70"
                 style={{
                   height: `${String((item.totalCents / max) * 100)}%`,
                   minHeight: item.totalCents > 0 ? 2 : 0,

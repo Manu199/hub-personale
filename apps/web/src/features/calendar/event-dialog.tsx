@@ -386,7 +386,7 @@ function EventForm({
           onChange={(event) => set({ description: event.target.value })}
           rows={3}
           maxLength={10_000}
-          className="w-full rounded-lg border bg-background px-3 py-2 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+          className="w-full rounded-lg border border-input bg-card dark:bg-input/30 px-3 py-2 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
         />
       </Field>
 
