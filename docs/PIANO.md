@@ -281,6 +281,21 @@ hub-personale/
   - Prima di costruirlo servono i contenuti veri: nome e titolo, presentazione, progetti,
     competenze, esperienze/studi, contatti pubblici, lingua (solo italiano o anche inglese).
 
+- **QG anche per altre persone** (deciso il 12 dicembre 2026, **da fare solo dopo l'upgrade del
+  server**: oggi il nodo ha 3 GB di RAM in tutto e ogni QG ne usa circa 100 MB):
+  - Scelta: **un QG separato per ogni persona** (container, database, indirizzo e password propri),
+    non un solo QG con gli account. Oggi nessuna delle 38 tabelle ha un riferimento all'utente;
+    con istanze separate un errore nel codice non può mostrare i dati di uno a un altro.
+  - Da costruire: uno script che crea un nuovo QG con un comando (cartella, `.env`, segreti propri,
+    volume, porta, proxy host e certificato) e un aggiornamento unico per tutte le istanze.
+  - Moduli: Homelab e Ore di lavoro nascosti agli altri; Drive, Musica e Registro solo con un loro
+    account; città del meteo per ciascuno.
+  - Backup: una destinazione separata per ogni persona (oggi vanno sul Nextcloud del proprietario).
+  - Sicurezza e privacy: verifica in due passaggi obbligatoria; dire prima a tutti che chi
+    amministra il server può leggere i dati, tranne le voci private 🔒.
+  - Solo per familiari e amici. Aprirlo a sconosciuti vorrebbe dire account veri, hosting a
+    pagamento, privacy policy e GDPR: è un altro progetto.
+
 ## 16. Fase 8 — Bot Telegram per le ore di lavoro (n8n)
 
 Approvata il 4 dicembre 2026. È un servizio a parte, non dentro QG: i file stanno in `infra/n8n/`
