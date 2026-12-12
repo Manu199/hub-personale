@@ -263,3 +263,11 @@ sogi-agenda.json`); `school.spec.ts` fills it and leaves only a September event.
   same look as `SplashScreen`.
 - **Icons**: copies of `brand/icons/` in `apps/web/public/icons/`; the manifest uses the light set
   (manifests have no dark variant). Logo: `components/qg-logo.tsx`; font Inter, self-hosted.
+- **Design rules**: fields and lists sit on the surface colour (`bg-card`), never transparent on the
+  page; every text ≥ 4.5:1 in both themes (no `opacity-*` on text over a colour); text ≥ 12 px.
+  Month view events are chips tinted from `--fc-event-color` (`.qg-event` in `index.css`;
+  FullCalendar 7 events take `className`, `classNames` is silently ignored). Settings use a side menu
+  from `lg`, a swipeable strip below. Restore points: git tags `design-prima-del-kit` (before the
+  kit) and `design-kit-v1` (kit before this refinement).
+- **SPA fallback**: page addresses may contain a dot (`/mercati/ENI.MI`), so `plugins/spa.ts` also
+  looks at the `Accept` header, not only at the extension.

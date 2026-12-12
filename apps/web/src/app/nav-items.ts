@@ -26,6 +26,8 @@ export interface NavItem {
   end?: boolean;
   /** Shown in the phone's bottom bar; the others are under "Altro". */
   bottomBar?: boolean;
+  /** First of a group: the sidebar leaves some room above it. */
+  startsGroup?: boolean;
 }
 
 /** Main sections. Each module adds its entry here when it ships. */
@@ -36,12 +38,19 @@ export const NAV_ITEMS: NavItem[] = [
   { to: '/attivita', label: 'Attività', icon: ListChecks, shortcut: 't' },
   { to: '/abitudini', label: 'Abitudini', icon: Repeat, shortcut: 'a' },
   { to: '/ripasso', label: 'Ripasso', icon: GraduationCap, shortcut: 'r' },
-  { to: '/drive', label: 'Drive', icon: HardDrive, shortcut: 'f', bottomBar: true },
+  {
+    to: '/drive',
+    label: 'Drive',
+    icon: HardDrive,
+    shortcut: 'f',
+    bottomBar: true,
+    startsGroup: true,
+  },
   { to: '/mercati', label: 'Mercati', icon: LineChart, shortcut: 'm' },
   { to: '/musica', label: 'Musica', icon: Music, shortcut: 'u' },
   { to: '/segnalibri', label: 'Segnalibri', icon: BookMarked, shortcut: 'l' },
   { to: '/spese', label: 'Spese', icon: Wallet, shortcut: 's' },
   { to: '/lavoro', label: 'Lavoro', icon: BriefcaseBusiness, shortcut: 'w' },
   { to: '/homelab', label: 'Homelab', icon: Server, shortcut: 'h' },
-  { to: '/impostazioni', label: 'Impostazioni', icon: Settings, shortcut: 'i' },
+  { to: '/impostazioni', label: 'Impostazioni', icon: Settings, shortcut: 'i', startsGroup: true },
 ];

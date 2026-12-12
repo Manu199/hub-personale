@@ -91,7 +91,7 @@ export function TasksPage() {
               className={cn(
                 'rounded-md px-3 py-1.5 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
                 status === value
-                  ? 'bg-background text-foreground shadow-sm'
+                  ? 'bg-card text-foreground shadow-sm dark:bg-background'
                   : 'text-muted-foreground hover:text-foreground',
               )}
             >

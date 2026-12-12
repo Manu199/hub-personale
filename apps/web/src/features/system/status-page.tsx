@@ -60,7 +60,7 @@ export function StatusPage() {
 function StatusCards({ status }: { status: SystemStatus }) {
   const { app, database, time } = status;
   return (
-    <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+    <div className="grid gap-4 md:grid-cols-2">
       <StatusCard icon={<Server aria-hidden />} title="Applicazione" description={app.name}>
         <Row label="Versione" value={app.version} />
         <Row label="Ambiente" value={ENVIRONMENT_LABELS[app.environment]} />
@@ -143,7 +143,7 @@ function StatusSkeleton() {
       role="status"
       aria-label="Caricamento in corso"
       aria-busy="true"
-      className="grid gap-4 md:grid-cols-2 xl:grid-cols-3"
+      className="grid gap-4 md:grid-cols-2"
     >
       {[5, 5, 2].map((rows, card) => (
         <Card key={card}>

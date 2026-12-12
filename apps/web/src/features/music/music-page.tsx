@@ -157,7 +157,7 @@ function HomeSections({ data }: { data: MusicHome }) {
               <li key={playlist.id}>
                 <Link
                   to={`/musica/playlist/${encodeURIComponent(playlist.id)}`}
-                  className="flex items-center gap-3 rounded-lg border p-2 hover:bg-accent/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                  className="flex items-center gap-3 rounded-lg border bg-card p-2 hover:bg-accent/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                 >
                   <Cover coverArt={playlist.coverArt} size={96} className="size-12" />
                   <span className="min-w-0">

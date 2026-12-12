@@ -38,7 +38,7 @@ export function QuoteBadges({
   return (
     <span className="flex flex-wrap items-center gap-1">
       {quote.stale ? (
-        <Badge variant="outline" className="gap-1 border-warning/50 text-warning">
+        <Badge variant="outline" className="gap-1 border-warning/50 bg-card text-warning">
           <TriangleAlert className="size-3" aria-hidden />
           Non aggiornato
         </Badge>

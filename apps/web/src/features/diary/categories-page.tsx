@@ -271,7 +271,7 @@ function CategoryDialog({
               value={form.template}
               onChange={(event) => set('template', event.target.value)}
               rows={5}
-              className="w-full rounded-lg border bg-background px-3 py-2 font-mono text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+              className="w-full rounded-lg border border-input bg-card dark:bg-input/30 px-3 py-2 font-mono text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
               placeholder={'## Cosa ho imparato\n\n## Perché conta'}
             />
           </Field>

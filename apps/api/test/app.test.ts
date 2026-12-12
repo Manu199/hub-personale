@@ -205,6 +205,24 @@ describe('SPA hosting', () => {
     }
   });
 
+  it('opens pages whose address contains a dot when the browser asks for a page', async () => {
+    const { app } = await withSpa();
+    const page = await app.inject({
+      method: 'GET',
+      url: '/mercati/ENI.MI',
+      headers: { accept: 'text/html,application/xhtml+xml,*/*;q=0.8' },
+    });
+    expect(page.statusCode).toBe(200);
+    expect(page.headers['content-type']).toContain('text/html');
+
+    const script = await app.inject({
+      method: 'GET',
+      url: '/missing.js',
+      headers: { accept: '*/*' },
+    });
+    expect(script.statusCode).toBe(404);
+  });
+
   it('caches hashed assets forever and keeps missing assets as 404', async () => {
     const { app } = await withSpa();
     const asset = await app.inject({ method: 'GET', url: '/assets/index-abc123.js' });

@@ -161,6 +161,7 @@ export function CalendarPage() {
           allDay: item.allDay,
           color,
           contrastColor: readableOn(color),
+          className: 'qg-event',
           extendedProps: { kind: 'event', occurrence: item },
         };
       });
@@ -171,9 +172,9 @@ export function CalendarPage() {
           title: `${task.completed ? '✓' : '☐'} ${task.title}`,
           start: task.start,
           allDay: task.allDay,
-          color: 'transparent',
+          color: 'var(--muted-foreground)',
           contrastColor: 'var(--foreground)',
-          classNames: ['qg-task', ...(task.completed ? ['qg-task-done'] : [])],
+          className: task.completed ? 'qg-event qg-task qg-task-done' : 'qg-event qg-task',
           durationEditable: false,
           extendedProps: { kind: 'task', task },
         });
@@ -189,7 +190,7 @@ export function CalendarPage() {
           end: item.end,
           allDay: item.allDay,
           color: SCHOOL_KINDS[item.kind].color,
-          classNames: ['qg-school'],
+          className: 'qg-event qg-school',
           editable: false,
           extendedProps: { kind: 'school', event: item },
         });
@@ -449,7 +450,11 @@ export function CalendarPage() {
         </p>
       )}
 
-      <div className="qg-calendar" aria-busy={occurrences.isFetching || schoolEvents.isFetching}>
+      <div
+        className="qg-calendar"
+        data-view={view}
+        aria-busy={occurrences.isFetching || schoolEvents.isFetching}
+      >
         <FullCalendar
           controller={controller}
           plugins={PLUGINS}
@@ -458,6 +463,8 @@ export function CalendarPage() {
           initialView={view}
           {...(initialDate ? { initialDate } : {})}
           headerToolbar={false}
+          listDaysClass="qg-agenda"
+          listDayAltFormat={{ day: 'numeric', month: 'short' }}
           height={view === 'listWeek' ? 'auto' : 'max(32rem, calc(100dvh - 15rem))'}
           firstDay={1}
           nowIndicator

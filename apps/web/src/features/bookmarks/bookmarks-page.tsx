@@ -103,7 +103,7 @@ export function BookmarksPage() {
       />
 
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-        <div className="flex rounded-lg border p-0.5" role="group" aria-label="Quali mostrare">
+        <div className="flex rounded-lg bg-muted p-1" role="group" aria-label="Quali mostrare">
           {(Object.keys(STATUS_LABELS) as BookmarkStatus[]).map((value) => (
             <button
               key={value}
@@ -111,9 +111,9 @@ export function BookmarksPage() {
               aria-pressed={status === value}
               onClick={() => setStatus(value)}
               className={cn(
-                'flex-1 rounded-md px-3 py-1.5 text-sm font-medium focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none sm:flex-none',
+                'flex-1 rounded-md px-3 py-1 text-sm font-medium focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none sm:flex-none',
                 status === value
-                  ? 'bg-accent text-foreground'
+                  ? 'bg-card text-foreground shadow-sm dark:bg-background'
                   : 'text-muted-foreground hover:text-foreground',
               )}
             >
@@ -463,7 +463,7 @@ function EditBookmarkForm({ bookmark, onDone }: { bookmark: Bookmark; onDone: ()
           rows={3}
           maxLength={BOOKMARK_DESCRIPTION_MAX}
           onChange={(event) => setDescription(event.target.value)}
-          className="w-full rounded-lg border bg-background px-3 py-2 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+          className="w-full rounded-lg border border-input bg-card dark:bg-input/30 px-3 py-2 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
         />
       </Field>
       <Field

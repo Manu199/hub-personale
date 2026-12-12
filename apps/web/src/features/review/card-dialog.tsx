@@ -24,7 +24,7 @@ import { cn } from '@/lib/utils';
 import { useCreateCards, useUpdateCards } from './api';
 
 const TEXTAREA =
-  'w-full rounded-lg border bg-background px-3 py-2 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none';
+  'w-full rounded-lg border border-input bg-card dark:bg-input/30 px-3 py-2 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none';
 
 /**
  * Creates the cards of an entry (`card` null) or edits one. A cloze text makes one card per
@@ -146,7 +146,7 @@ function CardForm({
                 'rounded-md px-3 py-1.5 text-sm font-medium',
                 'focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
                 kind === value
-                  ? 'bg-background text-foreground shadow-sm'
+                  ? 'bg-card text-foreground shadow-sm dark:bg-background'
                   : 'text-muted-foreground hover:text-foreground',
               )}
             >

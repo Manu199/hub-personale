@@ -44,8 +44,11 @@ export async function registerSpa(app: FastifyInstance, webDistDir: string | nul
     const wantsPage =
       (request.method === 'GET' || request.method === 'HEAD') &&
       !isApi &&
-      // A missing /assets/x.js must stay a 404, or the browser would parse HTML as JavaScript.
-      path.extname(request.url.split('?')[0] ?? '') === '';
+      // A missing /assets/x.js must stay a 404, or the browser would parse HTML as JavaScript. Page
+      // addresses can contain a dot too (/mercati/ENI.MI): the Accept header tells them apart.
+      (path.extname(request.url.split('?')[0] ?? '') === '' ||
+        (!request.url.startsWith('/assets/') &&
+          (request.headers.accept ?? '').includes('text/html')));
 
     if (hasSpa && wantsPage) {
       return reply.header('Cache-Control', 'no-cache').sendFile('index.html');

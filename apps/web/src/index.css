@@ -228,7 +228,7 @@
   --fc-breezy-stronger: color-mix(in oklch, var(--foreground) 14%, transparent);
   --fc-breezy-strongest: color-mix(in oklch, var(--foreground) 18%, transparent);
   --fc-breezy-foreground: var(--foreground);
-  --fc-breezy-faint-foreground: color-mix(in oklch, var(--muted-foreground) 70%, transparent);
+  --fc-breezy-faint-foreground: var(--muted-foreground);
   --fc-breezy-muted-foreground: var(--muted-foreground);
   --fc-breezy-strong-foreground: var(--foreground);
   --fc-breezy-border: var(--border);
@@ -240,15 +240,52 @@
   background: var(--card);
 }
 
-/* To-do in the calendar: dashed outline instead of a filled block. */
-.qg-calendar .qg-task {
-  border: 1px dashed var(--border) !important;
+/* Month view: every event is a chip tinted with its calendar's colour, readable at a glance. */
+.qg-calendar[data-view='dayGridMonth'] .qg-event {
+  border-radius: 4px;
+  background: color-mix(in oklab, var(--fc-event-color) 13%, var(--card));
+  box-shadow: inset 3px 0 0 var(--fc-event-color);
+  padding-left: 3px;
 }
-.qg-calendar .qg-school {
+.qg-calendar[data-view='dayGridMonth'] .qg-event * {
+  color: var(--foreground);
+}
+/* To-do in the calendar: dashed outline instead of a filled block. */
+.qg-calendar .qg-event.qg-task {
+  border: 1px dashed var(--muted-foreground);
+  background: transparent;
+  box-shadow: none;
+}
+.qg-calendar .qg-event.qg-task * {
+  color: var(--foreground);
+}
+.qg-calendar[data-view^='timeGrid'] .qg-school {
   /* Imported from the register: a darker stripe on the left tells them from own events. */
   box-shadow: inset 3px 0 0 color-mix(in oklch, var(--qg-layer-bot) 60%, transparent);
 }
-.qg-calendar .qg-task-done {
-  opacity: 0.6;
+/* The theme leaves 40px above and below the agenda, meant for a full page. */
+.qg-calendar .qg-agenda {
+  margin-block: 0.25rem;
+}
+/* Month view: a long to-do ends with an ellipsis like the other events. */
+.qg-calendar[data-view='dayGridMonth'] .qg-task * {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* Agenda on phones: long titles wrap instead of being cut. */
+.qg-calendar[data-view='listWeek'] .qg-event * {
+  white-space: normal;
+}
+.qg-calendar .qg-event.qg-task-done * {
+  color: var(--muted-foreground);
   text-decoration: line-through;
+}
+
+/* Scrollable strips (navigation, tabs) where a scrollbar would only be noise. */
+@utility scrollbar-none {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
 }
