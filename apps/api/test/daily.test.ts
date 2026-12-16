@@ -16,6 +16,7 @@ import {
   habitListSchema,
   habitSchema,
   homeSchema,
+  HOME_WIDGET_IDS,
   homeWidgetsSchema,
   reviewAnswerResultSchema,
   reviewQueueSchema,
@@ -443,7 +444,7 @@ describe('home', () => {
       { id: 'markets', visible: false },
       { id: 'capture', visible: true },
     ]);
-    expect(widgets).toHaveLength(12);
+    expect(widgets).toHaveLength(HOME_WIDGET_IDS.length);
     const saved = homeWidgetsSchema.parse((await call('GET', '/api/home/widgets')).json());
     expect(saved.widgets).toEqual(widgets);
   });

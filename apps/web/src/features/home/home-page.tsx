@@ -24,6 +24,7 @@ import {
   WeatherWidget,
   WorkWidget,
 } from './widgets';
+import { MonthWidget } from './month-widget';
 import { TodayHighlights } from './today-highlights';
 
 /** "Oggi": the landing page, with the widgets chosen in Impostazioni → Home. */
@@ -111,6 +112,7 @@ function Widgets({ home }: { home: HomeData }) {
     capture: () => <CaptureWidget home={home} />,
     weather: () => <WeatherWidget />,
     agenda: () => <AgendaWidget home={home} />,
+    calendar: () => <MonthWidget today={home.date} />,
     tasks: () => <TasksWidget home={home} />,
     habits: () => <HabitsWidget home={home} />,
     review: () => <ReviewWidget home={home} />,
