@@ -464,6 +464,10 @@ export function CalendarPage() {
           {...(initialDate ? { initialDate } : {})}
           headerToolbar={false}
           listDaysClass="qg-agenda"
+          listDayClass="qg-agenda-day"
+          listDayHeaderClass="qg-agenda-day-header"
+          listDayBodyClass="qg-agenda-day-body"
+          listItemEventTimeClass="qg-agenda-time"
           listDayAltFormat={{ day: 'numeric', month: 'short' }}
           height={view === 'listWeek' ? 'auto' : 'max(32rem, calc(100dvh - 15rem))'}
           firstDay={1}

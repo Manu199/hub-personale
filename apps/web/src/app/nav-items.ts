@@ -35,7 +35,7 @@ export const NAV_ITEMS: NavItem[] = [
   { to: '/', label: 'Oggi', icon: Home, shortcut: 'o', end: true, bottomBar: true },
   { to: '/diario', label: 'Diario', icon: NotebookPen, shortcut: 'd', bottomBar: true },
   { to: '/calendario', label: 'Calendario', icon: CalendarDays, shortcut: 'c', bottomBar: true },
-  { to: '/attivita', label: 'Attività', icon: ListChecks, shortcut: 't' },
+  { to: '/attivita', label: 'Attività', icon: ListChecks, shortcut: 't', bottomBar: true },
   { to: '/abitudini', label: 'Abitudini', icon: Repeat, shortcut: 'a' },
   { to: '/ripasso', label: 'Ripasso', icon: GraduationCap, shortcut: 'r' },
   {
@@ -43,7 +43,6 @@ export const NAV_ITEMS: NavItem[] = [
     label: 'Drive',
     icon: HardDrive,
     shortcut: 'f',
-    bottomBar: true,
     startsGroup: true,
   },
   { to: '/mercati', label: 'Mercati', icon: LineChart, shortcut: 'm' },

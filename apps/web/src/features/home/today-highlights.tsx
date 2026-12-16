@@ -27,8 +27,11 @@ export function TodayHighlights({ home }: { home: HomeData }) {
           key={item.key}
           to={`/calendario?data=${home.date}`}
           className={cn(
-            'flex items-center gap-3 rounded-xl bg-destructive px-4 py-3 text-status-foreground shadow-md transition hover:bg-destructive/90 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
-            item.endMs <= now && 'opacity-60',
+            'flex items-center gap-3 rounded-xl px-4 py-3 transition focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
+            // Once over it steps back to an outline, still fully readable (no faded text).
+            item.endMs <= now
+              ? 'border-2 border-destructive bg-card text-foreground hover:bg-accent'
+              : 'bg-destructive text-status-foreground shadow-md hover:bg-destructive/90',
           )}
         >
           <GraduationCap className="size-7 shrink-0" aria-hidden />
@@ -71,10 +74,15 @@ function HighlightCard({ item, date, past }: { item: AgendaItem; date: string; p
     <li>
       <Link
         to={`/calendario?data=${date}`}
-        style={{ backgroundColor: item.color, color: item.onColor }}
+        style={
+          past ? { borderColor: item.color } : { backgroundColor: item.color, color: item.onColor }
+        }
         className={cn(
-          'flex h-full items-center gap-3 rounded-xl px-4 py-2.5 shadow-sm transition hover:brightness-110 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
-          past && 'opacity-60',
+          'flex h-full items-center gap-3 rounded-xl px-4 py-2.5 transition focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
+          // Once over it steps back to an outline in its colour, still fully readable.
+          past
+            ? 'border-2 bg-card text-foreground hover:bg-accent'
+            : 'shadow-sm hover:brightness-110',
         )}
       >
         <Icon className="size-5 shrink-0" aria-hidden />
@@ -83,6 +91,7 @@ function HighlightCard({ item, date, past }: { item: AgendaItem; date: string; p
           <span className="block truncate text-xs">
             {item.kind ? `${SCHOOL_KINDS[item.kind].label} · ` : ''}
             {item.time}
+            {past ? ' · finito' : ''}
             {item.location ? ` · ${item.location}` : ''}
           </span>
         </span>

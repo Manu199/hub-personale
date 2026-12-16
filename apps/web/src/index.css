@@ -277,6 +277,43 @@
 .qg-calendar[data-view='listWeek'] .qg-event * {
   white-space: normal;
 }
+/* Agenda: to-do read as rows like the events (the ☐ in the title already tells them apart). */
+.qg-calendar[data-view='listWeek'] .qg-event.qg-task {
+  border: 0;
+  border-bottom: 1px solid var(--fc-breezy-muted-border);
+}
+.qg-calendar[data-view='listWeek'] li:last-child > .qg-event.qg-task {
+  border-bottom: 0;
+}
+.qg-calendar .qg-agenda-time {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+/* Agenda on phones: the day becomes a heading above its events, which get the full width. */
+@media (width < 40rem) {
+  .qg-calendar .qg-agenda-day {
+    flex-direction: column;
+    gap: 0.25rem;
+  }
+  .qg-calendar .qg-agenda-day-header {
+    width: auto;
+    flex-direction: row;
+    align-items: baseline;
+    gap: 0.375rem;
+    padding-block: 0.5rem 0;
+  }
+  .qg-calendar .qg-agenda-day-header > * {
+    width: auto;
+  }
+  .qg-calendar .qg-agenda-day-body {
+    width: 100%;
+  }
+  .qg-calendar .qg-agenda-time {
+    flex: 0 0 5.75rem;
+    font-size: 0.8125rem;
+    color: var(--muted-foreground);
+  }
+}
 .qg-calendar .qg-event.qg-task-done * {
   color: var(--muted-foreground);
   text-decoration: line-through;

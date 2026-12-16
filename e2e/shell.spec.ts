@@ -51,10 +51,10 @@ test('the theme choice survives a reload without a flash', async ({ page }) => {
   await page.goto('/impostazioni/aspetto');
   await page.getByRole('radio', { name: /Scuro/ }).click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-  await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(11, 26, 28)');
+  await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(6, 7, 7)');
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-  await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(11, 26, 28)');
+  await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(6, 7, 7)');
   await expect(page.getByRole('radio', { name: /Scuro/ })).toHaveAttribute('aria-checked', 'true');
 });
 

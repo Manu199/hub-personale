@@ -40,7 +40,7 @@ describe('app shell', () => {
         'aria-current',
         'page',
       );
-      expect(within(nav!).getByRole('link', { name: 'Drive' })).toBeInTheDocument();
+      expect(within(nav!).getByRole('link', { name: 'Attività' })).toBeInTheDocument();
     }
     expect(within(sidebar!).getByRole('link', { name: 'Impostazioni' })).toBeInTheDocument();
     // On phones the less used sections are under "Altro".
@@ -48,8 +48,12 @@ describe('app shell', () => {
       within(bottomBar!).queryByRole('link', { name: 'Impostazioni' }),
     ).not.toBeInTheDocument();
     await userEvent.click(within(bottomBar!).getByRole('button', { name: 'Altro' }));
-    expect(await screen.findByRole('menuitem', { name: 'Impostazioni' })).toBeInTheDocument();
-    expect(screen.getByRole('menuitem', { name: 'Attività' })).toBeInTheDocument();
+    const sheet = await screen.findByRole('dialog', { name: 'Altre sezioni' });
+    expect(within(sheet).getByRole('link', { name: 'Impostazioni' })).toBeInTheDocument();
+    expect(within(sheet).getByRole('link', { name: 'Drive' })).toBeInTheDocument();
+    // Phones have no sidebar: theme and logout live in the sheet.
+    expect(within(sheet).getByRole('group', { name: 'Tema' })).toBeInTheDocument();
+    expect(within(sheet).getByRole('button', { name: 'Esci' })).toBeInTheDocument();
   });
 
   it('navigates with "g i" and shows the shortcut list with "?"', async () => {

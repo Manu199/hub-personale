@@ -8,6 +8,7 @@ import {
   Plus,
   Search,
   Shapes,
+  SlidersHorizontal,
   Trash2,
   X,
 } from 'lucide-react';
@@ -54,6 +55,7 @@ import { DiaryHeatmap } from './heatmap';
 import { heatmapStart } from './heatmap-dates';
 import { TransferDialog } from './transfer-dialog';
 import { useDiaryFilter } from './use-diary-filter';
+import { cn } from '@/lib/utils';
 import { VaultDialog } from './vault-dialog';
 
 const FLAG_LABELS = {
@@ -195,6 +197,11 @@ function FilterBar({
   const saveFilter = useSaveFilter();
   const deleteFilter = useDeleteFilter();
   const [query, setQuery] = useState(filter.q ?? '');
+  // Phones: the five filters fold behind one button, so the entries start near the top.
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const activeFilters = [filter.categoryId, filter.tag, filter.flag, filter.from, filter.to].filter(
+    (value) => value !== undefined,
+  ).length;
 
   // Keep the box in sync when the URL changes (back button, saved filter, tag click):
   // adjusting state while rendering, as React recommends, instead of an extra effect.
@@ -225,21 +232,44 @@ function FilterBar({
 
   return (
     <section aria-label="Ricerca e filtri" className="space-y-3">
-      <div className="relative">
-        <Search
-          className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
-          aria-hidden
-        />
-        <Input
-          type="search"
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-          placeholder="Cerca nel diario…"
-          aria-label="Cerca nel diario"
-          className="h-10 pl-9"
-        />
+      <div className="flex gap-2">
+        <div className="relative flex-1">
+          <Search
+            className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+            aria-hidden
+          />
+          <Input
+            type="search"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="Cerca nel diario…"
+            aria-label="Cerca nel diario"
+            className="h-10 pl-9"
+          />
+        </div>
+        <Button
+          variant="outline"
+          className="h-10 md:hidden"
+          aria-expanded={filtersOpen}
+          aria-controls="diary-filters"
+          onClick={() => {
+            setFiltersOpen(!filtersOpen);
+          }}
+        >
+          <SlidersHorizontal aria-hidden />
+          Filtri
+          {activeFilters > 0 && (
+            <span className="rounded-full bg-primary px-1.5 text-xs text-primary-foreground tabular-nums">
+              <span className="sr-only">attivi: </span>
+              {activeFilters}
+            </span>
+          )}
+        </Button>
       </div>
-      <div className="grid grid-cols-2 gap-2 md:grid-cols-5">
+      <div
+        id="diary-filters"
+        className={cn('grid-cols-2 gap-2 md:grid md:grid-cols-5', filtersOpen ? 'grid' : 'hidden')}
+      >
         <Select
           value={filter.categoryId === undefined ? ALL : String(filter.categoryId)}
           onValueChange={(value) =>
@@ -296,8 +326,8 @@ function FilterBar({
           </SelectContent>
         </Select>
         <div className="flex items-center gap-1">
-          <Label htmlFor="filter-from" className="sr-only">
-            Dal giorno
+          <Label htmlFor="filter-from" className="shrink-0 text-xs text-muted-foreground">
+            Dal
           </Label>
           <Input
             id="filter-from"
@@ -309,8 +339,8 @@ function FilterBar({
           />
         </div>
         <div className="flex items-center gap-1">
-          <Label htmlFor="filter-to" className="sr-only">
-            Al giorno
+          <Label htmlFor="filter-to" className="shrink-0 text-xs text-muted-foreground">
+            Al
           </Label>
           <Input
             id="filter-to"

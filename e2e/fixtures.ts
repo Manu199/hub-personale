@@ -66,7 +66,7 @@ export async function goToSection(page: Page, name: string) {
     .first();
   if ((await link.count()) === 0) {
     await page.getByRole('button', { name: 'Altro' }).click();
-    await page.getByRole('menuitem', { name }).click();
+    await page.getByRole('dialog', { name: 'Altre sezioni' }).getByRole('link', { name }).click();
     return;
   }
   await link.click();

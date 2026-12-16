@@ -1,14 +1,16 @@
-import { Loader2, LogOut, MoreHorizontal, Search } from 'lucide-react';
-import { Link, NavLink, Outlet, useLocation } from 'react-router';
+import { LayoutGrid, Loader2, LogOut, Search } from 'lucide-react';
+import { useState } from 'react';
+import { NavLink, Outlet, useLocation } from 'react-router';
 import { APP_NAME } from '@qg/shared';
 import { QGLogo } from '@/components/qg-logo';
 import { Button } from '@/components/ui/button';
 import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import { useLogout } from '@/features/auth/api';
 import { cn } from '@/lib/utils';
 import { UploadPanel } from '@/features/drive/upload-panel';
@@ -175,6 +177,7 @@ function MobileHeader() {
 
 function BottomNav() {
   const location = useLocation();
+  const [moreOpen, setMoreOpen] = useState(false);
   const others = NAV_ITEMS.filter((item) => !item.bottomBar);
   const otherActive = others.some((item) => location.pathname.startsWith(item.to));
   const itemClass = (active: boolean) =>
@@ -198,24 +201,87 @@ function BottomNav() {
           </li>
         ))}
         <li className="flex-1">
-          <DropdownMenu>
-            <DropdownMenuTrigger className={itemClass(otherActive)}>
-              <MoreHorizontal className="size-5" aria-hidden />
-              Altro
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" side="top" className="w-48">
-              {others.map(({ to, label, icon: Icon }) => (
-                <DropdownMenuItem key={to} asChild>
-                  <Link to={to}>
-                    <Icon aria-hidden />
-                    {label}
-                  </Link>
-                </DropdownMenuItem>
-              ))}
-            </DropdownMenuContent>
-          </DropdownMenu>
+          <button
+            type="button"
+            className={itemClass(otherActive)}
+            aria-haspopup="dialog"
+            aria-expanded={moreOpen}
+            onClick={() => {
+              setMoreOpen(true);
+            }}
+          >
+            <LayoutGrid className="size-5" aria-hidden />
+            Altro
+          </button>
         </li>
       </ul>
+      <MoreSheet open={moreOpen} onOpenChange={setMoreOpen} />
     </nav>
+  );
+}
+
+/** "Altro" on phones: every other section as a big tile, plus theme and logout (no sidebar there). */
+function MoreSheet({
+  open,
+  onOpenChange,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}) {
+  const logout = useLogout();
+  const others = NAV_ITEMS.filter((item) => !item.bottomBar);
+  const close = () => {
+    onOpenChange(false);
+  };
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="top-auto bottom-0 left-0 max-h-[85dvh] max-w-none translate-x-0 translate-y-0 gap-5 overflow-y-auto rounded-t-2xl rounded-b-none px-4 pt-3 pb-[calc(1rem+env(safe-area-inset-bottom))] data-open:zoom-in-100 data-open:slide-in-from-bottom-8 data-closed:zoom-out-100 data-closed:slide-out-to-bottom-8 sm:max-w-none md:hidden">
+        <div className="mx-auto h-1 w-10 rounded-full bg-muted-foreground/40" aria-hidden />
+        <DialogHeader>
+          <DialogTitle>Altre sezioni</DialogTitle>
+          <DialogDescription className="sr-only">
+            Le sezioni che non stanno nella barra in basso, il tema e l&apos;uscita.
+          </DialogDescription>
+        </DialogHeader>
+        <ul className="grid grid-cols-3 gap-2">
+          {others.map(({ to, label, icon: Icon, end }) => (
+            <li key={to}>
+              <NavLink
+                to={to}
+                end={end ?? false}
+                onClick={close}
+                className={({ isActive }) =>
+                  cn(
+                    'flex min-h-20 flex-col items-center justify-center gap-1.5 rounded-xl border bg-card px-1 text-center text-sm font-medium transition-colors',
+                    'focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none active:bg-accent',
+                    isActive ? 'border-primary text-primary' : 'text-foreground',
+                  )
+                }
+              >
+                <Icon className="size-6" aria-hidden />
+                {label}
+              </NavLink>
+            </li>
+          ))}
+        </ul>
+        <div className="flex items-center justify-between gap-2 border-t pt-4">
+          <ThemeToggle />
+          <Button
+            variant="outline"
+            onClick={() => {
+              logout.mutate();
+            }}
+            disabled={logout.isPending}
+          >
+            {logout.isPending ? (
+              <Loader2 className="animate-spin" aria-hidden />
+            ) : (
+              <LogOut aria-hidden />
+            )}
+            Esci
+          </Button>
+        </div>
+      </DialogContent>
+    </Dialog>
   );
 }

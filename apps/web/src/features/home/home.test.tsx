@@ -178,9 +178,30 @@ describe('home', () => {
   });
 
   it('puts today’s tests and events at the top, and warns about tomorrow’s tests', async () => {
+    // Whatever the time of the run: one event still to come, one already over.
+    const [event] = HOME.agenda.today;
+    if (!event) throw new Error('fixture without events');
+    const hour = 60 * 60 * 1000;
     homeApi({
       'GET /api/home': jsonResponse({
         ...HOME,
+        agenda: {
+          ...HOME.agenda,
+          today: [
+            {
+              ...event,
+              start: new Date(Date.now() - hour).toISOString(),
+              end: new Date(Date.now() + hour).toISOString(),
+            },
+            {
+              ...event,
+              key: 'past',
+              title: 'Riunione finita',
+              start: new Date(Date.now() - 3 * hour).toISOString(),
+              end: new Date(Date.now() - 2 * hour).toISOString(),
+            },
+          ],
+        },
         widgets: HOME_WIDGET_IDS.map((id) => ({ id, visible: id !== 'agenda' })),
       }),
     });
@@ -190,8 +211,12 @@ describe('home', () => {
     expect(test).toHaveTextContent('Storia · Verifica scritta');
     expect(test).toHaveAttribute('href', `/calendario?data=${today}`);
     // A light calendar colour gets dark text.
-    const event = within(top).getByRole('link', { name: /Verifica di reti/ });
-    expect(event).toHaveStyle({ color: '#000000' });
+    const current = within(top).getByRole('link', { name: /Verifica di reti/ });
+    expect(current).toHaveStyle({ color: '#000000' });
+    // Once over it becomes an outline with readable text, not a faded block.
+    const past = within(top).getByRole('link', { name: /Riunione finita/ });
+    expect(past).toHaveTextContent('finito');
+    expect(past.style.backgroundColor).toBe('');
     expect(within(top).getByText(/Domani:/).parentElement).toHaveTextContent(
       'Informatica · Verifica scritta',
     );
