@@ -188,6 +188,96 @@ describe('real time through Finnhub', () => {
   });
 });
 
+describe('commodities and crypto in real time', () => {
+  it('streams spot commodities and Binance crypto, recording the spot close itself', async () => {
+    // Wednesday 16 December 2026, 10:00 in New York.
+    const start = Date.UTC(2026, 11, 16, 15, 0, 0);
+    const { ctx, call } = await setup({
+      env: { FINNHUB_API_KEY: 'test-finnhub-key-123' },
+      clockStart: start,
+    });
+    const market = ctx.app.qg.market;
+    ctx.market.set('GC=F', 3733.7, 3700, 'USD', 'Gold Feb 27');
+    ctx.market.set('BTC-USD', 45000, 44000, 'USD', 'Bitcoin USD');
+    const res = await call('POST', '/api/market/watchlist', { symbol: 'GC=F' });
+    expect(res.statusCode).toBe(201);
+    // The future is another price: the spot one arrives from the stream.
+    expect(watchlistSchema.parse(res.json()).items[0]).toMatchObject({
+      name: 'Oro',
+      exchange: 'Spot',
+      quote: null,
+    });
+    await call('POST', '/api/market/watchlist', { symbol: 'BTC-USD' });
+    await market.refresh();
+    const socket = ctx.sockets[0]!;
+    socket.open();
+    expect(socket.sent).toEqual(
+      expect.arrayContaining([
+        { type: 'subscribe', symbol: 'OANDA:XAU_USD' },
+        { type: 'subscribe', symbol: 'BINANCE:BTCUSDT' },
+      ]),
+    );
+    expect(socket.sent).toHaveLength(2);
+
+    socket.receive({
+      type: 'trade',
+      data: [
+        { s: 'OANDA:XAU_USD', p: 3708.5, t: start },
+        { s: 'BINANCE:BTCUSDT', p: 45100, t: start },
+      ],
+    });
+    expect(market.quote('GC=F')).toMatchObject({
+      price: 3708.5,
+      previousClose: null,
+      provider: 'finnhub',
+      delayed: false,
+      marketState: 'open',
+    });
+
+    // Yahoo's future never replaces the spot price; for crypto it brings the previous close.
+    await market.refresh();
+    expect(market.quote('GC=F')).toMatchObject({ price: 3708.5, provider: 'finnhub' });
+    expect(market.quote('BTC-USD')).toMatchObject({
+      price: 45100,
+      previousClose: 44000,
+      provider: 'finnhub',
+      delayed: false,
+      marketState: 'open',
+    });
+
+    // 18:00 in New York is a new trading day: the last price becomes the previous close.
+    socket.receive({
+      type: 'trade',
+      data: [{ s: 'OANDA:XAU_USD', p: 3712, t: start + 8 * 3_600_000 }],
+    });
+    expect(market.quote('GC=F')).toMatchObject({
+      price: 3712,
+      previousClose: 3708.5,
+      change: 3.5,
+    });
+
+    // Saturday: no trades, and the state follows the clock.
+    ctx.clock.advance(3 * 24 * 3_600_000);
+    await market.refresh();
+    expect(market.quote('GC=F')).toMatchObject({ price: 3712, marketState: 'closed' });
+  });
+
+  it('refreshes delayed prices every 15 seconds while a page watches', async () => {
+    const { ctx, call } = await setup();
+    await call('POST', '/api/market/watchlist', { symbol: 'ENI.MI' });
+    const market = ctx.app.qg.market;
+    const release = market.watch();
+    ctx.market.set('ENI.MI', 14.9, 14.5, 'EUR');
+    await new Promise((resolve) => setTimeout(resolve, 15_200));
+    expect(market.quote('ENI.MI')).toMatchObject({ price: 14.9 });
+    release();
+    release();
+    ctx.market.set('ENI.MI', 15.2, 14.5, 'EUR');
+    await new Promise((resolve) => setTimeout(resolve, 15_200));
+    expect(market.quote('ENI.MI')).toMatchObject({ price: 14.9 });
+  }, 40_000);
+});
+
 describe('portfolio', () => {
   it('values positions in euro with decimal maths', async () => {
     const { call } = await setup();

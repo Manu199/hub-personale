@@ -117,6 +117,12 @@ export function SymbolPage() {
             )
           }
         </QueryState>
+        {item?.exchange === 'Spot' && (
+          <p className="text-xs text-muted-foreground">
+            Il prezzo è spot in tempo reale; il grafico mostra il contratto future più vicino, che
+            può scostarsi di poco.
+          </p>
+        )}
       </section>
 
       <section id="avvisi" aria-labelledby="alerts-heading" className="space-y-3">

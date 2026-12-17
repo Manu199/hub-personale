@@ -202,8 +202,10 @@ export const streamQuoteEventSchema = z.object({ quotes: z.array(quoteSchema) })
 // --- Commodities ----------------------------------------------------------------------------
 
 export interface Commodity {
-  /** Yahoo front-month future ("GC=F"), priced in US dollars. */
+  /** QG symbol: the Yahoo front-month future ("GC=F"), used for charts and without Finnhub. */
   symbol: string;
+  /** Finnhub real-time spot price (OANDA), used when a Finnhub key is configured. */
+  spot: string;
   /** Italian name shown instead of Yahoo's "Gold Feb 27". */
   name: string;
   /** What one price refers to: "USD per oncia". */
@@ -214,30 +216,58 @@ export interface Commodity {
 
 /** Main commodities, as futures (the price traders quote for gold, oil…). */
 export const COMMODITIES: readonly Commodity[] = [
-  { symbol: 'GC=F', name: 'Oro', unit: 'USD per oncia', aliases: ['oro', 'gold'] },
-  { symbol: 'SI=F', name: 'Argento', unit: 'USD per oncia', aliases: ['argento', 'silver'] },
-  { symbol: 'PL=F', name: 'Platino', unit: 'USD per oncia', aliases: ['platino', 'platinum'] },
+  {
+    symbol: 'GC=F',
+    spot: 'OANDA:XAU_USD',
+    name: 'Oro',
+    unit: 'USD per oncia',
+    aliases: ['oro', 'gold'],
+  },
+  {
+    symbol: 'SI=F',
+    spot: 'OANDA:XAG_USD',
+    name: 'Argento',
+    unit: 'USD per oncia',
+    aliases: ['argento', 'silver'],
+  },
+  {
+    symbol: 'PL=F',
+    spot: 'OANDA:XPT_USD',
+    name: 'Platino',
+    unit: 'USD per oncia',
+    aliases: ['platino', 'platinum'],
+  },
   {
     symbol: 'PA=F',
+    spot: 'OANDA:XPD_USD',
     name: 'Palladio',
     unit: 'USD per oncia',
     aliases: ['palladio', 'palladium'],
   },
-  { symbol: 'HG=F', name: 'Rame', unit: 'USD per libbra', aliases: ['rame', 'copper'] },
+  {
+    symbol: 'HG=F',
+    spot: 'OANDA:XCU_USD',
+    name: 'Rame',
+    unit: 'USD per libbra',
+    aliases: ['rame', 'copper'],
+  },
   {
     symbol: 'CL=F',
+    spot: 'OANDA:WTICO_USD',
     name: 'Petrolio WTI',
     unit: 'USD per barile',
     aliases: ['petrolio', 'greggio', 'wti', 'crude', 'oil'],
   },
   {
     symbol: 'BZ=F',
+    spot: 'OANDA:BCO_USD',
     name: 'Petrolio Brent',
     unit: 'USD per barile',
     aliases: ['petrolio', 'greggio', 'brent', 'crude', 'oil'],
   },
   {
     symbol: 'NG=F',
+    spot: 'OANDA:NATGAS_USD',
     name: 'Gas naturale',
     unit: 'USD per MMBtu',
     aliases: ['gas', 'metano', 'natural gas'],

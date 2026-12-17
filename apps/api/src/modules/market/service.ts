@@ -19,6 +19,7 @@ import {
   exchangeStatus,
 } from '../../integrations/market/calendar';
 import type { FinnhubProvider, FinnhubStream } from '../../integrations/market/finnhub';
+import { liveKindFor, liveSymbolFor, spotSession, spotState } from '../../integrations/market/spot';
 import {
   UnknownSymbolError,
   type MarketDataProvider,
@@ -50,13 +51,19 @@ const SPARKLINE_TTL_MS = 5 * 60_000;
 const HISTORY_TTL_MS = 60_000;
 /** Real-time updates are grouped and pushed to the browsers at most once a second. */
 const EMIT_EVERY_MS = 1_000;
+/** While someone has a page open, delayed prices are fetched this often instead of every minute. */
+const VIEWER_REFRESH_MS = 15_000;
+/** A streamed price older than this no longer wins over a polled one. */
+const STREAM_FRESH_MS = 120_000;
 
 const round = (value: number, digits = 6) => Number(value.toFixed(digits));
 
 /**
- * Prices for everything QG follows (watchlist, portfolio, alerts). US stocks: real time from
- * the single Finnhub WebSocket (when a key is configured), previous close from its REST API.
- * Everything else, and US stocks without a key: Yahoo, polled every minute and marked delayed.
+ * Prices for everything QG follows (watchlist, portfolio, alerts). With a Finnhub key, the single
+ * Finnhub WebSocket gives real-time US trades (previous close from its REST API), commodities
+ * as OANDA spot prices (previous close recorded by QG at the 17:00 New York rollover) and crypto
+ * as Binance trades (previous close from Yahoo). Everything else, and everything without a key:
+ * Yahoo, polled every minute (every 15 s while a page is open) and marked delayed.
  * The last price of every symbol is saved, so it survives restarts and provider outages
  * (shown as "stale"). Updates are emitted as `quotes` events for the SSE stream and alerts.
  */
@@ -69,6 +76,11 @@ export class MarketService {
   private readonly sparkCache = new Map<string, { at: number; points: number[] }>();
   private readonly historyCache = new Map<string, { at: number; history: History }>();
   private emitTimer: ReturnType<typeof setTimeout> | null = null;
+  /** Finnhub stream symbol → QG symbol ("OANDA:XAU_USD" → "GC=F"). */
+  private liveSymbols = new Map<string, string>();
+  private viewers = 0;
+  private viewerTimer: ReturnType<typeof setInterval> | null = null;
+  private refreshing: Promise<void> | null = null;
 
   constructor(
     private readonly deps: {
@@ -136,14 +148,61 @@ export class MarketService {
       change,
       changePercent,
       currency: input.currency,
-      marketState:
-        input.marketState ??
-        (exchange ? exchangeStatus(exchange, this.deps.now()).state : 'closed'),
+      marketState: input.marketState ?? this.defaultState(input.symbol, exchange),
       provider: input.provider,
       delayed: input.delayed,
       asOf: input.time === null ? null : new Date(input.time).toISOString(),
       stale: input.stale,
     };
+  }
+
+  private defaultState(
+    symbol: string,
+    exchange: ReturnType<typeof exchangeFor>,
+  ): Quote['marketState'] {
+    if (exchange) return exchangeStatus(exchange, this.deps.now()).state;
+    const kind = liveKindFor(symbol);
+    if (kind === 'crypto') return 'open';
+    if (kind === 'spot') return spotState(this.deps.now());
+    return 'closed';
+  }
+
+  /** Commodities priced as real-time spot (needs the Finnhub stream; else Yahoo futures). */
+  private isSpot(symbol: string): boolean {
+    return this.deps.stream !== null && liveKindFor(symbol) === 'spot';
+  }
+
+  /** The Finnhub stream symbol giving this symbol's real-time price, if any. */
+  private liveSymbol(symbol: string): string | null {
+    if (!this.deps.stream) return null;
+    return this.providerFor(symbol) === 'finnhub' ? symbol : liveSymbolFor(symbol);
+  }
+
+  /** Subscribes the stream to every tracked symbol that has a real-time source. */
+  private syncStream(symbols = this.trackedSymbols()): void {
+    if (!this.deps.stream) return;
+    const next = new Map<string, string>();
+    for (const symbol of symbols) {
+      const live = this.liveSymbol(symbol);
+      if (live) next.set(live, symbol);
+    }
+    this.liveSymbols = next;
+    this.deps.stream.setSymbols(next.keys());
+  }
+
+  /** The current quote if it came from the stream recently enough to trust its price. */
+  private freshStreamed(symbol: string): (Quote & { price: number; asOf: string }) | null {
+    const current = this.quotes.get(symbol);
+    if (
+      current?.provider !== 'finnhub' ||
+      current.stale ||
+      current.price === null ||
+      current.asOf === null ||
+      this.deps.now() - Date.parse(current.asOf) > STREAM_FRESH_MS
+    ) {
+      return null;
+    }
+    return { ...current, price: current.price, asOf: current.asOf };
   }
 
   /** Real time through Finnhub for US listings when a key is configured, otherwise Yahoo. */
@@ -216,15 +275,30 @@ export class MarketService {
       : rest;
   }
 
-  /** A real-time trade from the Finnhub stream. */
-  onTrade(symbol: string, price: number, time: number): void {
+  /** A real-time trade from the Finnhub stream (its symbol: "AAPL", "OANDA:XAU_USD"…). */
+  onTrade(liveSymbol: string, price: number, time: number): void {
+    const symbol = this.liveSymbols.get(liveSymbol) ?? liveSymbol;
     const current = this.quotes.get(symbol);
+    const kind = liveKindFor(symbol);
+    let previousClose = current?.previousClose ?? null;
+    let marketState = current?.marketState ?? null;
+    if (kind === 'spot') {
+      // No source gives a spot close for free: the last price of the previous trading day is it.
+      const streamed = current?.provider === 'finnhub' && current.asOf !== null ? current : null;
+      previousClose = streamed?.previousClose ?? null;
+      if (streamed?.asOf && spotSession(Date.parse(streamed.asOf)) !== spotSession(time)) {
+        previousClose = streamed.price;
+      }
+      marketState = 'open';
+    } else if (kind === 'crypto') {
+      marketState = 'open';
+    }
     const quote = this.makeQuote({
       symbol,
       price,
-      previousClose: current?.previousClose ?? null,
+      previousClose,
       currency: current?.currency ?? 'USD',
-      marketState: current?.marketState ?? null,
+      marketState,
       provider: 'finnhub',
       delayed: false,
       time,
@@ -267,15 +341,63 @@ export class MarketService {
   }
 
   /**
-   * Scheduled every minute: polls the providers for every tracked symbol, keeps the Finnhub
-   * stream subscribed to the right symbols, and saves changed prices.
+   * Keeps delayed prices moving every 15 s while at least one page listens to the live stream.
+   * Returns the function to call when that page goes away.
    */
-  async refresh(): Promise<void> {
+  watch(): () => void {
+    this.viewers += 1;
+    if (!this.viewerTimer) {
+      this.viewerTimer = setInterval(() => {
+        this.refresh().catch((error: unknown) => {
+          this.deps.log.warn({ err: error }, 'market refresh failed');
+        });
+      }, VIEWER_REFRESH_MS);
+      this.viewerTimer.unref();
+    }
+    let released = false;
+    return () => {
+      if (released) return;
+      released = true;
+      this.viewers -= 1;
+      if (this.viewers === 0 && this.viewerTimer) {
+        clearInterval(this.viewerTimer);
+        this.viewerTimer = null;
+      }
+    };
+  }
+
+  /**
+   * Scheduled every minute (and every 15 s while a page is open): polls the providers for every
+   * tracked symbol, keeps the Finnhub stream subscribed to the right symbols, and saves changed
+   * prices. Overlapping calls share the run in progress.
+   */
+  refresh(): Promise<void> {
+    this.refreshing ??= this.runRefresh().finally(() => {
+      this.refreshing = null;
+    });
+    return this.refreshing;
+  }
+
+  private async runRefresh(): Promise<void> {
     const symbols = this.trackedSymbols();
     const now = this.deps.now();
     const viaFinnhub = symbols.filter((symbol) => this.providerFor(symbol) === 'finnhub');
-    const viaYahoo = symbols.filter((symbol) => this.providerFor(symbol) === 'yahoo');
-    this.deps.stream?.setSymbols(viaFinnhub);
+    // Spot commodities come only from the stream: a Yahoo future is a different price.
+    const viaStreamOnly = symbols.filter((symbol) => this.isSpot(symbol));
+    const viaYahoo = symbols.filter(
+      (symbol) => this.providerFor(symbol) === 'yahoo' && !this.isSpot(symbol),
+    );
+    this.syncStream(symbols);
+    if (!this.realtime) this.markStale(viaStreamOnly);
+    // No trades over the weekend: the state follows the clock, not the last trade.
+    for (const symbol of viaStreamOnly) {
+      const quote = this.quotes.get(symbol);
+      const state = spotState(now);
+      if (quote && !quote.stale && quote.marketState !== state) {
+        this.quotes.set(symbol, { ...quote, marketState: state });
+        this.queueEmit(symbol);
+      }
+    }
 
     // Finnhub REST only every few minutes per symbol (60 calls a minute on the free plan);
     // without a live stream, fall back to Yahoo so prices keep moving.
@@ -307,7 +429,19 @@ export class MarketService {
       try {
         const quotes = await this.deps.yahoo.quotes(viaYahoo);
         const got = new Set(quotes.map((quote) => quote.symbol));
-        for (const quote of quotes) this.apply('yahoo', quote, true);
+        for (const quote of quotes) {
+          // Crypto streamed from Binance: Yahoo only brings the previous close.
+          const streamed = liveKindFor(quote.symbol) ? this.freshStreamed(quote.symbol) : null;
+          if (streamed) {
+            this.apply(
+              'finnhub',
+              { ...quote, price: streamed.price, time: Date.parse(streamed.asOf) },
+              false,
+            );
+          } else {
+            this.apply('yahoo', quote, true);
+          }
+        }
         this.markStale(viaYahoo.filter((symbol) => !got.has(symbol)));
       } catch (error) {
         this.deps.log.warn({ err: error }, 'yahoo quotes failed');
@@ -363,6 +497,11 @@ export class MarketService {
 
   /** Validates a symbol with a provider and returns its details (throws 404 if unknown). */
   async describe(symbol: string): Promise<{ name: string; exchange: string; currency: string }> {
+    const commodity = commodityFor(symbol);
+    // Spot prices arrive from the stream within seconds; the future would be another price.
+    if (commodity && this.isSpot(symbol)) {
+      return { name: commodity.name, exchange: 'Spot', currency: 'USD' };
+    }
     let quotes: ProviderQuote[];
     try {
       quotes = await this.deps.yahoo.quotes([symbol]);
@@ -494,9 +633,7 @@ export class MarketService {
         'INSERT INTO watchlist (symbol, name, exchange, currency, sort_order, created_at) VALUES (?, ?, ?, ?, ?, ?)',
       )
       .run(symbol, details.name, details.exchange, details.currency, next.n, this.deps.now());
-    this.deps.stream?.setSymbols(
-      this.trackedSymbols().filter((item) => this.providerFor(item) === 'finnhub'),
-    );
+    this.syncStream();
     this.persist();
     return this.watchlist();
   }
@@ -504,9 +641,7 @@ export class MarketService {
   removeFromWatchlist(symbol: string): WatchlistItem[] {
     const result = this.sqlite.prepare('DELETE FROM watchlist WHERE symbol = ?').run(symbol);
     if (result.changes === 0) throw new AppError(404, 'NOT_FOUND', `${symbol} non è nella lista.`);
-    this.deps.stream?.setSymbols(
-      this.trackedSymbols().filter((item) => this.providerFor(item) === 'finnhub'),
-    );
+    this.syncStream();
     return this.watchlist();
   }
 
@@ -527,6 +662,8 @@ export class MarketService {
 
   stop(): void {
     this.deps.stream?.stop();
+    if (this.viewerTimer) clearInterval(this.viewerTimer);
+    this.viewerTimer = null;
     if (this.emitTimer) clearTimeout(this.emitTimer);
   }
 }

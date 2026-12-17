@@ -1,9 +1,10 @@
-import { screen, within } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import type { Quote } from '@qg/shared';
 import { jsonResponse, loggedInApi, renderRoute } from '@/test/render';
 import { formatPrice } from './format';
+import { QuotePrice } from './quote-parts';
 
 function quote(overrides: Partial<Quote> = {}): Quote {
   return {
@@ -29,6 +30,17 @@ const STATUS = {
     { exchange: 'MIL', label: 'Borsa Italiana', state: 'closed', detail: 'Apre domani alle 09:00' },
   ],
 };
+
+describe('QuotePrice', () => {
+  it('flashes green when the price goes up and red when it goes down', () => {
+    const { rerender } = render(<QuotePrice quote={quote({ price: 100 })} />);
+    expect(screen.getByText('100,00 $').className).not.toMatch(/qg-flash/);
+    rerender(<QuotePrice quote={quote({ price: 101 })} />);
+    expect(screen.getByText('101,00 $')).toHaveClass('qg-flash-up');
+    rerender(<QuotePrice quote={quote({ price: 99.5 })} />);
+    expect(screen.getByText('99,50 $')).toHaveClass('qg-flash-down');
+  });
+});
 
 describe('formatPrice', () => {
   // Intl puts a no-break space before the currency symbol.

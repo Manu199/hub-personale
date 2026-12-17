@@ -155,6 +155,8 @@ export function exchangeLabel(id: ExchangeId): string {
 /** The exchange of a Yahoo-style symbol, or null for ones QG has no calendar for. */
 export function exchangeFor(symbol: string): ExchangeId | null {
   if (symbol.startsWith('^') || symbol.includes('=')) return null;
+  // Yahoo crypto pairs ("BTC-USD") trade around the clock on no exchange.
+  if (/-(USD|EUR)$/.test(symbol)) return null;
   const dot = symbol.lastIndexOf('.');
   if (dot === -1) return 'US';
   const suffix = symbol.slice(dot + 1);

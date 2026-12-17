@@ -1,4 +1,5 @@
 import { Clock, Radio, TriangleAlert } from 'lucide-react';
+import { useState } from 'react';
 import type { Quote } from '@qg/shared';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
@@ -16,12 +17,29 @@ export function PriceChange({ quote, className }: { quote: Quote | null; classNa
   );
 }
 
+/** The price, flashing green or red for a moment every time it moves. */
 export function QuotePrice({ quote, className }: { quote: Quote | null; className?: string }) {
+  const price = quote?.price ?? null;
+  const [shown, setShown] = useState(price);
+  const [move, setMove] = useState<{ up: boolean; count: number } | null>(null);
+  if (price !== shown) {
+    // Adjusting state while rendering: the change is seen in the same render.
+    setShown(price);
+    if (price !== null && shown !== null) {
+      setMove({ up: price > shown, count: (move?.count ?? 0) + 1 });
+    }
+  }
   return (
-    <span className={cn('font-semibold tabular-nums', className)}>
-      {quote?.price === null || quote?.price === undefined
-        ? '—'
-        : formatPrice(quote.price, quote.currency)}
+    <span
+      // A new key restarts the animation on every move.
+      key={move?.count ?? 0}
+      className={cn(
+        'rounded-sm font-semibold tabular-nums',
+        move && (move.up ? 'qg-flash-up' : 'qg-flash-down'),
+        className,
+      )}
+    >
+      {price === null ? '—' : formatPrice(price, quote?.currency ?? null)}
     </span>
   );
 }

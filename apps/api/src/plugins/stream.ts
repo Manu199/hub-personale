@@ -36,12 +36,15 @@ export function registerStream(app: FastifyInstance, market: MarketService): voi
 
     const onQuotes = (quotes: Quote[]) => send('quotes', { quotes });
     market.events.on('quotes', onQuotes);
+    // While a page is open, delayed prices are fetched more often.
+    const release = market.watch();
     const heartbeat = setInterval(() => raw.write(': ping\n\n'), HEARTBEAT_MS);
     const lifetime = setTimeout(() => raw.end(), MAX_LIFETIME_MS);
     const cleanup = () => {
       clearInterval(heartbeat);
       clearTimeout(lifetime);
       market.events.off('quotes', onQuotes);
+      release();
     };
     request.raw.on('close', cleanup);
     raw.on('close', cleanup);

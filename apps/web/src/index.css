@@ -326,3 +326,33 @@
     display: none;
   }
 }
+
+/* A live price that just moved: a short green or red glow behind it. */
+@keyframes qg-flash-up {
+  from {
+    background-color: color-mix(in oklab, var(--color-success) 28%, transparent);
+  }
+  to {
+    background-color: transparent;
+  }
+}
+@keyframes qg-flash-down {
+  from {
+    background-color: color-mix(in oklab, var(--color-destructive) 28%, transparent);
+  }
+  to {
+    background-color: transparent;
+  }
+}
+.qg-flash-up {
+  animation: qg-flash-up 1s ease-out;
+}
+.qg-flash-down {
+  animation: qg-flash-down 1s ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .qg-flash-up,
+  .qg-flash-down {
+    animation-duration: 0.01ms;
+  }
+}
