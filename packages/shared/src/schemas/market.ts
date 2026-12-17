@@ -198,3 +198,65 @@ export const alertListSchema = z.object({ alerts: z.array(alertSchema) });
 
 /** Events on the multiplexed /api/stream (Server-Sent Events). */
 export const streamQuoteEventSchema = z.object({ quotes: z.array(quoteSchema) });
+
+// --- Commodities ----------------------------------------------------------------------------
+
+export interface Commodity {
+  /** Yahoo front-month future ("GC=F"), priced in US dollars. */
+  symbol: string;
+  /** Italian name shown instead of Yahoo's "Gold Feb 27". */
+  name: string;
+  /** What one price refers to: "USD per oncia". */
+  unit: string;
+  /** Words that find it in the search, Italian and English, lower case. */
+  aliases: string[];
+}
+
+/** Main commodities, as futures (the price traders quote for gold, oil…). */
+export const COMMODITIES: readonly Commodity[] = [
+  { symbol: 'GC=F', name: 'Oro', unit: 'USD per oncia', aliases: ['oro', 'gold'] },
+  { symbol: 'SI=F', name: 'Argento', unit: 'USD per oncia', aliases: ['argento', 'silver'] },
+  { symbol: 'PL=F', name: 'Platino', unit: 'USD per oncia', aliases: ['platino', 'platinum'] },
+  {
+    symbol: 'PA=F',
+    name: 'Palladio',
+    unit: 'USD per oncia',
+    aliases: ['palladio', 'palladium'],
+  },
+  { symbol: 'HG=F', name: 'Rame', unit: 'USD per libbra', aliases: ['rame', 'copper'] },
+  {
+    symbol: 'CL=F',
+    name: 'Petrolio WTI',
+    unit: 'USD per barile',
+    aliases: ['petrolio', 'greggio', 'wti', 'crude', 'oil'],
+  },
+  {
+    symbol: 'BZ=F',
+    name: 'Petrolio Brent',
+    unit: 'USD per barile',
+    aliases: ['petrolio', 'greggio', 'brent', 'crude', 'oil'],
+  },
+  {
+    symbol: 'NG=F',
+    name: 'Gas naturale',
+    unit: 'USD per MMBtu',
+    aliases: ['gas', 'metano', 'natural gas'],
+  },
+];
+
+export function commodityFor(symbol: string): Commodity | undefined {
+  return COMMODITIES.find((item) => item.symbol === symbol.toUpperCase());
+}
+
+/** Commodities whose name or alias starts with the query ("pet" → WTI and Brent). */
+export function searchCommodities(query: string): Commodity[] {
+  const words = query.trim().toLocaleLowerCase('it-IT');
+  if (words.length < 2) return [];
+  return COMMODITIES.filter(
+    (item) =>
+      item.symbol.toLowerCase() === words ||
+      [item.name.toLocaleLowerCase('it-IT'), ...item.aliases].some((alias) =>
+        alias.startsWith(words),
+      ),
+  );
+}

@@ -1,4 +1,5 @@
 import { screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import type { Quote } from '@qg/shared';
 import { jsonResponse, loggedInApi, renderRoute } from '@/test/render';
@@ -105,6 +106,34 @@ describe('markets page', () => {
     expect(within(vwce).getByText('Non aggiornato')).toBeInTheDocument();
     expect(screen.getByText('Chiude alle 22:00')).toBeInTheDocument();
     expect(screen.getByText(/non costituiscono consulenza finanziaria/)).toBeInTheDocument();
+  });
+
+  it('offers the commodities with one tap, marking the ones already tracked', async () => {
+    loggedInApi({
+      'GET /api/market/status': jsonResponse(STATUS),
+      'GET /api/market/watchlist': jsonResponse({
+        items: [
+          {
+            symbol: 'GC=F',
+            name: 'Oro',
+            exchange: 'COMEX',
+            currency: 'USD',
+            sortOrder: 0,
+            quote: quote({ symbol: 'GC=F', price: 3733.7, provider: 'yahoo', delayed: true }),
+          },
+        ],
+      }),
+      'GET /api/market/sparklines': jsonResponse({ sparklines: {} }),
+    });
+    renderRoute('/mercati');
+    await screen.findByRole('link', { name: /^GC=F/ });
+    await userEvent.click(screen.getByRole('button', { name: 'Aggiungi titolo' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Aggiungi un titolo' });
+    expect(within(dialog).getByRole('button', { name: 'Oro, già nella lista' })).toBeDisabled();
+    const silver = within(dialog).getByRole('button', { name: 'Aggiungi Argento' });
+    expect(silver).toBeEnabled();
+    expect(silver).toHaveTextContent('USD per oncia');
+    expect(within(dialog).getByRole('button', { name: 'Aggiungi Petrolio Brent' })).toBeEnabled();
   });
 
   it('shows the portfolio totals in euro', async () => {

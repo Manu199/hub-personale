@@ -88,6 +88,32 @@ describe('watchlist', () => {
     database.close();
   });
 
+  it('finds commodities by their Italian name and saves them with it', async () => {
+    const { call, ctx } = await setup();
+    ctx.market.set('GC=F', 3733.7, 3700, 'USD', 'Gold Feb 27');
+    const search = (await call('GET', '/api/market/search?q=oro')).json<{
+      results: { symbol: string; name: string; type: string }[];
+    }>();
+    expect(search.results[0]).toMatchObject({
+      symbol: 'GC=F',
+      name: 'Oro',
+      type: 'Materia prima',
+    });
+    // Still answered while the quote provider is down.
+    ctx.market.failing = true;
+    const offline = (await call('GET', '/api/market/search?q=petrolio')).json<{
+      results: { symbol: string }[];
+    }>();
+    expect(offline.results.map((result) => result.symbol)).toEqual(['CL=F', 'BZ=F']);
+    ctx.market.failing = false;
+
+    const res = await call('POST', '/api/market/watchlist', { symbol: 'gc=f' });
+    expect(res.statusCode).toBe(201);
+    expect(watchlistSchema.parse(res.json()).items).toEqual([
+      expect.objectContaining({ symbol: 'GC=F', name: 'Oro', currency: 'USD' }),
+    ]);
+  });
+
   it('searches, gives history and sparklines, and reports exchange hours', async () => {
     const { call } = await setup();
     const search = (await call('GET', '/api/market/search?q=apple')).json<{

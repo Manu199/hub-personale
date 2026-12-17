@@ -1,7 +1,7 @@
 import { ArrowLeft, Plus } from 'lucide-react';
 import { Link, useParams } from 'react-router';
 import { toast } from 'sonner';
-import { HISTORY_RANGES, HISTORY_RANGE_LABELS, type HistoryRange } from '@qg/shared';
+import { commodityFor, HISTORY_RANGES, HISTORY_RANGE_LABELS, type HistoryRange } from '@qg/shared';
 import { QueryState } from '@/components/query-state';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -40,7 +40,7 @@ export function SymbolPage() {
             <h1 className="text-2xl font-semibold tracking-tight">{symbol}</h1>
             {item && (
               <p className="text-sm text-muted-foreground">
-                {item.name} · {item.exchange}
+                {item.name} · {commodityFor(symbol)?.unit ?? item.exchange}
               </p>
             )}
           </div>

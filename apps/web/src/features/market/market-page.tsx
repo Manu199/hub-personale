@@ -11,7 +11,7 @@ import {
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { toast } from 'sonner';
-import type { WatchlistItem } from '@qg/shared';
+import { COMMODITIES, type WatchlistItem } from '@qg/shared';
 import { QueryState } from '@/components/query-state';
 import { Button } from '@/components/ui/button';
 import {
@@ -257,6 +257,17 @@ function AddSymbolDialog({ onClose }: { onClose: () => void }) {
   const debounced = useDebounced(query.trim());
   const results = useSymbolSearch(debounced);
   const add = useAddToWatchlist();
+  const watchlist = useWatchlist();
+  const tracked = new Set((watchlist.data ?? []).map((item) => item.symbol));
+  const addSymbol = (symbol: string, label: string) => {
+    add.mutate(symbol, {
+      onSuccess: () => {
+        toast.success(`${label} aggiunto.`);
+        onClose();
+      },
+      onError: (error) => toast.error(errorMessage(error)),
+    });
+  };
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
@@ -265,7 +276,8 @@ function AddSymbolDialog({ onClose }: { onClose: () => void }) {
           <DialogTitle>Aggiungi un titolo</DialogTitle>
           <DialogDescription>
             Cerca per nome o simbolo. Per la Borsa di Milano i simboli finiscono in .MI (es.
-            ENI.MI), per Xetra in .DE.
+            ENI.MI), per Xetra in .DE. Oro, petrolio e le altre materie prime si trovano anche per
+            nome italiano.
           </DialogDescription>
         </DialogHeader>
         <div className="relative">
@@ -277,11 +289,50 @@ function AddSymbolDialog({ onClose }: { onClose: () => void }) {
             type="search"
             value={query}
             aria-label="Cerca un titolo"
-            placeholder="Apple, ENI.MI, VWCE…"
+            placeholder="Apple, ENI.MI, oro, petrolio…"
             className="pl-9"
             onChange={(event) => setQuery(event.target.value)}
           />
         </div>
+        {debounced === '' && (
+          <section aria-labelledby="commodities-title" className="space-y-2">
+            <h3 id="commodities-title" className="text-sm font-medium">
+              Materie prime
+            </h3>
+            <ul className="grid grid-cols-2 gap-2">
+              {COMMODITIES.map((item) => {
+                const present = tracked.has(item.symbol);
+                return (
+                  <li key={item.symbol}>
+                    <button
+                      type="button"
+                      disabled={add.isPending || present}
+                      aria-label={
+                        present ? `${item.name}, già nella lista` : `Aggiungi ${item.name}`
+                      }
+                      className="flex min-h-14 w-full flex-col items-start justify-center rounded-lg border bg-card px-3 py-2 text-left transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:cursor-default disabled:hover:bg-card"
+                      onClick={() => {
+                        addSymbol(item.symbol, item.name);
+                      }}
+                    >
+                      <span className="flex w-full items-center justify-between gap-2 font-medium">
+                        {item.name}
+                        {present ? (
+                          <span className="text-xs font-normal text-muted-foreground">
+                            in lista
+                          </span>
+                        ) : (
+                          <Plus className="size-4 text-muted-foreground" aria-hidden />
+                        )}
+                      </span>
+                      <span className="text-xs text-muted-foreground">{item.unit}</span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        )}
         {results.isFetching && (
           <Loader2
             className="size-4 animate-spin text-muted-foreground"
@@ -301,15 +352,9 @@ function AddSymbolDialog({ onClose }: { onClose: () => void }) {
                 type="button"
                 disabled={add.isPending}
                 className="flex w-full items-center gap-3 px-3 py-2 text-left hover:bg-accent focus-visible:bg-accent focus-visible:outline-none disabled:opacity-60"
-                onClick={() =>
-                  add.mutate(result.symbol, {
-                    onSuccess: () => {
-                      toast.success(`${result.symbol} aggiunto.`);
-                      onClose();
-                    },
-                    onError: (error) => toast.error(errorMessage(error)),
-                  })
-                }
+                onClick={() => {
+                  addSymbol(result.symbol, result.symbol);
+                }}
               >
                 <span className="w-24 shrink-0 font-semibold">{result.symbol}</span>
                 <span className="min-w-0 flex-1 truncate text-sm">{result.name}</span>

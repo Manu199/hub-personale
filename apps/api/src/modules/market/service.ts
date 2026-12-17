@@ -9,6 +9,7 @@ import type {
   SearchResult,
   WatchlistItem,
 } from '@qg/shared';
+import { commodityFor, searchCommodities } from '@qg/shared';
 import type { DatabaseHandle } from '../../db/client';
 import { AppError } from '../../lib/errors';
 import {
@@ -379,20 +380,35 @@ export class MarketService {
     // Prime the price right away (the next refresh does it for good).
     if (this.providerFor(symbol) === 'yahoo') this.apply('yahoo', quote, true);
     return {
-      name: quote.name ?? symbol,
+      name: commodityFor(symbol)?.name ?? quote.name ?? symbol,
       exchange: quote.exchange ?? exchangeLabelFor(symbol),
       currency: quote.currency ?? 'USD',
     };
   }
 
   async search(query: string): Promise<SearchResult[]> {
+    // "oro", "petrolio": Yahoo knows commodities only by their English future names.
+    const commodities: SearchResult[] = searchCommodities(query).map((item) => ({
+      symbol: item.symbol,
+      name: item.name,
+      exchange: item.unit,
+      type: 'Materia prima',
+    }));
+    const withCommodities = (results: SearchResult[]) => [
+      ...commodities,
+      ...results.filter((result) => !commodities.some((item) => item.symbol === result.symbol)),
+    ];
     try {
-      return await this.deps.yahoo.search(query);
+      return withCommodities(await this.deps.yahoo.search(query));
     } catch (error) {
-      if (!this.deps.finnhub) throw unavailable(error, this.deps.log);
+      if (!this.deps.finnhub) {
+        if (commodities.length > 0) return commodities;
+        throw unavailable(error, this.deps.log);
+      }
       try {
-        return await this.deps.finnhub.search(query);
+        return withCommodities(await this.deps.finnhub.search(query));
       } catch (inner) {
+        if (commodities.length > 0) return commodities;
         throw unavailable(inner, this.deps.log);
       }
     }
