@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import fastifyStatic from '@fastify/static';
 import type { FastifyInstance } from 'fastify';
+import { isApiRequest } from '../lib/request-path';
 import { sendError } from './errors';
 
 /** Files that must always be revalidated: they reference the hashed assets of the current build. */
@@ -40,7 +41,7 @@ export async function registerSpa(app: FastifyInstance, webDistDir: string | nul
   }
 
   app.setNotFoundHandler((request, reply) => {
-    const isApi = request.url === '/api' || request.url.startsWith('/api/');
+    const isApi = isApiRequest(request);
     const wantsPage =
       (request.method === 'GET' || request.method === 'HEAD') &&
       !isApi &&

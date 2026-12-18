@@ -1,6 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import { CSRF_HEADER } from '@qg/shared';
 import type { AppConfig } from '../config/env';
+import { isApiRequest } from '../lib/request-path';
 import { sendError } from './errors';
 
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
@@ -15,7 +16,7 @@ export function registerCsrfProtection(app: FastifyInstance, config: AppConfig) 
   const allowed = new Set(config.allowedOrigins);
 
   app.addHook('onRequest', async (request, reply) => {
-    if (SAFE_METHODS.has(request.method) || !request.url.startsWith('/api/')) return;
+    if (SAFE_METHODS.has(request.method) || !isApiRequest(request)) return;
     if (request.routeOptions.config.bearerAuth === true) return;
 
     if (request.headers[CSRF_HEADER] !== '1') {

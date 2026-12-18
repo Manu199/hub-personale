@@ -1,6 +1,7 @@
 import helmet from '@fastify/helmet';
 import type { FastifyInstance } from 'fastify';
 import type { AppConfig } from '../config/env';
+import { isApiRequest } from '../lib/request-path';
 
 /**
  * Browser features the app never uses: deny them so injected content cannot request them.
@@ -65,7 +66,7 @@ export async function registerSecurityHeaders(app: FastifyInstance, config: AppC
     reply.header('Permissions-Policy', PERMISSIONS_POLICY);
     // Personal site: never indexed, whatever the proxy or robots.txt say.
     reply.header('X-Robots-Tag', 'noindex, nofollow, noarchive');
-    if (request.url.startsWith('/api/')) {
+    if (isApiRequest(request)) {
       // API responses carry personal data: never store them in any cache.
       reply.header('Cache-Control', 'no-store');
     }

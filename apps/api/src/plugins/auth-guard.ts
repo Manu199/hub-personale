@@ -3,6 +3,7 @@ import type { AppConfig } from '../config/env';
 import type { SessionRow } from '../modules/auth/repo';
 import { clearCookieOptions, cookieNames, sessionCookieOptions } from '../modules/auth/cookies';
 import type { AuthService, ClientContext } from '../modules/auth/service';
+import { isApiRequest } from '../lib/request-path';
 import { sendError } from './errors';
 
 declare module 'fastify' {
@@ -40,7 +41,7 @@ export function registerAuthGuard(app: FastifyInstance, config: AppConfig, auth:
   app.decorateRequest('session', null);
 
   app.addHook('onRequest', async (request: FastifyRequest, reply: FastifyReply) => {
-    if (!request.url.startsWith('/api/') && request.url !== '/api') return;
+    if (!isApiRequest(request)) return;
 
     const token = request.cookies[names.session];
     if (token) {

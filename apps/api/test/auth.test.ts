@@ -94,6 +94,30 @@ describe('access control', () => {
     expect(sessionStateSchema.parse(session.json())).toEqual({ authenticated: false });
   });
 
+  it('cannot be skipped by percent-encoding the path', async () => {
+    const { app } = await setup();
+    // The router decodes escapes, so these reach real /api routes.
+    for (const url of ['/%61pi/expenses', '/%61pi/tasks', '/api/%65xpenses', '/api%2Fexpenses']) {
+      const res = await app.inject({ method: 'GET', url });
+      expect(res.statusCode, url).toBe(401);
+      expect(res.headers['cache-control'], url).toBe('no-store');
+    }
+    const write = await app.inject({
+      method: 'POST',
+      url: '/%61pi/expenses',
+      payload: { amountCents: 100, category: 'x', note: '', date: '2026-12-01' },
+    });
+    expect(write.statusCode).toBe(403);
+    expect(errorOf(write).code).toBe('CSRF_REJECTED');
+    const withHeader = await app.inject({
+      method: 'POST',
+      url: '/%61pi/expenses',
+      headers: CSRF,
+      payload: { amountCents: 100, category: 'x', note: '', date: '2026-12-01' },
+    });
+    expect(withHeader.statusCode).toBe(401);
+  });
+
   it('ignores forged and expired cookies', async () => {
     const { app } = await setup();
     const forged = await app.inject({
