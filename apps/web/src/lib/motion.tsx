@@ -18,8 +18,10 @@ import { cn } from './utils';
 
 /** A soft spring for things that move into place (indicators, rows that change position). */
 const SPRING: Transition = { type: 'spring', stiffness: 520, damping: 42, mass: 0.8 };
-/** Quick ease-out for things that appear. */
-const EASE_OUT: Transition = { duration: 0.2, ease: [0.22, 1, 0.36, 1] };
+/** Ease-out curve shared by everything that appears: fast start, long gentle landing. */
+const EASE_OUT = [0.22, 1, 0.36, 1] as const;
+/** A page that comes in: slow enough to be seen as one smooth movement. */
+const PAGE_ENTER: Transition = { duration: 0.45, ease: EASE_OUT };
 
 const loadFeatures = () => import('./motion-features').then((module) => module.default);
 
@@ -34,16 +36,16 @@ export function MotionProvider({ children }: { children: ReactNode }) {
 }
 
 /**
- * Page content fades in and rises 8 px when the section changes. There is no exit animation on
+ * Page content fades in and rises 16 px (0.45 s) when the section changes. There is no exit animation on
  * purpose: the new page shows up at once instead of waiting for the old one to leave.
  */
 export function PageTransition({ pageKey, children }: { pageKey: string; children: ReactNode }) {
   return (
     <m.div
       key={pageKey}
-      initial={{ opacity: 0, y: 8 }}
+      initial={{ opacity: 0, y: 16 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={EASE_OUT}
+      transition={PAGE_ENTER}
     >
       {children}
     </m.div>
@@ -90,5 +92,30 @@ export function AnimatedItem({ className, children, ...props }: HTMLMotionProps<
     >
       {children}
     </m.li>
+  );
+}
+
+/**
+ * A card of a grid that comes in after the page, one after the other (`index` = its place),
+ * so the eye follows them in reading order. Past the eighth they all start together.
+ */
+export function StaggerItem({
+  index,
+  className,
+  children,
+}: {
+  index: number;
+  className?: string;
+  children: ReactNode;
+}) {
+  return (
+    <m.div
+      initial={{ opacity: 0, y: 14 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.45, ease: EASE_OUT, delay: 0.12 + Math.min(index, 8) * 0.06 }}
+      className={className}
+    >
+      {children}
+    </m.div>
   );
 }

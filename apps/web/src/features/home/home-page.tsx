@@ -1,5 +1,4 @@
 import { ArrowRight, ShieldAlert } from 'lucide-react';
-import { Fragment } from 'react';
 import { Link } from 'react-router';
 import type { HomeData, HomeWidgetId } from '@qg/shared';
 import { QueryState } from '@/components/query-state';
@@ -8,7 +7,9 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Skeleton } from '@/components/ui/skeleton';
 import { useSecurityStatus } from '@/features/auth/api';
 import { formatLongDate, formatTime, greetingFor } from '@/lib/format';
+import { StaggerItem } from '@/lib/motion';
 import { useNow } from '@/lib/use-now';
+import { cn } from '@/lib/utils';
 import { useHome } from './api';
 import {
   AgendaWidget,
@@ -92,6 +93,8 @@ export function HomePage() {
   );
 }
 
+const WIDE_WIDGETS = new Set<HomeWidgetId>(['capture', 'onThisDay']);
+
 function Widgets({ home }: { home: HomeData }) {
   const visible = home.widgets.filter((widget) => widget.visible);
   if (visible.length === 0) {
@@ -128,8 +131,15 @@ function Widgets({ home }: { home: HomeData }) {
       <TodayHighlights home={home} />
       {/* Three columns once the page is wide enough (a big screen or a compact sidebar). */}
       <div className="grid gap-4 md:grid-cols-2 @5xl:grid-cols-3">
-        {visible.map((widget) => (
-          <Fragment key={widget.id}>{render[widget.id]()}</Fragment>
+        {visible.map((widget, index) => (
+          <StaggerItem
+            key={widget.id}
+            index={index}
+            // The cards fill their cell; capture and "one year ago" take the whole row.
+            className={cn('grid', WIDE_WIDGETS.has(widget.id) && 'md:col-span-2 @5xl:col-span-3')}
+          >
+            {render[widget.id]()}
+          </StaggerItem>
         ))}
       </div>
     </div>

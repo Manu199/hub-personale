@@ -148,7 +148,7 @@ export function CaptureWidget({ home }: { home: HomeData }) {
   };
 
   return (
-    <WidgetCard title="Cattura rapida" className="md:col-span-2 @5xl:col-span-3">
+    <WidgetCard title="Cattura rapida">
       <form onSubmit={submit} className="space-y-2">
         <div className="flex gap-2">
           <Input
@@ -537,7 +537,7 @@ export function MarketsWidget() {
 
 export function OnThisDayWidget({ home }: { home: HomeData }) {
   return (
-    <WidgetCard title="Un anno fa oggi" className="md:col-span-2 @5xl:col-span-3">
+    <WidgetCard title="Un anno fa oggi">
       {home.onThisDay.length === 0 ? (
         <Empty>Nessuna voce scritta in questo giorno negli anni passati.</Empty>
       ) : (
