@@ -8,6 +8,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { isTyping } from '@/lib/is-typing';
+import { toggleSidebar } from '@/lib/sidebar';
 import { NAV_ITEMS } from './nav-items';
 
 const SEQUENCE_TIMEOUT_MS = 1200;
@@ -27,6 +28,11 @@ export function KeyboardShortcuts() {
       if (event.key === '?') {
         event.preventDefault();
         setHelpOpen(true);
+        return;
+      }
+      if (event.key === '[') {
+        event.preventDefault();
+        toggleSidebar();
         return;
       }
       const key = event.key.toLowerCase();
@@ -67,6 +73,7 @@ export function KeyboardShortcuts() {
           ))}
           <ShortcutRow keys={['Ctrl', 'K']} label="Cerca ovunque e vai a una pagina" />
           <ShortcutRow keys={['n']} label="Nuova voce del diario" />
+          <ShortcutRow keys={['[']} label="Riduci o espandi la barra laterale" />
           <ShortcutRow keys={['Ctrl', 'S']} label="Salva la voce che stai scrivendo" />
           <ShortcutRow keys={['?']} label="Mostra questo elenco" />
         </dl>

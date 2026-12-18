@@ -126,7 +126,8 @@ function Widgets({ home }: { home: HomeData }) {
   return (
     <div className="space-y-4">
       <TodayHighlights home={home} />
-      <div className="grid gap-4 md:grid-cols-2">
+      {/* Three columns once the page is wide enough (a big screen or a compact sidebar). */}
+      <div className="grid gap-4 md:grid-cols-2 @5xl:grid-cols-3">
         {visible.map((widget) => (
           <Fragment key={widget.id}>{render[widget.id]()}</Fragment>
         ))}

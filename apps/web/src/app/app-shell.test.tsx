@@ -56,6 +56,24 @@ describe('app shell', () => {
     expect(within(sheet).getByRole('button', { name: 'Esci' })).toBeInTheDocument();
   });
 
+  it('groups the sidebar and shrinks it to icons, with the [ key too', async () => {
+    loggedInApi();
+    renderRoute('/');
+    const [sidebar] = await screen.findAllByRole('navigation', { name: 'Sezioni' });
+    expect(within(sidebar!).getByText('Strumenti')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Riduci la barra laterale' }));
+    // Icons only: the headings go, every section keeps its name for screen readers.
+    expect(within(sidebar!).queryByText('Strumenti')).not.toBeInTheDocument();
+    expect(within(sidebar!).getByRole('link', { name: 'Mercati' })).toHaveAttribute(
+      'title',
+      'Mercati (g m)',
+    );
+    expect(localStorage.getItem('qg.sidebar.collapsed')).toBe('1');
+    await userEvent.keyboard('[[');
+    expect(screen.getByRole('button', { name: 'Riduci la barra laterale' })).toBeInTheDocument();
+    expect(localStorage.getItem('qg.sidebar.collapsed')).toBe('0');
+  });
+
   it('navigates with "g i" and shows the shortcut list with "?"', async () => {
     loggedInApi();
     const { router } = renderRoute('/');

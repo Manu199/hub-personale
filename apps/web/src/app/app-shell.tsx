@@ -1,8 +1,18 @@
-import { LayoutGrid, Loader2, LogOut, Search } from 'lucide-react';
+import {
+  LayoutGrid,
+  Loader2,
+  LogOut,
+  Monitor,
+  Moon,
+  PanelLeftClose,
+  PanelLeftOpen,
+  Search,
+  Sun,
+} from 'lucide-react';
 import { useState } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router';
 import { APP_NAME } from '@qg/shared';
-import { QGLogo } from '@/components/qg-logo';
+import { QGLogo, QGMark } from '@/components/qg-logo';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -19,11 +29,13 @@ import { PlayerProvider } from '@/features/music/player';
 import { usePlayer } from '@/features/music/player-context';
 import { openCommandPalette, paletteShortcutLabel } from '@/lib/command-palette';
 import { useLiveConnection } from '@/lib/live';
+import { toggleSidebar, useSidebarCollapsed } from '@/lib/sidebar';
 import { CommandPalette } from './command-palette';
 import { NAV_ITEMS } from './nav-items';
 import { OfflineBanner } from './offline-banner';
 import { PrivacyToggle, ShakeToHide } from './privacy-controls';
 import { KeyboardShortcuts } from './shortcuts';
+import { useTheme } from './theme-context';
 import { ThemeToggle } from './theme-toggle';
 
 /**
@@ -57,7 +69,7 @@ function Shell() {
         <main
           id="main"
           className={cn(
-            'mx-auto w-full max-w-5xl flex-1 px-4 pt-4 md:px-8 md:pt-8',
+            '@container mx-auto w-full max-w-6xl flex-1 px-4 pt-4 md:px-8 md:pt-8 xl:px-10',
             playerVisible
               ? 'pb-[calc(10rem+env(safe-area-inset-bottom))] md:pb-28'
               : 'pb-[calc(5rem+env(safe-area-inset-bottom))] md:pb-8',
@@ -76,74 +88,139 @@ function Shell() {
   );
 }
 
-function Logo() {
+function Logo({ compact = false }: { compact?: boolean }) {
   return (
     <NavLink
       to="/"
       className="inline-flex rounded-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
       aria-label={APP_NAME}
     >
-      <QGLogo />
+      {compact ? <QGMark size={22} /> : <QGLogo />}
     </NavLink>
   );
 }
 
+/**
+ * Desktop sidebar (a macOS-style source list): sections grouped under headings, the selected one
+ * highlighted, the "g + key" shortcut shown on hover. It can shrink to icons only (button or the
+ * `[` key) to leave more room to the page; the choice is remembered.
+ */
 function Sidebar() {
   const logout = useLogout();
+  const collapsed = useSidebarCollapsed();
+  const toggleLabel = collapsed ? 'Espandi la barra laterale' : 'Riduci la barra laterale';
   return (
-    <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col border-r bg-sidebar px-3 py-4 md:flex">
-      <div className="px-2 pb-4">
-        <Logo />
+    <aside
+      data-collapsed={collapsed || undefined}
+      className={cn(
+        'sticky top-0 hidden h-dvh shrink-0 flex-col border-r bg-sidebar py-4 transition-[width] duration-200 md:flex',
+        collapsed ? 'w-16 px-2' : 'w-60 px-3',
+      )}
+    >
+      <div
+        className={cn(
+          'flex items-center pb-4',
+          collapsed ? 'flex-col gap-3' : 'justify-between gap-2 px-2',
+        )}
+      >
+        <Logo compact={collapsed} />
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          className="text-muted-foreground"
+          aria-label={toggleLabel}
+          title={`${toggleLabel} ( [ )`}
+          aria-expanded={!collapsed}
+          onClick={toggleSidebar}
+        >
+          {collapsed ? <PanelLeftOpen aria-hidden /> : <PanelLeftClose aria-hidden />}
+        </Button>
       </div>
       <button
         type="button"
         onClick={openCommandPalette}
-        className="mb-4 flex items-center gap-2 rounded-lg border bg-background px-3 py-2 text-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+        aria-label={collapsed ? `Cerca (${paletteShortcutLabel()})` : undefined}
+        title={collapsed ? `Cerca (${paletteShortcutLabel()})` : undefined}
+        className={cn(
+          'mb-4 flex items-center gap-2 rounded-lg border bg-background text-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
+          collapsed ? 'size-10 justify-center self-center' : 'px-3 py-2',
+        )}
       >
         <Search className="size-4" aria-hidden />
-        <span className="flex-1 text-left">Cerca…</span>
-        <kbd
-          className="rounded border px-1 text-xs"
-          aria-label={`Scorciatoia ${paletteShortcutLabel()}`}
-        >
-          {paletteShortcutLabel()}
-        </kbd>
+        {!collapsed && (
+          <>
+            <span className="flex-1 text-left">Cerca…</span>
+            <kbd
+              className="rounded border px-1 text-xs"
+              aria-label={`Scorciatoia ${paletteShortcutLabel()}`}
+            >
+              {paletteShortcutLabel()}
+            </kbd>
+          </>
+        )}
       </button>
       <nav
         aria-label="Sezioni"
         className="scrollbar-none -mx-1 min-h-0 flex-1 overflow-y-auto px-1 py-0.5"
       >
         <ul className="space-y-0.5">
-          {NAV_ITEMS.map(({ to, label, icon: Icon, end, startsGroup }) => (
-            <li key={to} className={cn(startsGroup && 'pt-4')}>
+          {NAV_ITEMS.map(({ to, label, icon: Icon, end, group, shortcut }) => (
+            <li key={to}>
+              {group &&
+                (collapsed ? (
+                  <div className="mx-2 my-2 border-t" aria-hidden />
+                ) : (
+                  <div className="px-3 pt-5 pb-1.5 text-xs font-medium text-muted-foreground">
+                    {group}
+                  </div>
+                ))}
               <NavLink
                 to={to}
                 end={end ?? false}
+                aria-label={collapsed ? label : undefined}
+                title={collapsed ? `${label} (g ${shortcut})` : undefined}
                 className={({ isActive }) =>
                   cn(
-                    'flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors',
+                    'group/nav flex items-center gap-3 rounded-lg text-sm font-medium transition-colors',
                     'focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
+                    collapsed ? 'size-9 justify-center' : 'px-3 py-2',
                     isActive
                       ? 'bg-sidebar-accent text-sidebar-accent-foreground'
                       : 'text-muted-foreground hover:bg-sidebar-accent/60 hover:text-foreground',
                   )
                 }
               >
-                <Icon className="size-4" aria-hidden />
-                {label}
+                <Icon className="size-4 shrink-0" aria-hidden />
+                {!collapsed && (
+                  <>
+                    <span className="flex-1">{label}</span>
+                    <kbd
+                      className="hidden rounded border bg-background px-1 font-sans text-xs text-muted-foreground group-hover/nav:inline group-focus-visible/nav:inline"
+                      aria-hidden
+                    >
+                      g {shortcut}
+                    </kbd>
+                  </>
+                )}
               </NavLink>
             </li>
           ))}
         </ul>
       </nav>
-      <div className="space-y-3 border-t px-1 pt-4">
-        <div className="flex items-center justify-between gap-2">
-          <ThemeToggle />
+      <div className={cn('space-y-3 border-t pt-4', collapsed ? 'px-0' : 'px-1')}>
+        <div className={cn('flex items-center gap-2', collapsed ? 'flex-col' : 'justify-between')}>
+          {collapsed ? <ThemeCycle /> : <ThemeToggle />}
           <PrivacyToggle />
         </div>
         <Button
           variant="ghost"
-          className="w-full justify-start text-muted-foreground"
+          size={collapsed ? 'icon' : 'default'}
+          className={cn(
+            'text-muted-foreground',
+            collapsed ? 'mx-auto flex' : 'w-full justify-start',
+          )}
+          aria-label={collapsed ? 'Esci' : undefined}
+          title={collapsed ? 'Esci' : undefined}
           onClick={() => logout.mutate()}
           disabled={logout.isPending}
         >
@@ -152,10 +229,41 @@ function Sidebar() {
           ) : (
             <LogOut aria-hidden />
           )}
-          Esci
+          {!collapsed && 'Esci'}
         </Button>
       </div>
     </aside>
+  );
+}
+
+const THEME_STEPS = [
+  { value: 'light', label: 'Tema chiaro', icon: Sun },
+  { value: 'dark', label: 'Tema scuro', icon: Moon },
+  { value: 'system', label: 'Tema automatico', icon: Monitor },
+] as const;
+
+/** Compact sidebar: one button that moves through light, dark and automatic. */
+function ThemeCycle() {
+  const { preference, setPreference } = useTheme();
+  const index = Math.max(
+    0,
+    THEME_STEPS.findIndex((step) => step.value === preference),
+  );
+  const current = THEME_STEPS[index] ?? THEME_STEPS[0];
+  const next = THEME_STEPS[(index + 1) % THEME_STEPS.length] ?? THEME_STEPS[0];
+  const label = `${current.label}: passa a ${next.label.toLowerCase()}`;
+  const Icon = current.icon;
+  return (
+    <Button
+      variant="ghost"
+      size="icon"
+      className="text-muted-foreground"
+      aria-label={label}
+      title={label}
+      onClick={() => setPreference(next.value)}
+    >
+      <Icon aria-hidden />
+    </Button>
   );
 }
 
