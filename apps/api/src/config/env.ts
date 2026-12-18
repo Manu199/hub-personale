@@ -154,6 +154,19 @@ const envSchema = z.object({
     })
     .optional(),
   /**
+   * Wallet by BudgetBakers: the personal REST API token (Premium, web app → Impostazioni →
+   * API Tokens). WALLET_API_URL only changes for tests and the preview (fake Wallet).
+   */
+  WALLET_API_TOKEN: z
+    .string()
+    .trim()
+    .min(10, { error: 'WALLET_API_TOKEN troppo corto' })
+    .optional()
+    .or(z.literal('').transform(() => undefined)),
+  WALLET_API_URL: z
+    .url({ protocol: /^https?$/, error: 'WALLET_API_URL deve essere un indirizzo http(s)://' })
+    .default('https://rest.budgetbakers.com/wallet'),
+  /**
    * School register agenda (SOGI). "http": the real register with the owner's account
    * (SOGI_LOGIN_URL, SOGI_USERNAME, SOGI_PASSWORD, SOGI_CLASS_ID, SOGI_SUBJECT_IDS); "file": the
    * JSON file in SOGI_FILE (same format as the register's agenda), for tests and the preview.
@@ -236,6 +249,8 @@ export interface AppConfig {
   school: SchoolSourceConfig | null;
   /** The «Work hours» sheet through its Apps Script; null = not configured. */
   workHours: { url: string; secret: string; documents: Record<number, string> } | null;
+  /** Wallet REST API; null = not configured. */
+  wallet: { url: string; token: string } | null;
 }
 
 export class ConfigError extends Error {
@@ -396,6 +411,9 @@ export function loadConfig(source: NodeJS.ProcessEnv = process.env): AppConfig {
           }
         : null,
     school,
+    wallet: env.WALLET_API_TOKEN
+      ? { url: env.WALLET_API_URL.replace(/\/+$/, ''), token: env.WALLET_API_TOKEN }
+      : null,
     workHours:
       env.WORK_HOURS_URL && env.WORK_HOURS_SECRET && env.WORK_HOURS_DOCUMENTS
         ? {

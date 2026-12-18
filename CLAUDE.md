@@ -6,20 +6,21 @@ repetition) running in the owner's homelab. Full spec: `docs/PROMPT.md`. Approve
 
 ## Phase status
 
-| Phase                             | Status                                                                                                                                                                          |
-| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 0 — Plan, scaffolding, Docker     | done — image verified on Docker Desktop 29.10 (healthy, ~47 MB RAM)                                                                                                             |
-| 1 — Login and shell               | done — auth, 2FA, lockout, sessions, settings, PWA; verified in Docker                                                                                                          |
-| 2 — Diary                         | done — entries, categories, tags, FTS5 search, links, trash, vault, Obsidian ZIP export/import (attachments arrive with Phase 4)                                                |
-| 3 — Calendar/to-do                | done — events with RRULE + exceptions, to-do with subtasks, reminders (Web Push + ntfy), private .ics feed, login alerts                                                        |
-| 4 — Drive                         | done — Nextcloud WebDAV browser, chunked upload v2 with resume, public links, circuit breaker, diary attachments (encrypted for private entries)                                |
-| 5 — Stocks                        | done — watchlist, Yahoo + Finnhub WS real time, exchange calendar, SSE stream, portfolio (big.js, ECB rates), price alerts                                                      |
-| 6 — Home/habits/review/backup     | done — Home widgets + quick capture, weather, habits, FSRS review (basic/cloze), nightly backup to Nextcloud + CLI restore                                                      |
-| 7 — Extras                        | done — bookmarks with previews, quick expenses, homelab checks + Proxmox (read-only), capture API with tokens, Ctrl+K search                                                    |
-| 8 — Work-hours bot (n8n)          | done — `infra/n8n/`: n8n in LXC 109, Telegram → Apps Script → «Work hours», months created on demand, nightly backups                                                           |
-| 9 — Music player (Navidrome)      | done — `/musica`: Subsonic proxy with streaming and ranges, queue, per-device quality, Media Session; Homelab quick links on the Home                                           |
-| 10 — Morning summary + work hours | done — `/lavoro` reads «Work hours» through the Apps Script (read-only secret), Home widget; morning push summary with chosen time/days/sections                                |
-| 11 — School register (SOGI)       | done — `school` module, `school_events`, sync every 30 min + 06:40, calendar UI; real register via `HttpAgendaSource` (login + agenda), first real sync 12 events on 10/12/2026 |
+| Phase                             | Status                                                                                                                                                                              |
+| --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0 — Plan, scaffolding, Docker     | done — image verified on Docker Desktop 29.10 (healthy, ~47 MB RAM)                                                                                                                 |
+| 1 — Login and shell               | done — auth, 2FA, lockout, sessions, settings, PWA; verified in Docker                                                                                                              |
+| 2 — Diary                         | done — entries, categories, tags, FTS5 search, links, trash, vault, Obsidian ZIP export/import (attachments arrive with Phase 4)                                                    |
+| 3 — Calendar/to-do                | done — events with RRULE + exceptions, to-do with subtasks, reminders (Web Push + ntfy), private .ics feed, login alerts                                                            |
+| 4 — Drive                         | done — Nextcloud WebDAV browser, chunked upload v2 with resume, public links, circuit breaker, diary attachments (encrypted for private entries)                                    |
+| 5 — Stocks                        | done — watchlist, Yahoo + Finnhub WS real time, exchange calendar, SSE stream, portfolio (big.js, ECB rates), price alerts                                                          |
+| 6 — Home/habits/review/backup     | done — Home widgets + quick capture, weather, habits, FSRS review (basic/cloze), nightly backup to Nextcloud + CLI restore                                                          |
+| 7 — Extras                        | done — bookmarks with previews, quick expenses, homelab checks + Proxmox (read-only), capture API with tokens, Ctrl+K search                                                        |
+| 8 — Work-hours bot (n8n)          | done — `infra/n8n/`: n8n in LXC 109, Telegram → Apps Script → «Work hours», months created on demand, nightly backups                                                               |
+| 9 — Music player (Navidrome)      | done — `/musica`: Subsonic proxy with streaming and ranges, queue, per-device quality, Media Session; Homelab quick links on the Home                                               |
+| 10 — Morning summary + work hours | done — `/lavoro` reads «Work hours» through the Apps Script (read-only secret), Home widget; morning push summary with chosen time/days/sections                                    |
+| 11 — School register (SOGI)       | done — `school` module, `school_events`, sync every 30 min + 06:40, calendar UI; real register via `HttpAgendaSource` (login + agenda), first real sync 12 events on 10/12/2026     |
+| 12 — Wallet (BudgetBakers)        | done — REST API (token in `.env`): balances (Home widget), «Wallet» tab in Spese with month by category vs previous, «Copia su Wallet» of hand-written expenses to the cash account |
 
 Working rules from the owner: work phase by phase; at the end of each phase run `pnpm check`,
 commit, list what the owner should try, then **stop and wait**. No TODOs, placeholders or fake
@@ -273,3 +274,16 @@ sogi-agenda.json`); `school.spec.ts` fills it and leaves only a September event.
   kit) and `design-kit-v1` (kit before this refinement).
 - **SPA fallback**: page addresses may contain a dot (`/mercati/ENI.MI`), so `plugins/spa.ts` also
   looks at the `Accept` header, not only at the extension.
+- **Wallet (Phase 12)**: `integrations/wallet/client.ts` (Bearer token, pages of 200 via
+  `nextOffset`, 429 Retry-After / 409 first sync / 401-403 → `WalletError`; amounts are
+  `{value}` decimals, negative = expense). `WalletService` caches answers in settings
+  (`wallet.overview`, `wallet.month.YYYY-MM`, `wallet.categories`: 10 min / 1 h for past months /
+  24 h) because the API allows 300 requests an hour; stale fallback, 502 `WALLET_OFFLINE` only
+  without a copy. Totals skip transfers; balances in euro via `FxService`. «Copia su Wallet»
+  (setting `wallet.sync`): only expenses written in QG after enabling, to one euro account (the
+  cash one by default: bank accounts reach Wallet on their own); `expenses.wallet_state`
+  pending/synced/failed + `wallet_record_id`, deletions queued in `wallet_deletions`; pushed 2 s
+  after a change and by the `wallet-sync` job every 5 min; an item is marked synced only if
+  `updated_at` did not change meanwhile; QG category → Wallet category by `categoryMap`, else
+  the QG category goes in the note. Tests: `test/fake-wallet.ts` (also served by the e2e fake
+  server under `/wallet/`).

@@ -25,6 +25,8 @@ const EXPENSES: ExpenseMonth = {
       note: 'spesa',
       date: today,
       createdAt: '2026-12-02T08:00:00.000Z',
+      walletState: null,
+      walletError: null,
     },
   ],
   totalCents: 4250,

@@ -20,6 +20,7 @@ import {
   ServerCrash,
   Sun,
   Wallet,
+  WalletCards,
   type LucideIcon,
 } from 'lucide-react';
 import { useState } from 'react';
@@ -47,6 +48,7 @@ import { HabitTick } from '@/features/habits/habit-tick';
 import { useWatchlist } from '@/features/market/api';
 import { PriceChange, QuotePrice } from '@/features/market/quote-parts';
 import { useCompleteTask } from '@/features/tasks/api';
+import { useWalletStatus, useWalletSummary } from '@/features/wallet/api';
 import { useWorkStatus, useWorkSummary } from '@/features/work/api';
 import { errorMessage } from '@/lib/api';
 import { formatCalendarDate, formatTime } from '@/lib/format';
@@ -611,6 +613,73 @@ export function ExpensesWidget({ home }: { home: HomeData }) {
           </p>
         </div>
       </div>
+    </WidgetCard>
+  );
+}
+
+// --- Wallet ----------------------------------------------------------------------------------
+
+export function WalletWidget() {
+  const status = useWalletStatus();
+  const configured = status.data?.configured === true;
+  const summary = useWalletSummary(configured);
+  return (
+    <WidgetCard title="Conti Wallet" link={{ to: '/spese?vista=wallet', label: 'Wallet' }}>
+      {status.data && !configured ? (
+        <Empty>Wallet non è collegato: trovi come fare nella scheda Wallet delle Spese.</Empty>
+      ) : (
+        <QueryState
+          query={summary}
+          label="i conti di Wallet"
+          skeleton={<Skeleton className="h-16 w-full" />}
+        >
+          {(data) => {
+            const monthName = monthFormat.format(new Date(`${data.month}-01T00:00:00Z`));
+            const difference = data.expenseCents - data.previousToDateCents;
+            return (
+              <div className="space-y-3">
+                <div className="flex items-center gap-3">
+                  <WalletCards className="size-8 shrink-0 text-muted-foreground" aria-hidden />
+                  <div className="space-y-0.5">
+                    <p className="text-2xl font-semibold tabular-nums">
+                      <Sensitive>{formatEuro(data.totalEurCents)}</Sensitive>
+                    </p>
+                    <p className="text-sm text-muted-foreground">
+                      Uscite di {monthName} <Sensitive>{formatEuro(data.expenseCents)}</Sensitive>
+                      {data.previousToDateCents > 0 && (
+                        <>
+                          {' · '}
+                          <Sensitive>{`${difference > 0 ? '+' : difference < 0 ? '−' : ''}${formatEuro(Math.abs(difference))}`}</Sensitive>{' '}
+                          sullo stesso periodo del mese scorso
+                        </>
+                      )}
+                    </p>
+                  </div>
+                </div>
+                <ul className="space-y-1 text-sm" aria-label="Saldi dei conti">
+                  {data.accounts.slice(0, 4).map((account) => (
+                    <li key={account.id} className="flex justify-between gap-2">
+                      <span className="truncate text-muted-foreground">{account.name}</span>
+                      <span className="tabular-nums">
+                        <Sensitive>
+                          {account.balanceEurCents === null
+                            ? `${(account.balanceCents / 100).toFixed(2)} ${account.currency}`
+                            : formatEuro(account.balanceEurCents)}
+                        </Sensitive>
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+                {data.stale && (
+                  <p className="text-xs text-warning">
+                    Wallet non risponde: dati delle {formatTime(new Date(data.fetchedAt))}.
+                  </p>
+                )}
+              </div>
+            );
+          }}
+        </QueryState>
+      )}
     </WidgetCard>
   );
 }

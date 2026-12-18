@@ -20,6 +20,16 @@ interface ExpenseRow {
   note: string;
   date: string;
   created_at: number;
+  wallet_record_id: string | null;
+  wallet_state: 'pending' | 'synced' | 'failed' | null;
+  wallet_error: string | null;
+}
+
+/** «Copia su Wallet» seen from the expenses (WalletService implements it). */
+export interface WalletCopy {
+  copyEnabled(): boolean;
+  /** Something changed: copy it soon. */
+  kick(): void;
 }
 
 /** "2026-12" → "2026-11". */
@@ -42,6 +52,8 @@ function toExpense(row: ExpenseRow): Expense {
     note: row.note,
     date: row.date,
     createdAt: new Date(row.created_at).toISOString(),
+    walletState: row.wallet_state,
+    walletError: row.wallet_state === 'failed' ? row.wallet_error : null,
   };
 }
 
@@ -50,6 +62,7 @@ export class ExpenseService {
   constructor(
     private readonly database: DatabaseHandle,
     private readonly now: () => number,
+    private readonly wallet: WalletCopy | null = null,
   ) {}
 
   private get sqlite() {
@@ -102,8 +115,8 @@ export class ExpenseService {
     const now = this.now();
     const result = this.sqlite
       .prepare(
-        `INSERT INTO expenses (amount_cents, category, note, date, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO expenses (amount_cents, category, note, date, created_at, updated_at, wallet_state)
+         VALUES (?, ?, ?, ?, ?, ?, ?)`,
       )
       .run(
         input.amountCents,
@@ -112,16 +125,21 @@ export class ExpenseService {
         input.date,
         now,
         now,
+        this.wallet?.copyEnabled() ? 'pending' : null,
       );
+    this.wallet?.kick();
     return toExpense(this.row(Number(result.lastInsertRowid)));
   }
 
   update(id: number, input: ExpenseInputData): Expense {
-    this.row(id);
+    const before = this.row(id);
     this.validateDate(input.date);
+    // With the copy on, the change (or the whole expense, if it never reached Wallet) goes there.
+    const walletState = this.wallet?.copyEnabled() ? 'pending' : before.wallet_state;
     this.sqlite
       .prepare(
-        `UPDATE expenses SET amount_cents = ?, category = ?, note = ?, date = ?, updated_at = ?
+        `UPDATE expenses SET amount_cents = ?, category = ?, note = ?, date = ?, updated_at = ?,
+           wallet_state = ?, wallet_error = CASE WHEN wallet_state = 'failed' AND ? = 'failed' THEN wallet_error END
          WHERE id = ?`,
       )
       .run(
@@ -130,14 +148,26 @@ export class ExpenseService {
         input.note,
         input.date,
         this.now(),
+        walletState,
+        walletState,
         id,
       );
+    this.wallet?.kick();
     return toExpense(this.row(id));
   }
 
+  /** Deleting an expense copied to Wallet deletes the Wallet record too. */
   delete(id: number): void {
-    const result = this.sqlite.prepare('DELETE FROM expenses WHERE id = ?').run(id);
-    if (result.changes === 0) throw new AppError(404, 'NOT_FOUND', 'Spesa non trovata.');
+    const row = this.row(id);
+    this.sqlite.transaction(() => {
+      this.sqlite.prepare('DELETE FROM expenses WHERE id = ?').run(id);
+      if (row.wallet_record_id !== null) {
+        this.sqlite
+          .prepare('INSERT OR IGNORE INTO wallet_deletions (record_id, created_at) VALUES (?, ?)')
+          .run(row.wallet_record_id, this.now());
+      }
+    })();
+    if (row.wallet_record_id !== null) this.wallet?.kick();
   }
 
   private total(from: string, toExclusive: string): number {

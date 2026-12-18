@@ -13,11 +13,14 @@
  * (NAVIDROME_URL = the same address, NAVIDROME_USER=qg, NAVIDROME_PASSWORD=navidrome-password-test)
  * with a small library of playable WAV files, and `POST /macros/*` like the «Work hours» Apps
  * Script (WORK_HOURS_URL = the same address + /macros/s/qg/exec, WORK_HOURS_SECRET and
- * WORK_HOURS_DOCUMENTS from FAKE_WORK_HOURS, with the current year) with a few worked days.
+ * WORK_HOURS_DOCUMENTS from FAKE_WORK_HOURS, with the current year) with a few worked days, and
+ * `/wallet/*` like the Wallet REST API (WALLET_API_URL = the same address + /wallet,
+ * WALLET_API_TOKEN from FAKE_WALLET) with a few records this month and last month.
  */
 import http from 'node:http';
 import { FakeNavidrome } from '../apps/api/test/fake-navidrome';
 import { FakeNextcloud } from '../apps/api/test/fake-nextcloud';
+import { FakeWallet } from '../apps/api/test/fake-wallet';
 import { FakeWorkHours } from '../apps/api/test/fake-work-hours';
 
 const port = Number(process.argv[2] ?? '4180');
@@ -29,6 +32,26 @@ const navidrome = new FakeNavidrome({ playable: true });
 const thisMonth = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Rome' }).slice(0, 7);
 const workHours = new FakeWorkHours(Number(thisMonth.slice(0, 4)));
 workHours.worked(thisMonth, [1, 2, 3]);
+const wallet = new FakeWallet();
+{
+  const [year, month] = thisMonth.split('-').map(Number) as [number, number];
+  const lastMonth = new Date(Date.UTC(year, month - 2, 1)).toISOString().slice(0, 7);
+  wallet.add({ amount: 1450, date: `${thisMonth}-01`, categoryId: 'cat-stipendio' });
+  wallet.add({
+    amount: -36.4,
+    date: `${thisMonth}-01`,
+    categoryId: 'cat-spesa',
+    note: 'Supermercato',
+  });
+  wallet.add({
+    amount: -1.3,
+    date: `${thisMonth}-01`,
+    categoryId: 'cat-bar',
+    accountId: 'acc-contanti',
+  });
+  wallet.add({ amount: -52, date: `${lastMonth}-12`, categoryId: 'cat-spesa' });
+  wallet.add({ amount: -39, date: `${lastMonth}-20`, categoryId: 'cat-trasporti' });
+}
 
 /** A fixed Open-Meteo answer for today and the next two days (Italian dates). */
 function fakeForecast(): unknown {
@@ -93,7 +116,9 @@ const server = http.createServer((request, response) => {
         ? navidrome
         : url.startsWith('/macros/')
           ? workHours
-          : nextcloud;
+          : url.startsWith('/wallet/')
+            ? wallet
+            : nextcloud;
       const answer = await target.fetch(`http://127.0.0.1:${String(port)}${url}`, {
         method: request.method ?? 'GET',
         headers,

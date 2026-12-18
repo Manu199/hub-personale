@@ -4,6 +4,7 @@ import { defineConfig, devices } from '@playwright/test';
 import { FAKE_NAVIDROME } from './apps/api/test/fake-navidrome';
 import { FAKE_NEXTCLOUD } from './apps/api/test/fake-nextcloud';
 import { FAKE_WORK_HOURS } from './apps/api/test/fake-work-hours';
+import { FAKE_WALLET } from './apps/api/test/fake-wallet';
 import { TEST_PASSWORD_HASH, TEST_SECRET_KEY } from './apps/api/test/fixtures';
 
 /**
@@ -85,6 +86,8 @@ export default defineConfig({
         WORK_HOURS_URL: `http://127.0.0.1:${String(nextcloudPort)}/macros/s/qg/exec`,
         WORK_HOURS_SECRET: FAKE_WORK_HOURS.secret,
         WORK_HOURS_DOCUMENTS: `${new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Rome' }).slice(0, 4)}=${FAKE_WORK_HOURS.documentId}`,
+        WALLET_API_URL: `http://127.0.0.1:${String(nextcloudPort)}/wallet`,
+        WALLET_API_TOKEN: FAKE_WALLET.token,
         SOGI_SOURCE: 'file',
         SOGI_FILE: schoolFileFor(project),
       },

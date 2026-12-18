@@ -33,9 +33,23 @@ export const expenses = sqliteTable(
     date: text('date').notNull(),
     createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull(),
     updatedAt: integer('updated_at', { mode: 'timestamp_ms' }).notNull(),
+    /** «Copia su Wallet»: the Wallet record, once created. */
+    walletRecordId: text('wallet_record_id'),
+    /** null (not copied), 'pending' (to create or update), 'synced', 'failed' (refused). */
+    walletState: text('wallet_state'),
+    walletError: text('wallet_error'),
   },
-  (table) => [index('expenses_date_idx').on(table.date)],
+  (table) => [
+    index('expenses_date_idx').on(table.date),
+    index('expenses_wallet_state_idx').on(table.walletState),
+  ],
 );
+
+/** Wallet records to delete because their QG expense was deleted (retried until Wallet agrees). */
+export const walletDeletions = sqliteTable('wallet_deletions', {
+  recordId: text('record_id').primaryKey(),
+  createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull(),
+});
 
 /** Personal tokens for POST /api/capture (iOS Shortcuts, Tasker, bots); only the hash is kept. */
 export const captureTokens = sqliteTable('capture_tokens', {

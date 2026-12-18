@@ -1,6 +1,9 @@
 import {
   ChevronLeft,
   ChevronRight,
+  CloudAlert,
+  CloudCheck,
+  CloudUpload,
   Loader2,
   MoreHorizontal,
   Pencil,
@@ -53,7 +56,10 @@ import {
 import { Input } from '@/components/ui/input';
 import { ApiError, errorMessage } from '@/lib/api';
 import { formatCalendarDate } from '@/lib/format';
+import { SelectionIndicator } from '@/lib/motion';
 import { romeToday } from '@/lib/rome-time';
+import { cn } from '@/lib/utils';
+import { WalletView } from '@/features/wallet/wallet-view';
 import { useDeleteExpense, useExpenseMonth, useSaveExpense } from './api';
 import { isMonth, monthLabel, shiftMonth, shortMonthLabel } from './months';
 
@@ -62,13 +68,23 @@ export function ExpensesPage() {
   const thisMonth = romeToday().slice(0, 7);
   const monthParam = searchParams.get('mese');
   const month = isMonth(monthParam) && monthParam <= thisMonth ? monthParam : thisMonth;
+  const view = searchParams.get('vista') === 'wallet' ? 'wallet' : 'qg';
   const data = useExpenseMonth(month);
   const [editing, setEditing] = useState<Expense | null>(null);
   const creating = searchParams.get('nuova') === '1';
   const [dialogOpen, setDialogOpen] = useState(false);
 
   const goTo = (target: string) => {
-    setSearchParams(target === thisMonth ? {} : { mese: target });
+    const next = new URLSearchParams();
+    if (target !== thisMonth) next.set('mese', target);
+    if (view === 'wallet') next.set('vista', 'wallet');
+    setSearchParams(next);
+  };
+  const showView = (target: 'qg' | 'wallet') => {
+    const next = new URLSearchParams();
+    if (month !== thisMonth) next.set('mese', month);
+    if (target === 'wallet') next.set('vista', 'wallet');
+    setSearchParams(next);
   };
   const openNew = () => {
     setEditing(null);
@@ -98,6 +114,39 @@ export function ExpensesPage() {
         </Button>
       </header>
 
+      <div
+        role="tablist"
+        aria-label="Origine delle spese"
+        className="flex w-max gap-1 rounded-lg bg-muted p-1"
+      >
+        {(
+          [
+            { id: 'qg', label: 'QG' },
+            { id: 'wallet', label: 'Wallet' },
+          ] as const
+        ).map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            role="tab"
+            aria-selected={view === item.id}
+            onClick={() => showView(item.id)}
+            className={cn(
+              'relative isolate rounded-md px-3 py-1.5 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
+              view === item.id ? 'text-foreground' : 'text-muted-foreground hover:text-foreground',
+            )}
+          >
+            {view === item.id && (
+              <SelectionIndicator
+                layoutId="expenses-tab"
+                className="rounded-md bg-card shadow-sm dark:bg-background"
+              />
+            )}
+            {item.label}
+          </button>
+        ))}
+      </div>
+
       <nav className="flex items-center justify-between gap-2" aria-label="Mese">
         <Button
           variant="outline"
@@ -121,18 +170,22 @@ export function ExpensesPage() {
         </Button>
       </nav>
 
-      <QueryState query={data} label="le spese">
-        {(summary) => (
-          <MonthView
-            summary={summary}
-            onEdit={(expense) => {
-              setEditing(expense);
-              setDialogOpen(true);
-            }}
-            onAdd={openNew}
-          />
-        )}
-      </QueryState>
+      {view === 'wallet' ? (
+        <WalletView month={month} qgCategories={data.data?.categories ?? []} />
+      ) : (
+        <QueryState query={data} label="le spese">
+          {(summary) => (
+            <MonthView
+              summary={summary}
+              onEdit={(expense) => {
+                setEditing(expense);
+                setDialogOpen(true);
+              }}
+              onAdd={openNew}
+            />
+          )}
+        </QueryState>
+      )}
 
       <ExpenseDialog
         open={dialogOpen || creating}
@@ -323,6 +376,7 @@ function ExpenseRow({ expense, onEdit }: { expense: Expense; onEdit: () => void 
         <p className="text-sm">{expense.category}</p>
         {expense.note && <p className="truncate text-xs text-muted-foreground">{expense.note}</p>}
       </div>
+      <WalletState expense={expense} />
       <span className="text-sm font-medium tabular-nums">
         <Sensitive>{formatEuro(expense.amountCents)}</Sensitive>
       </span>
@@ -367,6 +421,27 @@ function ExpenseRow({ expense, onEdit }: { expense: Expense; onEdit: () => void 
         </AlertDialogContent>
       </AlertDialog>
     </li>
+  );
+}
+
+/** Where the copy on Wallet stands (only for expenses added with «Copia su Wallet» on). */
+function WalletState({ expense }: { expense: Expense }) {
+  if (expense.walletState === null) return null;
+  const { Icon, label, className } =
+    expense.walletState === 'synced'
+      ? { Icon: CloudCheck, label: 'Copiata su Wallet', className: 'text-muted-foreground' }
+      : expense.walletState === 'pending'
+        ? { Icon: CloudUpload, label: 'In arrivo su Wallet', className: 'text-muted-foreground' }
+        : {
+            Icon: CloudAlert,
+            label: `Wallet l’ha rifiutata: ${expense.walletError ?? 'motivo sconosciuto'}`,
+            className: 'text-destructive',
+          };
+  return (
+    <span title={label} className={cn('shrink-0', className)}>
+      <Icon className="size-4" aria-hidden />
+      <span className="sr-only">{label}</span>
+    </span>
   );
 }
 

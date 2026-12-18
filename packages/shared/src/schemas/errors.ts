@@ -42,6 +42,10 @@ export const ERROR_CODES = [
   'SCHOOL_LOGIN_FAILED',
   /** School register: SOGI_SOURCE is not set in .env. */
   'SCHOOL_NOT_CONFIGURED',
+  /** Wallet: the REST API does not answer, refuses the token or asks to slow down. */
+  'WALLET_OFFLINE',
+  /** Wallet: WALLET_API_TOKEN is not set in .env. */
+  'WALLET_NOT_CONFIGURED',
 ] as const;
 
 export const errorCodeSchema = z.enum(ERROR_CODES);

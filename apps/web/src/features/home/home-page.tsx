@@ -23,6 +23,7 @@ import {
   ReviewWidget,
   TasksWidget,
   WeatherWidget,
+  WalletWidget,
   WorkWidget,
 } from './widgets';
 import { MonthWidget } from './month-widget';
@@ -121,6 +122,7 @@ function Widgets({ home }: { home: HomeData }) {
     review: () => <ReviewWidget home={home} />,
     markets: () => <MarketsWidget />,
     work: () => <WorkWidget />,
+    wallet: () => <WalletWidget />,
     onThisDay: () => <OnThisDayWidget home={home} />,
     expenses: () => <ExpensesWidget home={home} />,
     homelab: () => <HomelabWidget home={home} />,

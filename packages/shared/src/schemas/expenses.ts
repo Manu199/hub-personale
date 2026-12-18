@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { EXPENSE_AMOUNT_MAX_CENTS } from '../expenses/amount';
+import { expenseWalletStateSchema } from './wallet';
 
 /** Suggested categories; any other name typed in the form is kept as it is. */
 export const DEFAULT_EXPENSE_CATEGORIES = [
@@ -46,6 +47,10 @@ export const expenseSchema = z.object({
   note: z.string(),
   date: z.string(),
   createdAt: z.iso.datetime(),
+  /** Copy in Wallet (see walletSyncSettingsSchema); null when not copied. */
+  walletState: expenseWalletStateSchema,
+  /** Why Wallet refused it (only when walletState is "failed"). */
+  walletError: z.string().nullable(),
 });
 export type Expense = z.infer<typeof expenseSchema>;
 

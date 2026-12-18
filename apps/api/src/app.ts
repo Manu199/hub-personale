@@ -19,6 +19,7 @@ import { NextcloudClient } from './integrations/nextcloud/client';
 import { NavidromeClient } from './integrations/navidrome/client';
 import { WeatherClient } from './integrations/weather/open-meteo';
 import { WorkHoursClient } from './integrations/work-hours/client';
+import { WalletClient } from './integrations/wallet/client';
 import {
   httpsTransport,
   ProxmoxClient,
@@ -76,6 +77,8 @@ import { ReviewService } from './modules/review/service';
 import { systemRoutes } from './modules/system/routes';
 import { taskRoutes } from './modules/tasks/routes';
 import { TaskService } from './modules/tasks/service';
+import { walletRoutes } from './modules/wallet/routes';
+import { WalletService } from './modules/wallet/service';
 import { workRoutes } from './modules/work/routes';
 import { WorkService } from './modules/work/service';
 import { schoolRoutes } from './modules/school/routes';
@@ -142,6 +145,7 @@ export interface AppServices {
   music: MusicService;
   search: SearchService;
   work: WorkService;
+  wallet: WalletService;
   briefing: BriefingService;
   school: SchoolService;
 }
@@ -298,7 +302,17 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
     }),
     now,
   );
-  const expenses = new ExpenseService(database, now);
+  const wallet = new WalletService({
+    database,
+    client: config.wallet ? new WalletClient(config.wallet, outbound) : null,
+    fx,
+    log: app.log,
+    now,
+  });
+  app.addHook('onClose', async () => {
+    wallet.stop();
+  });
+  const expenses = new ExpenseService(database, now, wallet);
   const captureTokens = new CaptureTokenService(database, now);
   const homelab = new ServiceMonitor({
     database,
@@ -398,6 +412,7 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
     music,
     search,
     work,
+    wallet,
     briefing,
     school,
   });
@@ -444,6 +459,8 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
           { name: 'homelab-checks', pattern: '30 * * * * *', run: () => homelab.checkAll() },
           // Morning summary: due at the chosen minute, or later if the server was off.
           { name: 'briefing', pattern: '10 * * * * *', run: () => briefing.tick() },
+          // «Copia su Wallet»: whatever is still waiting (Wallet was down or asked to slow down).
+          { name: 'wallet-sync', pattern: '20 */5 * * * *', run: () => wallet.push() },
           // School register: every half hour, plus 06:40 so the morning starts up to date.
           { name: 'school-sync', pattern: '0 */30 * * * *', run: () => school.scheduledSync() },
           {
@@ -488,6 +505,7 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
   await app.register(searchRoutes, { prefix: '/api/search', search });
   await app.register(musicRoutes, { prefix: '/api/music', music });
   await app.register(workRoutes, { prefix: '/api/work', work });
+  await app.register(walletRoutes, { prefix: '/api/wallet', wallet });
   await app.register(briefingRoutes, { prefix: '/api/briefing', briefing });
   await app.register(schoolRoutes, { prefix: '/api/school', school });
   registerStream(app, market);

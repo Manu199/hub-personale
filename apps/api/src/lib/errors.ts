@@ -48,6 +48,8 @@ export const DEFAULT_MESSAGES: Record<ErrorCode, string> = {
   SCHOOL_LOGIN_FAILED:
     'Il registro scolastico ha rifiutato l’accesso: la sincronizzazione automatica è sospesa.',
   SCHOOL_NOT_CONFIGURED: 'Il registro scolastico non è collegato: manca SOGI_SOURCE nel .env.',
+  WALLET_OFFLINE: 'Wallet non risponde. Il resto del sito funziona: riprova tra poco.',
+  WALLET_NOT_CONFIGURED: 'Wallet non è collegato: manca WALLET_API_TOKEN nel .env.',
 };
 
 /** Maps an HTTP status coming from Fastify or a plugin to our error codes. */

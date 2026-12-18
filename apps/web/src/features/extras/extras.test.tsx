@@ -78,6 +78,8 @@ describe('expenses page', () => {
         note: 'caffè al bar',
         date: today,
         createdAt: '2026-12-02T08:00:00.000Z',
+        walletState: null,
+        walletError: null,
       },
     ],
     totalCents: 450,

@@ -54,6 +54,9 @@ const child = spawn(process.execPath, ['apps/api/dist/main.js'], {
     WORK_HOURS_URL: `http://127.0.0.1:${nextcloudPort}/macros/s/qg/exec`,
     WORK_HOURS_SECRET: 'r'.repeat(40),
     WORK_HOURS_DOCUMENTS: `${new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Rome' }).slice(0, 4)}=documento-2026-abcdef`,
+    // The fake Wallet REST API (apps/api/test/fake-wallet.ts).
+    WALLET_API_URL: `http://127.0.0.1:${nextcloudPort}/wallet`,
+    WALLET_API_TOKEN: 'wallet-test-token-0123456789',
     SOGI_SOURCE: 'file',
     SOGI_FILE: schoolFile,
   },

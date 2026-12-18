@@ -19,6 +19,7 @@ export const HOME_WIDGET_IDS = [
   'expenses',
   'homelab',
   'reading',
+  'wallet',
 ] as const;
 export type HomeWidgetId = (typeof HOME_WIDGET_IDS)[number];
 export const HOME_WIDGET_LABELS: Record<HomeWidgetId, string> = {
@@ -33,6 +34,7 @@ export const HOME_WIDGET_LABELS: Record<HomeWidgetId, string> = {
   work: 'Ore di lavoro',
   onThisDay: 'Un anno fa oggi',
   expenses: 'Spese del mese',
+  wallet: 'Conti Wallet',
   homelab: 'Stato homelab',
   reading: 'Da leggere',
 };
