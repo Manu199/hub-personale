@@ -32,6 +32,7 @@ import { Input } from '@/components/ui/input';
 import { errorMessage } from '@/lib/api';
 import { useLiveQuote } from '@/lib/live';
 import { useDebounced } from '@/lib/use-debounced';
+import { AnimatedItem, AnimatedList, SelectionIndicator } from '@/lib/motion';
 import { cn } from '@/lib/utils';
 import { AlertsPanel } from './alerts-panel';
 import {
@@ -85,12 +86,16 @@ export function MarketPage() {
             aria-selected={tab === item.id}
             onClick={() => setSearchParams(item.id === 'lista' ? {} : { tab: item.id })}
             className={cn(
-              'rounded-md px-3 py-1.5 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
-              tab === item.id
-                ? 'bg-card text-foreground shadow-sm dark:bg-background'
-                : 'text-muted-foreground hover:text-foreground',
+              'relative isolate rounded-md px-3 py-1.5 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
+              tab === item.id ? 'text-foreground' : 'text-muted-foreground hover:text-foreground',
             )}
           >
+            {tab === item.id && (
+              <SelectionIndicator
+                layoutId="market-tab"
+                className="rounded-md bg-card shadow-sm dark:bg-background"
+              />
+            )}
             {item.label}
           </button>
         ))}
@@ -147,16 +152,18 @@ function Watchlist({ onAdd }: { onAdd: () => void }) {
           </div>
         ) : (
           <ul className="divide-y rounded-xl border bg-card">
-            {items.map((item, index) => (
-              <WatchlistRow
-                key={item.symbol}
-                item={item}
-                index={index}
-                count={items.length}
-                symbols={symbols}
-                sparkline={sparklines.data?.[item.symbol]}
-              />
-            ))}
+            <AnimatedList>
+              {items.map((item, index) => (
+                <WatchlistRow
+                  key={item.symbol}
+                  item={item}
+                  index={index}
+                  count={items.length}
+                  symbols={symbols}
+                  sparkline={sparklines.data?.[item.symbol]}
+                />
+              ))}
+            </AnimatedList>
           </ul>
         )
       }
@@ -187,67 +194,69 @@ function WatchlistRow({
     reorder.mutate(next);
   };
   return (
-    <li className="flex items-center gap-3 px-3 py-2.5">
-      <Link
-        to={`/mercati/${encodeURIComponent(item.symbol)}`}
-        className="flex min-w-0 flex-1 items-center gap-3 rounded-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-      >
-        <span className="min-w-0 flex-1">
-          <span className="block font-semibold">{item.symbol}</span>
-          <span className="block truncate text-xs text-muted-foreground">{item.name}</span>
+    <AnimatedItem>
+      <div className="flex items-center gap-3 px-3 py-2.5">
+        <Link
+          to={`/mercati/${encodeURIComponent(item.symbol)}`}
+          className="flex min-w-0 flex-1 items-center gap-3 rounded-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+        >
+          <span className="min-w-0 flex-1">
+            <span className="block font-semibold">{item.symbol}</span>
+            <span className="block truncate text-xs text-muted-foreground">{item.name}</span>
+          </span>
+          <span className="hidden sm:block">
+            <Sparkline
+              points={sparkline}
+              up={quote?.change === null || quote?.change === undefined ? null : quote.change >= 0}
+              label={`Andamento di oggi di ${item.symbol}`}
+            />
+          </span>
+          <span className="flex flex-col items-end gap-0.5 text-right">
+            <QuotePrice quote={quote} />
+            <PriceChange quote={quote} className="text-xs" />
+          </span>
+        </Link>
+        <span className="hidden md:block">
+          <QuoteBadges quote={quote} />
         </span>
-        <span className="hidden sm:block">
-          <Sparkline
-            points={sparkline}
-            up={quote?.change === null || quote?.change === undefined ? null : quote.change >= 0}
-            label={`Andamento di oggi di ${item.symbol}`}
-          />
-        </span>
-        <span className="flex flex-col items-end gap-0.5 text-right">
-          <QuotePrice quote={quote} />
-          <PriceChange quote={quote} className="text-xs" />
-        </span>
-      </Link>
-      <span className="hidden md:block">
-        <QuoteBadges quote={quote} />
-      </span>
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button variant="ghost" size="icon" aria-label={`Azioni per ${item.symbol}`}>
-            <MoreHorizontal aria-hidden />
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end">
-          <DropdownMenuItem asChild>
-            <Link to={`/mercati/${encodeURIComponent(item.symbol)}#avvisi`}>
-              <Bell aria-hidden />
-              Avvisi di prezzo
-            </Link>
-          </DropdownMenuItem>
-          <DropdownMenuItem disabled={index === 0} onSelect={() => move(-1)}>
-            <ArrowUp aria-hidden />
-            Sposta su
-          </DropdownMenuItem>
-          <DropdownMenuItem disabled={index === count - 1} onSelect={() => move(1)}>
-            <ArrowDown aria-hidden />
-            Sposta giù
-          </DropdownMenuItem>
-          <DropdownMenuSeparator />
-          <DropdownMenuItem
-            variant="destructive"
-            onSelect={() =>
-              remove.mutate(item.symbol, {
-                onSuccess: () => toast.success(`${item.symbol} tolto dalla lista.`),
-                onError: (error) => toast.error(errorMessage(error)),
-              })
-            }
-          >
-            <Trash2 aria-hidden />
-            Togli dalla lista
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
-    </li>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="ghost" size="icon" aria-label={`Azioni per ${item.symbol}`}>
+              <MoreHorizontal aria-hidden />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuItem asChild>
+              <Link to={`/mercati/${encodeURIComponent(item.symbol)}#avvisi`}>
+                <Bell aria-hidden />
+                Avvisi di prezzo
+              </Link>
+            </DropdownMenuItem>
+            <DropdownMenuItem disabled={index === 0} onSelect={() => move(-1)}>
+              <ArrowUp aria-hidden />
+              Sposta su
+            </DropdownMenuItem>
+            <DropdownMenuItem disabled={index === count - 1} onSelect={() => move(1)}>
+              <ArrowDown aria-hidden />
+              Sposta giù
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem
+              variant="destructive"
+              onSelect={() =>
+                remove.mutate(item.symbol, {
+                  onSuccess: () => toast.success(`${item.symbol} tolto dalla lista.`),
+                  onError: (error) => toast.error(errorMessage(error)),
+                })
+              }
+            >
+              <Trash2 aria-hidden />
+              Togli dalla lista
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
+    </AnimatedItem>
   );
 }
 

@@ -20,6 +20,7 @@ import { errorMessage } from '@/lib/api';
 import { formatCalendarDate, formatDateTime, formatTime } from '@/lib/format';
 import { romeToday, toRomeInputValue } from '@/lib/rome-time';
 import { useNow } from '@/lib/use-now';
+import { AnimatedItem, AnimatedList, SelectionIndicator } from '@/lib/motion';
 import { cn } from '@/lib/utils';
 import { useCompleteTask, useCreateTask, useTaskProjects, useTasks } from './api';
 import { TaskDialog } from './task-dialog';
@@ -89,12 +90,18 @@ export function TasksPage() {
               aria-selected={status === value}
               onClick={() => setStatus(value)}
               className={cn(
-                'rounded-md px-3 py-1.5 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
+                'relative isolate rounded-md px-3 py-1.5 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
                 status === value
-                  ? 'bg-card text-foreground shadow-sm dark:bg-background'
+                  ? 'text-foreground'
                   : 'text-muted-foreground hover:text-foreground',
               )}
             >
+              {status === value && (
+                <SelectionIndicator
+                  layoutId="task-status-tab"
+                  className="rounded-md bg-card shadow-sm dark:bg-background"
+                />
+              )}
               {value === 'open' ? 'Da fare' : 'Completate'}
             </button>
           ))}
@@ -175,9 +182,11 @@ function GroupedTasks({ tasks, onOpen }: { tasks: Task[]; onOpen: (uid: string) 
 function TaskList({ tasks, onOpen }: { tasks: Task[]; onOpen: (uid: string) => void }) {
   return (
     <ul className="divide-y rounded-xl border bg-card">
-      {tasks.map((task) => (
-        <TaskRow key={task.uid} task={task} onOpen={onOpen} />
-      ))}
+      <AnimatedList>
+        {tasks.map((task) => (
+          <TaskRow key={task.uid} task={task} onOpen={onOpen} />
+        ))}
+      </AnimatedList>
     </ul>
   );
 }
@@ -225,8 +234,8 @@ function TaskRow({ task, onOpen }: { task: Task; onOpen: (uid: string) => void }
   };
 
   return (
-    <li className="p-3">
-      <div className="flex items-start gap-3">
+    <AnimatedItem>
+      <div className="flex items-start gap-3 p-3">
         <Checkbox
           className="mt-0.5"
           checked={done}
@@ -284,7 +293,7 @@ function TaskRow({ task, onOpen }: { task: Task; onOpen: (uid: string) => void }
           )}
         </div>
       </div>
-    </li>
+    </AnimatedItem>
   );
 }
 

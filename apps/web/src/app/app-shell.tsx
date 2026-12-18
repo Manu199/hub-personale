@@ -29,6 +29,7 @@ import { PlayerProvider } from '@/features/music/player';
 import { usePlayer } from '@/features/music/player-context';
 import { openCommandPalette, paletteShortcutLabel } from '@/lib/command-palette';
 import { useLiveConnection } from '@/lib/live';
+import { MotionProvider, PageTransition, SelectionIndicator } from '@/lib/motion';
 import { toggleSidebar, useSidebarCollapsed } from '@/lib/sidebar';
 import { CommandPalette } from './command-palette';
 import { NAV_ITEMS } from './nav-items';
@@ -45,7 +46,9 @@ import { ThemeToggle } from './theme-toggle';
 export function AppShell() {
   return (
     <PlayerProvider>
-      <Shell />
+      <MotionProvider>
+        <Shell />
+      </MotionProvider>
     </PlayerProvider>
   );
 }
@@ -54,6 +57,8 @@ function Shell() {
   // One live connection (SSE) for the whole app: prices now, more later.
   useLiveConnection();
   const playerVisible = usePlayer().current !== null;
+  // One animation per section: moving inside a section (an entry, a symbol) keeps the page.
+  const section = useLocation().pathname.split('/')[1] ?? '';
   return (
     <div className="flex min-h-dvh flex-col md:flex-row">
       <a
@@ -75,7 +80,9 @@ function Shell() {
               : 'pb-[calc(5rem+env(safe-area-inset-bottom))] md:pb-8',
           )}
         >
-          <Outlet />
+          <PageTransition pageKey={section}>
+            <Outlet />
+          </PageTransition>
         </main>
       </div>
       <BottomNav />
@@ -181,25 +188,35 @@ function Sidebar() {
                 title={collapsed ? `${label} (g ${shortcut})` : undefined}
                 className={({ isActive }) =>
                   cn(
-                    'group/nav flex items-center gap-3 rounded-lg text-sm font-medium transition-colors',
+                    'group/nav relative isolate flex items-center gap-3 rounded-lg text-sm font-medium transition-colors',
                     'focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
                     collapsed ? 'size-9 justify-center' : 'px-3 py-2',
                     isActive
-                      ? 'bg-sidebar-accent text-sidebar-accent-foreground'
+                      ? 'text-sidebar-accent-foreground'
                       : 'text-muted-foreground hover:bg-sidebar-accent/60 hover:text-foreground',
                   )
                 }
               >
-                <Icon className="size-4 shrink-0" aria-hidden />
-                {!collapsed && (
+                {({ isActive }) => (
                   <>
-                    <span className="flex-1">{label}</span>
-                    <kbd
-                      className="hidden rounded border bg-background px-1 font-sans text-xs text-muted-foreground group-hover/nav:inline group-focus-visible/nav:inline"
-                      aria-hidden
-                    >
-                      g {shortcut}
-                    </kbd>
+                    {isActive && (
+                      <SelectionIndicator
+                        layoutId="sidebar-active"
+                        className="rounded-lg bg-sidebar-accent"
+                      />
+                    )}
+                    <Icon className="size-4 shrink-0" aria-hidden />
+                    {!collapsed && (
+                      <>
+                        <span className="flex-1">{label}</span>
+                        <kbd
+                          className="hidden rounded border bg-background px-1 font-sans text-xs text-muted-foreground group-hover/nav:inline group-focus-visible/nav:inline"
+                          aria-hidden
+                        >
+                          g {shortcut}
+                        </kbd>
+                      </>
+                    )}
                   </>
                 )}
               </NavLink>
@@ -290,7 +307,7 @@ function BottomNav() {
   const otherActive = others.some((item) => location.pathname.startsWith(item.to));
   const itemClass = (active: boolean) =>
     cn(
-      'flex min-h-14 w-full flex-col items-center justify-center gap-0.5 text-xs font-medium transition-colors',
+      'relative isolate flex min-h-14 w-full flex-col items-center justify-center gap-0.5 text-xs font-medium transition-colors',
       'focus-visible:bg-accent focus-visible:outline-none',
       active ? 'text-primary' : 'text-muted-foreground',
     );
@@ -303,8 +320,18 @@ function BottomNav() {
         {NAV_ITEMS.filter((item) => item.bottomBar).map(({ to, label, icon: Icon, end }) => (
           <li key={to} className="flex-1">
             <NavLink to={to} end={end ?? false} className={({ isActive }) => itemClass(isActive)}>
-              <Icon className="size-5" aria-hidden />
-              {label}
+              {({ isActive }) => (
+                <>
+                  {isActive && (
+                    <SelectionIndicator
+                      layoutId="bottom-nav-active"
+                      className="top-0 bottom-auto mx-auto h-0.5 w-8 rounded-full bg-primary"
+                    />
+                  )}
+                  <Icon className="size-5" aria-hidden />
+                  {label}
+                </>
+              )}
             </NavLink>
           </li>
         ))}
