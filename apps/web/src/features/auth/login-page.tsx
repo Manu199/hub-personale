@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, KeyRound, Loader2, LogIn, ShieldCheck } from 'lucide-react';
+import { ArrowLeft, KeyRound, LogIn, ShieldCheck } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { Navigate, useSearchParams } from 'react-router';
@@ -18,6 +18,7 @@ import { ApiError } from '@/lib/api';
 import { safeNextPath } from '@/lib/safe-next';
 import { formatCountdown, useCountdown } from '@/lib/use-countdown';
 import { authQueryKeys, useLogin, useSecondFactor, useSessionState } from './api';
+import { QGSaving } from '@/components/qg-motion';
 
 /** Deadline of an active lockout, from a RATE_LIMITED error. */
 function lockDeadline(error: unknown): number | null {
@@ -144,11 +145,7 @@ function PasswordStep({
             )}
           </FormError>
           <Button type="submit" className="w-full" disabled={login.isPending || locked}>
-            {login.isPending ? (
-              <Loader2 className="animate-spin" aria-hidden />
-            ) : (
-              <LogIn aria-hidden />
-            )}
+            {login.isPending ? <QGSaving /> : <LogIn aria-hidden />}
             Accedi
           </Button>
         </form>
@@ -236,7 +233,7 @@ function SecondFactorStep({ onRestart }: { onRestart: (message: string) => void 
               className="w-full"
               disabled={code.length !== 6 || verify.isPending || locked}
             >
-              {verify.isPending && <Loader2 className="animate-spin" aria-hidden />}
+              {verify.isPending && <QGSaving />}
               Verifica
             </Button>
           </form>
@@ -277,7 +274,7 @@ function SecondFactorStep({ onRestart }: { onRestart: (message: string) => void 
               className="w-full"
               disabled={recoveryCode.trim().length < 8 || verify.isPending || locked}
             >
-              {verify.isPending && <Loader2 className="animate-spin" aria-hidden />}
+              {verify.isPending && <QGSaving />}
               Usa il codice
             </Button>
           </form>

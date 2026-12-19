@@ -28,6 +28,7 @@ import {
 } from './widgets';
 import { MonthWidget } from './month-widget';
 import { TodayHighlights } from './today-highlights';
+import { QGAnimatedMark } from '@/components/qg-motion';
 
 /** "Oggi": the landing page, with the widgets chosen in Impostazioni → Home. */
 export function HomePage() {
@@ -102,13 +103,16 @@ function Widgets({ home }: { home: HomeData }) {
     return (
       <div className="space-y-4">
         <TodayHighlights home={home} />
-        <p className="rounded-xl border border-dashed px-4 py-10 text-center text-sm text-muted-foreground">
-          Hai nascosto tutti i riquadri.{' '}
-          <Link to="/impostazioni/home" className="underline underline-offset-2">
-            Scegli cosa mostrare
-          </Link>
-          .
-        </p>
+        <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed px-4 py-10 text-center text-sm text-muted-foreground">
+          <QGAnimatedMark variant="idle" size={36} />
+          <p>
+            Hai nascosto tutti i riquadri.{' '}
+            <Link to="/impostazioni/home" className="underline underline-offset-2">
+              Scegli cosa mostrare
+            </Link>
+            .
+          </p>
+        </div>
       </div>
     );
   }

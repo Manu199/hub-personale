@@ -1,4 +1,4 @@
-import { ArrowLeft, Link2, Loader2, Lock, Pencil, RotateCcw, Trash2 } from 'lucide-react';
+import { ArrowLeft, Link2, Lock, Pencil, RotateCcw, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { toast } from 'sonner';
@@ -26,6 +26,7 @@ import { CategoryIcon } from './category-icon';
 import { EntryFlags } from './entry-card';
 import { MarkdownView } from './markdown-view';
 import { VaultDialog } from './vault-dialog';
+import { QGSaving } from '@/components/qg-motion';
 
 export function EntryPage() {
   const { id = '' } = useParams();
@@ -134,11 +135,7 @@ function EntryView({ entry }: { entry: EntryDetail }) {
                     )
                   }
                 >
-                  {action.isPending ? (
-                    <Loader2 className="animate-spin" aria-hidden />
-                  ) : (
-                    <Trash2 aria-hidden />
-                  )}
+                  {action.isPending ? <QGSaving /> : <Trash2 aria-hidden />}
                   Cestina
                 </Button>
               </>

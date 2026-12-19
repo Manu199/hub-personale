@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUp, Loader2, Plus, X } from 'lucide-react';
+import { ArrowDown, ArrowUp, Plus, X } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { normalizeDrivePath, type QuickFolder } from '@qg/shared';
@@ -14,6 +14,7 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { useQuickFolders, useSaveQuickFolders } from './api';
+import { QGSaving } from '@/components/qg-motion';
 
 /** Edits the shortcut buttons shown above the folder list (and offered as upload targets). */
 export function QuickFoldersDialog({ current, onClose }: { current: string; onClose: () => void }) {
@@ -144,7 +145,7 @@ export function QuickFoldersDialog({ current, onClose }: { current: string; onCl
               )
             }
           >
-            {save.isPending && <Loader2 className="animate-spin" aria-hidden />}
+            {save.isPending && <QGSaving />}
             Salva
           </Button>
         </DialogFooter>

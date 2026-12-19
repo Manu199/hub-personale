@@ -1,4 +1,4 @@
-import { ArrowLeft, Eye, Loader2, Lock, PenLine, Pin, Repeat2, Save, Star } from 'lucide-react';
+import { ArrowLeft, Eye, Lock, PenLine, Pin, Repeat2, Save, Star } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link, useBlocker, useNavigate, useParams, useSearchParams } from 'react-router';
 import { toast } from 'sonner';
@@ -42,6 +42,7 @@ import { MarkdownEditor } from './markdown-editor';
 import { MarkdownView } from './markdown-view';
 import { TagInput } from './tag-input';
 import { VaultDialog } from './vault-dialog';
+import { QGSaving } from '@/components/qg-motion';
 
 interface Draft {
   title: string;
@@ -263,11 +264,7 @@ function EntryForm({ categories, entry }: { categories: Category[]; entry?: Entr
           </h1>
         </div>
         <Button type="submit" disabled={!canSave}>
-          {mutation.isPending ? (
-            <Loader2 className="animate-spin" aria-hidden />
-          ) : (
-            <Save aria-hidden />
-          )}
+          {mutation.isPending ? <QGSaving /> : <Save aria-hidden />}
           Salva
           <kbd className="ml-1 hidden rounded border px-1 text-[10px] opacity-70 lg:inline">
             Ctrl S

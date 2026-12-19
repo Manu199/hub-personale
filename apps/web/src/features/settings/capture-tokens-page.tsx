@@ -1,4 +1,4 @@
-import { Check, Copy, KeyRound, Loader2, Plus, Trash2 } from 'lucide-react';
+import { Check, Copy, KeyRound, Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import type { CaptureToken } from '@qg/shared';
@@ -30,6 +30,7 @@ import { errorMessage } from '@/lib/api';
 import { formatRelative } from '@/lib/format';
 import { useCaptureTokens, useCreateCaptureToken, useRevokeCaptureToken } from './capture-api';
 import { IconSwap } from '@/lib/motion';
+import { QGAnimatedMark, QGSaving } from '@/components/qg-motion';
 
 /** Personal tokens for POST /api/capture (iOS Shortcuts, scripts, other devices). */
 export function CaptureTokensPage() {
@@ -81,11 +82,7 @@ export function CaptureTokensPage() {
               </Field>
             </div>
             <Button type="submit" disabled={create.isPending || name.trim() === ''}>
-              {create.isPending ? (
-                <Loader2 className="animate-spin" aria-hidden />
-              ) : (
-                <Plus aria-hidden />
-              )}
+              {create.isPending ? <QGSaving /> : <Plus aria-hidden />}
               Crea token
             </Button>
           </form>
@@ -96,9 +93,10 @@ export function CaptureTokensPage() {
       <QueryState query={tokens} label="i token">
         {(list) =>
           list.length === 0 ? (
-            <p className="rounded-xl border border-dashed py-10 text-center text-sm text-muted-foreground">
-              Nessun token attivo.
-            </p>
+            <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed py-10 text-center text-sm text-muted-foreground">
+              <QGAnimatedMark variant="idle" size={36} />
+              <p>Nessun token attivo.</p>
+            </div>
           ) : (
             <ul className="divide-y rounded-xl border bg-card">
               {list.map((token) => (

@@ -1,4 +1,4 @@
-import { CalendarDays, Flag, Loader2, Plus } from 'lucide-react';
+import { CalendarDays, Flag, Plus } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { toast } from 'sonner';
@@ -24,6 +24,7 @@ import { AnimatedItem, AnimatedList, SelectionIndicator } from '@/lib/motion';
 import { cn } from '@/lib/utils';
 import { useCompleteTask, useCreateTask, useTaskProjects, useTasks } from './api';
 import { TaskDialog } from './task-dialog';
+import { QGAnimatedMark, QGSaving } from '@/components/qg-motion';
 
 const ALL_PROJECTS = '__all__';
 const PRIORITY_COLORS = ['', 'text-primary', 'text-warning', 'text-destructive'];
@@ -132,9 +133,12 @@ export function TasksPage() {
       <QueryState query={tasks} label="le attività">
         {(list) =>
           list.length === 0 ? (
-            <p className="rounded-xl border border-dashed py-12 text-center text-sm text-muted-foreground">
-              {status === 'open' ? 'Niente da fare. Goditela!' : 'Nessuna attività completata.'}
-            </p>
+            <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed py-12 text-center text-sm text-muted-foreground">
+              <QGAnimatedMark variant="idle" size={36} />
+              <p>
+                {status === 'open' ? 'Niente da fare. Goditela!' : 'Nessuna attività completata.'}
+              </p>
+            </div>
           ) : status === 'done' ? (
             <TaskList tasks={list} onOpen={(uid) => setEditing({ uid })} />
           ) : (
@@ -345,7 +349,7 @@ function QuickAdd({ project }: { project: string | null }) {
         className="w-auto"
       />
       <Button type="submit" variant="secondary" disabled={title.trim() === '' || create.isPending}>
-        {create.isPending ? <Loader2 className="animate-spin" aria-hidden /> : <Plus aria-hidden />}
+        {create.isPending ? <QGSaving /> : <Plus aria-hidden />}
         Aggiungi
       </Button>
     </form>

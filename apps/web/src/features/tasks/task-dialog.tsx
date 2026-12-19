@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { Loader2, Plus, Trash2, X } from 'lucide-react';
+import { Plus, Trash2, X } from 'lucide-react';
 import { useId, useState } from 'react';
 import { toast } from 'sonner';
 import { TASK_PRIORITY_LABELS, taskSchema, type Subtask, type Task } from '@qg/shared';
@@ -38,6 +38,7 @@ import {
   useTaskProjects,
   useUpdateTask,
 } from './api';
+import { QGSaving } from '@/components/qg-motion';
 
 type DueMode = 'none' | 'date' | 'datetime';
 
@@ -353,9 +354,7 @@ function TaskForm({
             Annulla
           </Button>
           <Button type="submit" disabled={values.title.trim() === '' || pending}>
-            {(create.isPending || update.isPending) && (
-              <Loader2 className="animate-spin" aria-hidden />
-            )}
+            {(create.isPending || update.isPending) && <QGSaving />}
             Salva
           </Button>
         </div>
@@ -458,11 +457,7 @@ function Subtasks({ task }: { task: Task }) {
           disabled={title.trim() === '' || create.isPending}
           onClick={add}
         >
-          {create.isPending ? (
-            <Loader2 className="animate-spin" aria-hidden />
-          ) : (
-            <Plus aria-hidden />
-          )}
+          {create.isPending ? <QGSaving /> : <Plus aria-hidden />}
         </Button>
       </div>
     </section>

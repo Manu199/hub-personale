@@ -1,4 +1,3 @@
-import { Loader2 } from 'lucide-react';
 import { useState } from 'react';
 import type { LoginOutcome } from '@qg/shared';
 import { Alert, AlertDescription } from '@/components/ui/alert';
@@ -18,6 +17,7 @@ import { formatDateTime } from '@/lib/format';
 import { describeUserAgent } from '@qg/shared';
 import { useLoginLog, type LoginLogFilter } from '@/features/auth/api';
 import { errorMessage } from '@/lib/api';
+import { QGSaving } from '@/components/qg-motion';
 
 const OUTCOMES: Record<
   LoginOutcome,
@@ -109,7 +109,7 @@ export function LoginLogPage() {
             onClick={() => void log.fetchNextPage()}
             disabled={log.isFetchingNextPage}
           >
-            {log.isFetchingNextPage && <Loader2 className="animate-spin" aria-hidden />}
+            {log.isFetchingNextPage && <QGSaving />}
             Carica altri
           </Button>
         )}

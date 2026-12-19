@@ -1,4 +1,4 @@
-import { Loader2, Pencil, Plus, Trash2 } from 'lucide-react';
+import { Pencil, Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { toast } from 'sonner';
@@ -31,6 +31,7 @@ import { useDeletePosition, usePortfolio, useSavePosition } from './api';
 import { formatDecimal, formatEur, formatPrice } from './format';
 import { QuoteBadges } from './quote-parts';
 import { changeClass } from './style';
+import { QGAnimatedMark, QGSaving } from '@/components/qg-motion';
 
 export function PortfolioPanel() {
   const portfolio = usePortfolio();
@@ -73,9 +74,12 @@ export function PortfolioPanel() {
             </Button>
           </div>
           {data.positions.length === 0 ? (
-            <p className="rounded-xl border border-dashed py-12 text-center text-sm text-muted-foreground">
-              Nessuna posizione. Aggiungi le azioni che possiedi per seguirne valore e rendimento.
-            </p>
+            <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed py-12 text-center text-sm text-muted-foreground">
+              <QGAnimatedMark variant="idle" size={36} />
+              <p>
+                Nessuna posizione. Aggiungi le azioni che possiedi per seguirne valore e rendimento.
+              </p>
+            </div>
           ) : (
             <ul className="divide-y rounded-xl border bg-card">
               {data.positions.map((position) => (
@@ -272,7 +276,7 @@ function PositionDialog({
               Annulla
             </Button>
             <Button type="submit" disabled={save.isPending}>
-              {save.isPending && <Loader2 className="animate-spin" aria-hidden />}
+              {save.isPending && <QGSaving />}
               Salva
             </Button>
           </DialogFooter>

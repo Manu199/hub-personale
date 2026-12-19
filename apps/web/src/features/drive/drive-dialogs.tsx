@@ -6,7 +6,6 @@ import {
   ExternalLink,
   Folder,
   Link2,
-  Loader2,
   Trash2,
 } from 'lucide-react';
 import { useState } from 'react';
@@ -33,6 +32,7 @@ import { cn } from '@/lib/utils';
 import { fileUrl, useCreateShare, useDeleteShare, useDriveList, useShares } from './api';
 import { previewKind } from './file-types';
 import { IconSwap } from '@/lib/motion';
+import { QGSaving } from '@/components/qg-motion';
 
 const NAME_HINT = 'Niente / \\ : * ? " < > | e non può finire con un punto.';
 
@@ -95,7 +95,7 @@ export function NameDialog({
               Annulla
             </Button>
             <Button type="submit" disabled={!valid || pending}>
-              {pending && <Loader2 className="animate-spin" aria-hidden />}
+              {pending && <QGSaving />}
               Salva
             </Button>
           </DialogFooter>
@@ -184,7 +184,7 @@ export function MoveDialog({
             Annulla
           </Button>
           <Button type="button" disabled={invalid || pending} onClick={() => onMove(folder)}>
-            {pending && <Loader2 className="animate-spin" aria-hidden />}
+            {pending && <QGSaving />}
             Sposta qui
           </Button>
         </DialogFooter>
@@ -341,11 +341,7 @@ export function ShareDialog({ entry, onClose }: { entry: DriveEntry; onClose: ()
           )}
           <FormError error={create.error} />
           <Button type="submit" variant="secondary" disabled={create.isPending}>
-            {create.isPending ? (
-              <Loader2 className="animate-spin" aria-hidden />
-            ) : (
-              <Link2 aria-hidden />
-            )}
+            {create.isPending ? <QGSaving /> : <Link2 aria-hidden />}
             Crea e copia il link
           </Button>
         </form>

@@ -1,19 +1,11 @@
-import {
-  CheckCircle2,
-  ChevronDown,
-  ChevronUp,
-  Loader2,
-  RotateCcw,
-  Upload,
-  X,
-  XCircle,
-} from 'lucide-react';
+import { CheckCircle2, ChevronDown, ChevronUp, RotateCcw, Upload, X, XCircle } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { formatBytes } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { uploadManager, useUploads, type UploadItem } from './upload-manager';
 import { IconSwap } from '@/lib/motion';
+import { QGAnimatedMark, QGUpload } from '@/components/qg-motion';
 
 /** Floating list of uploads, visible on every page while something uploads. */
 export function UploadPanel() {
@@ -34,7 +26,7 @@ export function UploadPanel() {
     >
       <header className="flex items-center gap-2 border-b px-3 py-2">
         {active.length > 0 ? (
-          <Loader2 className="size-4 animate-spin text-muted-foreground" aria-hidden />
+          <QGAnimatedMark variant="loader" size={16} />
         ) : (
           <Upload className="size-4 text-muted-foreground" aria-hidden />
         )}
@@ -124,24 +116,7 @@ function UploadRow({ item }: { item: UploadItem }) {
           </Button>
         )}
       </div>
-      {running && (
-        <div
-          role="progressbar"
-          aria-label={`Avanzamento di ${item.name}`}
-          aria-valuemin={0}
-          aria-valuemax={100}
-          aria-valuenow={percent}
-          className="h-1.5 overflow-hidden rounded-full bg-muted"
-        >
-          <div
-            className={cn(
-              'h-full rounded-full transition-[width]',
-              item.status === 'waiting' ? 'bg-warning' : 'bg-primary',
-            )}
-            style={{ width: `${String(percent)}%` }}
-          />
-        </div>
-      )}
+      {running && <QGUpload value={percent} label={`Avanzamento di ${item.name}`} />}
       {item.error && (
         <p
           className={cn(

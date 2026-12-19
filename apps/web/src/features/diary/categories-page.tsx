@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowLeft, ArrowUp, Loader2, Pencil, Plus, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowLeft, ArrowUp, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { toast } from 'sonner';
@@ -30,6 +30,7 @@ import { cn } from '@/lib/utils';
 import { useCategories, useDeleteCategory, useReorderCategories, useSaveCategory } from './api';
 import { CategoryIcon } from './category-icon';
 import { CATEGORY_ICON_COMPONENTS } from './category-icons';
+import { QGSaving } from '@/components/qg-motion';
 
 const PALETTE = [
   '#2563eb',
@@ -291,7 +292,7 @@ function CategoryDialog({
               Annulla
             </Button>
             <Button type="submit" disabled={form.name.trim() === '' || save.isPending}>
-              {save.isPending && <Loader2 className="animate-spin" aria-hidden />}
+              {save.isPending && <QGSaving />}
               Salva
             </Button>
           </DialogFooter>

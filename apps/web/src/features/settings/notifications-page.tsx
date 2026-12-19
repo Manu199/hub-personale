@@ -1,4 +1,4 @@
-import { Bell, BellOff, Loader2, Send, ShieldAlert, Smartphone, Trash2 } from 'lucide-react';
+import { Bell, BellOff, Send, ShieldAlert, Smartphone, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import type { NotificationSettings } from '@qg/shared';
@@ -23,6 +23,7 @@ import {
   useUpdateNotificationSettings,
   type PushState,
 } from './notifications-api';
+import { QGAnimatedMark, QGSaving } from '@/components/qg-motion';
 
 export function NotificationsPage() {
   const settings = useNotificationSettings();
@@ -72,7 +73,7 @@ function ThisDeviceCard() {
       </CardHeader>
       <CardContent className="space-y-3">
         {state.isPending ? (
-          <Loader2 className="size-4 animate-spin" aria-label="Verifica in corso" />
+          <QGAnimatedMark variant="loader" size={16} label="Verifica in corso" />
         ) : (
           <p className="text-sm">{current ? STATE_TEXT[current] : ''}</p>
         )}
@@ -90,7 +91,7 @@ function ThisDeviceCard() {
             }
           >
             {toggle.isPending ? (
-              <Loader2 className="animate-spin" aria-hidden />
+              <QGSaving />
             ) : current === 'on' ? (
               <BellOff aria-hidden />
             ) : (
@@ -145,7 +146,7 @@ function TestCard() {
             })
           }
         >
-          {test.isPending ? <Loader2 className="animate-spin" aria-hidden /> : <Send aria-hidden />}
+          {test.isPending ? <QGSaving /> : <Send aria-hidden />}
           Invia una notifica di prova
         </Button>
       </CardContent>
@@ -272,7 +273,7 @@ function NtfyCard({ settings }: { settings: NotificationSettings }) {
           )}
           <FormError error={update.error} />
           <Button type="submit" disabled={update.isPending}>
-            {update.isPending && <Loader2 className="animate-spin" aria-hidden />}
+            {update.isPending && <QGSaving />}
             Salva
           </Button>
         </form>

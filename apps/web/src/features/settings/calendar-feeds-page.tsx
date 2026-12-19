@@ -1,4 +1,4 @@
-import { Check, Copy, Link2, Loader2, Pencil, Plus, RefreshCw, Trash2 } from 'lucide-react';
+import { Check, Copy, Link2, Pencil, Plus, RefreshCw, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import type { IcsFeed, IcsFeedInput } from '@qg/shared';
@@ -39,6 +39,7 @@ import {
 import { errorMessage } from '@/lib/api';
 import { formatRelative } from '@/lib/format';
 import { IconSwap } from '@/lib/motion';
+import { QGAnimatedMark, QGSaving } from '@/components/qg-motion';
 
 /** Private .ics addresses to subscribe to from the phone's calendar app. */
 export function CalendarFeedsPage() {
@@ -79,9 +80,10 @@ export function CalendarFeedsPage() {
       <QueryState query={feeds} label="i feed">
         {(list) =>
           list.length === 0 ? (
-            <p className="rounded-xl border border-dashed py-10 text-center text-sm text-muted-foreground">
-              Nessun feed attivo.
-            </p>
+            <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed py-10 text-center text-sm text-muted-foreground">
+              <QGAnimatedMark variant="idle" size={36} />
+              <p>Nessun feed attivo.</p>
+            </div>
           ) : (
             <ul className="divide-y rounded-xl border bg-card">
               {list.map((feed) => (
@@ -323,7 +325,7 @@ function FeedDialog({
               type="submit"
               disabled={pending || form.name.trim() === '' || (form.calendarIds?.length ?? 1) === 0}
             >
-              {pending && <Loader2 className="animate-spin" aria-hidden />}
+              {pending && <QGSaving />}
               {feed ? 'Salva' : 'Crea'}
             </Button>
           </DialogFooter>

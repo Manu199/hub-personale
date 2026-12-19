@@ -1,7 +1,7 @@
 import { AlertTriangle, RotateCcw } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Navigate, useLocation } from 'react-router';
-import { QGLogo } from '@/components/qg-logo';
+import { QGAnimatedMark } from '@/components/qg-motion';
 import { Button } from '@/components/ui/button';
 import { useQueryClient } from '@tanstack/react-query';
 import { useSessionState, wasExplicitLogout } from '@/features/auth/api';
@@ -50,7 +50,12 @@ function SplashScreen() {
       role="status"
       aria-label="Caricamento in corso"
     >
-      <QGLogo stacked size={56} className="animate-pulse" />
+      <span className="qg-splash">
+        <QGAnimatedMark variant="still" size={56} />
+        <span className="qg-splash-name text-[23.5px] leading-none font-semibold tracking-[-0.01em]">
+          Quartier Generale
+        </span>
+      </span>
     </div>
   );
 }

@@ -1,4 +1,3 @@
-import { Loader2 } from 'lucide-react';
 import { useId, useState } from 'react';
 import { toast } from 'sonner';
 import {
@@ -32,6 +31,7 @@ import {
 import { ApiError } from '@/lib/api';
 import { cn } from '@/lib/utils';
 import { useCreateHabit, useUpdateHabit } from './api';
+import { QGSaving } from '@/components/qg-motion';
 
 const HABIT_COLORS = [
   '#10b981',
@@ -267,7 +267,7 @@ function HabitForm({ habit, onDone }: { habit: Habit | null; onDone: () => void 
           Annulla
         </Button>
         <Button type="submit" disabled={mutation.isPending}>
-          {mutation.isPending && <Loader2 className="animate-spin" aria-hidden />}
+          {mutation.isPending && <QGSaving />}
           {habit ? 'Salva' : 'Crea'}
         </Button>
       </DialogFooter>

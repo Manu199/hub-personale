@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUp, Loader2, Pencil, Plus, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import type { Calendar, CalendarInput } from '@qg/shared';
@@ -24,6 +24,7 @@ import {
 } from '@/components/ui/select';
 import { cn } from '@/lib/utils';
 import { useCalendars, useDeleteCalendar, useReorderCalendars, useSaveCalendar } from './api';
+import { QGSaving } from '@/components/qg-motion';
 
 const PALETTE = [
   '#2563eb',
@@ -222,7 +223,7 @@ function CalendarEditDialog({
               Annulla
             </Button>
             <Button type="submit" disabled={form.name.trim() === '' || save.isPending}>
-              {save.isPending && <Loader2 className="animate-spin" aria-hidden />}
+              {save.isPending && <QGSaving />}
               Salva
             </Button>
           </DialogFooter>
@@ -291,7 +292,7 @@ function DeleteCalendarDialog({
               )
             }
           >
-            {remove.isPending && <Loader2 className="animate-spin" aria-hidden />}
+            {remove.isPending && <QGSaving />}
             Elimina
           </Button>
         </DialogFooter>

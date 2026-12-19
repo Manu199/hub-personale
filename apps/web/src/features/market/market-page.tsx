@@ -1,13 +1,4 @@
-import {
-  ArrowDown,
-  ArrowUp,
-  Bell,
-  Loader2,
-  MoreHorizontal,
-  Plus,
-  Search,
-  Trash2,
-} from 'lucide-react';
+import { ArrowDown, ArrowUp, Bell, MoreHorizontal, Plus, Search, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { toast } from 'sonner';
@@ -46,6 +37,7 @@ import {
 } from './api';
 import { PortfolioPanel } from './portfolio-panel';
 import { Disclaimer, PriceChange, QuoteBadges, QuotePrice, Sparkline } from './quote-parts';
+import { QGAnimatedMark } from '@/components/qg-motion';
 
 const TABS = [
   { id: 'lista', label: 'Lista' },
@@ -343,10 +335,7 @@ function AddSymbolDialog({ onClose }: { onClose: () => void }) {
           </section>
         )}
         {results.isFetching && (
-          <Loader2
-            className="size-4 animate-spin text-muted-foreground"
-            aria-label="Ricerca in corso"
-          />
+          <QGAnimatedMark variant="loader" size={16} label="Ricerca in corso" />
         )}
         {results.isError && (
           <p className="text-sm text-destructive">{errorMessage(results.error)}</p>

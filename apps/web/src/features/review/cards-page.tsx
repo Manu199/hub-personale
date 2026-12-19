@@ -13,6 +13,7 @@ import { useTags } from '@/features/diary/api';
 import { useDebounced } from '@/lib/use-debounced';
 import { useCards, type CardFilter } from './api';
 import { CardList } from './card-list';
+import { QGAnimatedMark } from '@/components/qg-motion';
 
 const ALL_TAGS = '__all';
 
@@ -65,11 +66,14 @@ export function CardsPage() {
       <QueryState query={cards} label="le schede">
         {(list) =>
           list.length === 0 ? (
-            <p className="rounded-xl border border-dashed px-4 py-10 text-center text-sm text-muted-foreground">
-              {q || tag
-                ? 'Nessuna scheda corrisponde alla ricerca.'
-                : 'Nessuna scheda. Apri una voce di una categoria con il ripasso attivo e premi «Nuova scheda».'}
-            </p>
+            <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed px-4 py-10 text-center text-sm text-muted-foreground">
+              <QGAnimatedMark variant="idle" size={36} />
+              <p>
+                {q || tag
+                  ? 'Nessuna scheda corrisponde alla ricerca.'
+                  : 'Nessuna scheda. Apri una voce di una categoria con il ripasso attivo e premi «Nuova scheda».'}
+              </p>
+            </div>
           ) : (
             <>
               <p className="text-sm text-muted-foreground">

@@ -1,4 +1,4 @@
-import { KeyRound, Loader2, Lock, LockOpen } from 'lucide-react';
+import { KeyRound, Lock, LockOpen } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { VAULT_PASSPHRASE_MIN } from '@qg/shared';
@@ -25,6 +25,7 @@ import {
   useVaultStatus,
   useVaultUnlock,
 } from './api';
+import { QGSaving } from '@/components/qg-motion';
 
 /** Setup, unlock, lock and passphrase management for private entries, in one dialog. */
 export function VaultDialog({
@@ -116,7 +117,7 @@ function SetupFlow({ onDone }: { onDone: () => void }) {
             passphrase.length < VAULT_PASSPHRASE_MIN || confirm !== passphrase || setup.isPending
           }
         >
-          {setup.isPending && <Loader2 className="animate-spin" aria-hidden />}
+          {setup.isPending && <QGSaving />}
           Attiva le voci private
         </Button>
       </form>
@@ -226,11 +227,7 @@ function UnlockForm({ onDone }: { onDone: () => void }) {
         </Field>
         <FormError error={unlock.error} />
         <Button type="submit" className="w-full" disabled={value === '' || unlock.isPending}>
-          {unlock.isPending ? (
-            <Loader2 className="animate-spin" aria-hidden />
-          ) : (
-            <LockOpen aria-hidden />
-          )}
+          {unlock.isPending ? <QGSaving /> : <LockOpen aria-hidden />}
           Sblocca
         </Button>
         <Button

@@ -2,7 +2,6 @@ import {
   Bookmark,
   CalendarDays,
   Download,
-  Loader2,
   Lock,
   MoreHorizontal,
   Plus,
@@ -57,6 +56,7 @@ import { TransferDialog } from './transfer-dialog';
 import { useDiaryFilter } from './use-diary-filter';
 import { cn } from '@/lib/utils';
 import { VaultDialog } from './vault-dialog';
+import { QGAnimatedMark } from '@/components/qg-motion';
 
 const FLAG_LABELS = {
   important: 'Importanti',
@@ -612,9 +612,7 @@ function Timeline({
         ))
       )}
       <div ref={ref} className="flex justify-center py-4">
-        {isFetchingNextPage && (
-          <Loader2 className="size-5 animate-spin text-muted-foreground" aria-label="Caricamento" />
-        )}
+        {isFetchingNextPage && <QGAnimatedMark variant="loader" size={20} label="Caricamento" />}
         {!hasNextPage && entries.length > 10 && (
           <p className="text-xs text-muted-foreground">Fine del diario.</p>
         )}

@@ -1,4 +1,4 @@
-import { ArrowDownLeft, ArrowUpRight, Loader2, RefreshCw, Repeat, Settings2 } from 'lucide-react';
+import { ArrowDownLeft, ArrowUpRight, RefreshCw, Repeat, Settings2 } from 'lucide-react';
 import { useId, useState } from 'react';
 import { toast } from 'sonner';
 import { formatEuro, type WalletMonth, type WalletOverview, type WalletRecord } from '@qg/shared';
@@ -38,6 +38,7 @@ import {
   useWalletOverview,
   useWalletStatus,
 } from './api';
+import { QGAnimatedMark, QGSaving } from '@/components/qg-motion';
 
 /** Formats a signed amount in another currency («−12,30 USD»). */
 function formatMoney(cents: number, currency: string): string {
@@ -84,7 +85,7 @@ export function WalletView({ month, qgCategories }: { month: string; qgCategorie
             refresh().catch((error: unknown) => toast.error(errorMessage(error)));
           }}
         >
-          <RefreshCw className={refreshing ? 'animate-spin' : undefined} aria-hidden />
+          {refreshing ? <QGAnimatedMark variant="refresh" size={15} /> : <RefreshCw aria-hidden />}
           Aggiorna
         </Button>
       </div>
@@ -202,9 +203,10 @@ function MonthDetail({ data }: { data: WalletMonth }) {
       {data.stale && <Stale fetchedAt={data.fetchedAt} />}
 
       {data.records.length === 0 && data.byCategory.length === 0 ? (
-        <p className="rounded-xl border border-dashed px-4 py-10 text-center text-sm text-muted-foreground">
-          Nessun movimento in Wallet in questo mese.
-        </p>
+        <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed px-4 py-10 text-center text-sm text-muted-foreground">
+          <QGAnimatedMark variant="idle" size={36} />
+          <p>Nessun movimento in Wallet in questo mese.</p>
+        </div>
       ) : (
         <div className="grid gap-4 md:grid-cols-[1fr_1.4fr]">
           <Card>
@@ -366,7 +368,7 @@ function SyncStatusNotice() {
             .catch((error: unknown) => toast.error(errorMessage(error)));
         }}
       >
-        {retry.isPending && <Loader2 className="animate-spin" aria-hidden />}
+        {retry.isPending && <QGSaving />}
         Riprova ora
       </Button>
     </div>
@@ -517,7 +519,7 @@ function SyncSettingsForm({
           Annulla
         </Button>
         <Button type="submit" disabled={save.isPending}>
-          {save.isPending && <Loader2 className="animate-spin" aria-hidden />}
+          {save.isPending && <QGSaving />}
           Salva
         </Button>
       </DialogFooter>

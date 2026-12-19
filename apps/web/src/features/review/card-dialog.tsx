@@ -1,4 +1,4 @@
-import { EyeOff, Loader2 } from 'lucide-react';
+import { EyeOff } from 'lucide-react';
 import { useId, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import {
@@ -22,6 +22,7 @@ import {
 } from '@/components/ui/dialog';
 import { cn } from '@/lib/utils';
 import { useCreateCards, useUpdateCards } from './api';
+import { QGSaving } from '@/components/qg-motion';
 
 const TEXTAREA =
   'w-full rounded-lg border border-input bg-card dark:bg-input/30 px-3 py-2 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none';
@@ -224,7 +225,7 @@ function CardForm({
           Annulla
         </Button>
         <Button type="submit" disabled={mutation.isPending}>
-          {mutation.isPending && <Loader2 className="animate-spin" aria-hidden />}
+          {mutation.isPending && <QGSaving />}
           {card ? 'Salva' : 'Crea'}
         </Button>
       </DialogFooter>

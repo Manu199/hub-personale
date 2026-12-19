@@ -1,4 +1,4 @@
-import { ListEnd, ListPlus, Loader2, MoreHorizontal, Music, Pause, Play } from 'lucide-react';
+import { ListEnd, ListPlus, MoreHorizontal, Music, Pause, Play } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import type { AlbumSummary, Song } from '@qg/shared';
@@ -13,6 +13,7 @@ import { cn } from '@/lib/utils';
 import { coverUrl } from './api';
 import { formatAudio, formatClock } from './format';
 import { usePlayer } from './player-context';
+import { QGAnimatedMark } from '@/components/qg-motion';
 
 /** Cover art, or a note icon when there is none (or it fails to load). */
 export function Cover({
@@ -197,7 +198,7 @@ export function SongList({
 export function LoadingGrid() {
   return (
     <div role="status" aria-label="Caricamento in corso" className="flex justify-center py-10">
-      <Loader2 className="size-6 animate-spin text-muted-foreground" aria-hidden />
+      <QGAnimatedMark variant="loader" size={24} />
     </div>
   );
 }

@@ -5,9 +5,9 @@ import { Button } from '@/components/ui/button';
 import { errorMessage } from '@/lib/api';
 import { formatDateTime, formatRelative } from '@/lib/format';
 import { useNow } from '@/lib/use-now';
-import { cn } from '@/lib/utils';
 import { useSyncSchool } from './api';
 import { describeSyncResult } from './kinds';
+import { QGAnimatedMark } from '@/components/qg-motion';
 
 /**
  * The line under the calendar toolbar: when the register was last synced, whether the last
@@ -77,7 +77,11 @@ export function SchoolSyncStatus({ state }: { state: SchoolSyncState }) {
         onClick={syncNow}
         disabled={running}
       >
-        <RefreshCw className={cn('size-3.5', running && 'animate-spin')} aria-hidden />
+        {running ? (
+          <QGAnimatedMark variant="refresh" size={14} />
+        ) : (
+          <RefreshCw className="size-3.5" aria-hidden />
+        )}
         Sincronizza adesso
       </Button>
     </div>

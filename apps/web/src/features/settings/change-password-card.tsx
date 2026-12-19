@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { KeyRound, Loader2 } from 'lucide-react';
+import { KeyRound } from 'lucide-react';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 import { z } from 'zod';
@@ -13,6 +13,7 @@ import { Input } from '@/components/ui/input';
 import { ApiError } from '@/lib/api';
 import { formatDateTime } from '@/lib/format';
 import { useChangePassword } from '@/features/auth/api';
+import { QGSaving } from '@/components/qg-motion';
 
 const formSchema = z
   .object({
@@ -126,7 +127,7 @@ export function ChangePasswordCard({ status }: { status: SecurityStatus }) {
           )}
           <FormError error={change.error} />
           <Button type="submit" disabled={change.isPending}>
-            {change.isPending && <Loader2 className="animate-spin" aria-hidden />}
+            {change.isPending && <QGSaving />}
             Cambia password
           </Button>
         </form>

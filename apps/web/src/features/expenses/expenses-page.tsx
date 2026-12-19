@@ -4,12 +4,10 @@ import {
   CloudAlert,
   CloudCheck,
   CloudUpload,
-  Loader2,
   MoreHorizontal,
   Pencil,
   Plus,
   Trash2,
-  Wallet,
 } from 'lucide-react';
 import { useId, useState } from 'react';
 import { useSearchParams } from 'react-router';
@@ -62,6 +60,7 @@ import { cn } from '@/lib/utils';
 import { WalletView } from '@/features/wallet/wallet-view';
 import { useDeleteExpense, useExpenseMonth, useSaveExpense } from './api';
 import { isMonth, monthLabel, shiftMonth, shortMonthLabel } from './months';
+import { QGAnimatedMark, QGSaving } from '@/components/qg-motion';
 
 export function ExpensesPage() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -246,7 +245,7 @@ function MonthView({
 
       {summary.expenses.length === 0 ? (
         <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed px-4 py-10 text-center text-sm text-muted-foreground">
-          <Wallet className="size-6" aria-hidden />
+          <QGAnimatedMark variant="idle" size={36} />
           <p>Nessuna spesa in questo mese.</p>
           <Button variant="outline" onClick={onAdd}>
             <Plus aria-hidden />
@@ -585,7 +584,7 @@ function ExpenseForm({
           Annulla
         </Button>
         <Button type="submit" disabled={save.isPending}>
-          {save.isPending && <Loader2 className="animate-spin" aria-hidden />}
+          {save.isPending && <QGSaving />}
           {expense ? 'Salva' : 'Aggiungi'}
         </Button>
       </DialogFooter>

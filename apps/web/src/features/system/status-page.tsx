@@ -9,6 +9,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { ApiError } from '@/lib/api';
 import { formatBytes, formatDateTime, formatDuration } from '@/lib/format';
 import { useSystemStatus } from './use-system-status';
+import { QGAnimatedMark } from '@/components/qg-motion';
 
 const ENVIRONMENT_LABELS: Record<SystemStatus['app']['environment'], string> = {
   production: 'Produzione',
@@ -36,7 +37,7 @@ export function StatusPage() {
           disabled={isFetching}
           aria-busy={isFetching}
         >
-          <RefreshCw className={isFetching ? 'animate-spin' : undefined} aria-hidden />
+          {isFetching ? <QGAnimatedMark variant="refresh" size={15} /> : <RefreshCw aria-hidden />}
           Aggiorna
         </Button>
       </header>

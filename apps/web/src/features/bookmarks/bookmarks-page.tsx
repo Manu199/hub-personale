@@ -1,9 +1,7 @@
 import {
-  BookMarked,
   BookOpenCheck,
   Check,
   ExternalLink,
-  Loader2,
   MoreHorizontal,
   Pencil,
   Plus,
@@ -67,6 +65,7 @@ import {
   useUpdateBookmark,
 } from './api';
 import { formatTags, parseTagInput } from './tags';
+import { QGAnimatedMark, QGSaving } from '@/components/qg-motion';
 
 const STATUS_LABELS: Record<BookmarkStatus, string> = {
   unread: 'Da leggere',
@@ -188,7 +187,7 @@ function EmptyState({ status, filtered }: { status: BookmarkStatus; filtered: bo
   else if (status === 'read') message = 'Nessun link segnato come letto.';
   return (
     <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed px-4 py-10 text-center text-sm text-muted-foreground">
-      <BookMarked className="size-6" aria-hidden />
+      <QGAnimatedMark variant="idle" size={36} />
       <p>{message}</p>
     </div>
   );
@@ -250,11 +249,7 @@ function AddBookmark({ autoFocus, onAdded }: { autoFocus: boolean; onAdded: () =
             />
           </Field>
           <Button type="submit" disabled={url.trim() === '' || create.isPending}>
-            {create.isPending ? (
-              <Loader2 className="animate-spin" aria-hidden />
-            ) : (
-              <Plus aria-hidden />
-            )}
+            {create.isPending ? <QGSaving /> : <Plus aria-hidden />}
             {create.isPending ? 'Leggo la pagina…' : 'Salva'}
           </Button>
         </div>
@@ -480,11 +475,7 @@ function EditBookmarkForm({ bookmark, onDone }: { bookmark: Bookmark; onDone: ()
           Annulla
         </Button>
         <Button type="submit" disabled={update.isPending}>
-          {update.isPending ? (
-            <Loader2 className="animate-spin" aria-hidden />
-          ) : (
-            <BookOpenCheck aria-hidden />
-          )}
+          {update.isPending ? <QGSaving /> : <BookOpenCheck aria-hidden />}
           Salva
         </Button>
       </DialogFooter>

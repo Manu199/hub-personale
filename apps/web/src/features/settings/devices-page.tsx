@@ -1,4 +1,4 @@
-import { Laptop, Loader2, LogOut, Smartphone } from 'lucide-react';
+import { Laptop, LogOut, Smartphone } from 'lucide-react';
 import { toast } from 'sonner';
 import type { SessionSummary } from '@qg/shared';
 import { QueryState } from '@/components/query-state';
@@ -26,6 +26,7 @@ import {
   useRevokeSession,
   useSessions,
 } from '@/features/auth/api';
+import { QGSaving } from '@/components/qg-motion';
 
 const MOBILE = /iPhone|iPad|Android|Mobile/;
 
@@ -138,7 +139,7 @@ function DeviceRow({ session }: { session: SessionSummary }) {
         }}
         aria-label={`Esci da ${describeUserAgent(session.userAgent)}${session.current ? ' (questo dispositivo)' : ''}`}
       >
-        {pending ? <Loader2 className="animate-spin" aria-hidden /> : <LogOut aria-hidden />}
+        {pending ? <QGSaving /> : <LogOut aria-hidden />}
         Esci
       </Button>
     </li>

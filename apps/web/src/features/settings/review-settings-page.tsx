@@ -1,4 +1,3 @@
-import { Loader2 } from 'lucide-react';
 import { useId, useState } from 'react';
 import { toast } from 'sonner';
 import type { ReviewSettings } from '@qg/shared';
@@ -9,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { useReviewSettings, useSaveReviewSettings } from '@/features/review/api';
+import { QGSaving } from '@/components/qg-motion';
 
 export function ReviewSettingsPage() {
   const settings = useReviewSettings();
@@ -82,7 +82,7 @@ function ReviewSettingsForm({ initial }: { initial: ReviewSettings }) {
       </div>
       <FormError error={save.error} />
       <Button type="submit" disabled={save.isPending}>
-        {save.isPending && <Loader2 className="animate-spin" aria-hidden />}
+        {save.isPending && <QGSaving />}
         Salva
       </Button>
     </form>

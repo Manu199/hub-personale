@@ -4,13 +4,11 @@ import {
   Box,
   Cpu,
   ExternalLink,
-  Loader2,
   Monitor,
   MoreHorizontal,
   Pencil,
   Plus,
   RefreshCw,
-  Server,
   Trash2,
 } from 'lucide-react';
 import { useId, useState } from 'react';
@@ -66,6 +64,7 @@ import {
   useReorderServices,
   useSaveService,
 } from './api';
+import { QGAnimatedMark, QGSaving } from '@/components/qg-motion';
 
 const STATUS_TEXT: Record<Service['status'], string> = {
   up: 'Online',
@@ -109,7 +108,7 @@ export function HomelabPage() {
               </h2>
               {data.services.length === 0 ? (
                 <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed px-4 py-10 text-center text-sm text-muted-foreground">
-                  <Server className="size-6" aria-hidden />
+                  <QGAnimatedMark variant="idle" size={36} />
                   <p>
                     Nessun servizio. Aggiungi Nextcloud, Immich, Nginx Proxy Manager… con il loro
                     indirizzo nella rete di casa.
@@ -466,7 +465,7 @@ function ServiceCard({
         <p className="text-xs text-muted-foreground" aria-live="polite">
           {check.isPending ? (
             <span className="inline-flex items-center gap-1">
-              <Loader2 className="size-3 animate-spin" aria-hidden />
+              <QGSaving />
               Controllo in corso…
             </span>
           ) : (
@@ -619,7 +618,7 @@ function ServiceForm({ service, onDone }: { service: Service | null; onDone: () 
           Annulla
         </Button>
         <Button type="submit" disabled={save.isPending}>
-          {save.isPending && <Loader2 className="animate-spin" aria-hidden />}
+          {save.isPending && <QGSaving />}
           {save.isPending ? 'Controllo…' : 'Salva'}
         </Button>
       </DialogFooter>

@@ -1,4 +1,4 @@
-import { Music, Search, Settings2 } from 'lucide-react';
+import { Search, Settings2 } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import type { AlbumSummary, MusicHome } from '@qg/shared';
@@ -9,6 +9,7 @@ import { useDebounced } from '@/lib/use-debounced';
 import { cn } from '@/lib/utils';
 import { useArtists, useMusicHome, useMusicSearch, useMusicStatus } from './api';
 import { AlbumGrid, Cover, LoadingGrid, SongList } from './parts';
+import { QGAnimatedMark } from '@/components/qg-motion';
 
 type View = 'home' | 'artists';
 
@@ -140,7 +141,7 @@ function HomeSections({ data }: { data: MusicHome }) {
   if (data.newest.length === 0 && data.playlists.length === 0) {
     return (
       <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed px-4 py-10 text-center text-sm text-muted-foreground">
-        <Music className="size-6" aria-hidden />
+        <QGAnimatedMark variant="idle" size={36} />
         <p>
           La libreria è vuota. Carica gli album nella cartella Musica di Nextcloud: compaiono qui
           dopo pochi secondi.

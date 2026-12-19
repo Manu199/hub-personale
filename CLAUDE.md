@@ -264,6 +264,9 @@ sogi-agenda.json`); `school.spec.ts` fills it and leaves only a September event.
   system); the `dark:` variant covers both. `public/theme-init.js` (before the first paint) and
   `app/theme.tsx` must do the same job. The start-up screen is static markup in `index.html`,
   same look as `SplashScreen`.
+- **Brand motion**: `brand/code/qg-motion.css` (delivered kit, imported by `index.css`) with React wrappers in
+  `components/qg-motion.tsx`: logo loader/refresh/empty, `QGSaving` in pending buttons, `QGUpload`,
+  `QGTopProgress` on route loading, `qg-skel` skeletons, splash; page blocks rise with `qg-fade-up`.
 - **Icons**: copies of `brand/icons/` in `apps/web/public/icons/`; the manifest uses the light set
   (manifests have no dark variant). Logo: `components/qg-logo.tsx`; font Inter, self-hosted.
 - **Design rules**: fields and lists sit on the surface colour (`bg-card`), never transparent on the

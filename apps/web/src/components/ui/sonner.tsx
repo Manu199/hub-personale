@@ -2,13 +2,8 @@
 
 import { useTheme } from '@/app/theme-context';
 import { Toaster as Sonner, type ToasterProps } from 'sonner';
-import {
-  CircleCheckIcon,
-  InfoIcon,
-  TriangleAlertIcon,
-  OctagonXIcon,
-  Loader2Icon,
-} from 'lucide-react';
+import { CircleCheckIcon, InfoIcon, TriangleAlertIcon, OctagonXIcon } from 'lucide-react';
+import { QGAnimatedMark } from '@/components/qg-motion';
 
 const Toaster = ({ ...props }: ToasterProps) => {
   // Our own theme context (shadcn's template assumes next-themes).
@@ -23,7 +18,7 @@ const Toaster = ({ ...props }: ToasterProps) => {
         info: <InfoIcon className="size-4" />,
         warning: <TriangleAlertIcon className="size-4" />,
         error: <OctagonXIcon className="size-4" />,
-        loading: <Loader2Icon className="size-4 animate-spin" />,
+        loading: <QGAnimatedMark variant="loader" size={16} />,
       }}
       style={
         {

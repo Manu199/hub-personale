@@ -5,7 +5,6 @@ import {
   File,
   Folder,
   ListChecks,
-  Loader2,
   Lock,
   NotebookPen,
   Plus,
@@ -24,6 +23,7 @@ import { romeToday } from '@/lib/rome-time';
 import { useDebounced } from '@/lib/use-debounced';
 import { cn } from '@/lib/utils';
 import { NAV_ITEMS } from './nav-items';
+import { QGAnimatedMark } from '@/components/qg-motion';
 
 interface PaletteItem {
   id: string;
@@ -237,7 +237,7 @@ function PaletteBody({ onClose }: { onClose: () => void }) {
     <div>
       <div className="flex items-center gap-2 border-b px-3">
         {searching ? (
-          <Loader2 className="size-4 shrink-0 animate-spin text-muted-foreground" aria-hidden />
+          <QGAnimatedMark variant="loader" size={16} className="shrink-0" />
         ) : (
           <Search className="size-4 shrink-0 text-muted-foreground" aria-hidden />
         )}

@@ -1,4 +1,4 @@
-import { Download, Loader2, Upload } from 'lucide-react';
+import { Download, Upload } from 'lucide-react';
 import { useId, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import type { ImportReport } from '@qg/shared';
@@ -13,6 +13,7 @@ import {
 } from '@/components/ui/dialog';
 import { errorMessage } from '@/lib/api';
 import { downloadExport, useImportDiary, useVaultStatus } from './api';
+import { QGSaving } from '@/components/qg-motion';
 
 type PrivateMode = 'encrypted' | 'plain' | 'skip';
 
@@ -104,11 +105,7 @@ export function TransferDialog({
           )}
           <FormError error={exportError} />
           <Button onClick={() => void runExport()} disabled={exporting}>
-            {exporting ? (
-              <Loader2 className="animate-spin" aria-hidden />
-            ) : (
-              <Download aria-hidden />
-            )}
+            {exporting ? <QGSaving /> : <Download aria-hidden />}
             Scarica lo ZIP
           </Button>
         </section>
@@ -145,11 +142,7 @@ export function TransferDialog({
             onClick={() => fileInput.current?.click()}
             disabled={importDiary.isPending}
           >
-            {importDiary.isPending ? (
-              <Loader2 className="animate-spin" aria-hidden />
-            ) : (
-              <Upload aria-hidden />
-            )}
+            {importDiary.isPending ? <QGSaving /> : <Upload aria-hidden />}
             Scegli un file ZIP
           </Button>
           <FormError error={importDiary.error} />

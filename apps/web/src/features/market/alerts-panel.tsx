@@ -1,4 +1,4 @@
-import { BellRing, Loader2, Plus, Trash2 } from 'lucide-react';
+import { BellRing, Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { toast } from 'sonner';
@@ -29,6 +29,7 @@ import { errorMessage } from '@/lib/api';
 import { formatDateTime } from '@/lib/format';
 import { useAlerts, useCreateAlert, useDeleteAlert, useToggleAlert } from './api';
 import { formatDecimal } from './format';
+import { QGAnimatedMark, QGSaving } from '@/components/qg-motion';
 
 const KIND_LABELS: Record<PriceAlert['kind'], string> = {
   above: 'Sale sopra',
@@ -63,9 +64,10 @@ export function AlertsPanel({ symbol }: { symbol?: string }) {
       <QueryState query={alerts} label="gli avvisi">
         {(list) =>
           list.length === 0 ? (
-            <p className="rounded-xl border border-dashed py-8 text-center text-sm text-muted-foreground">
-              Nessun avviso.
-            </p>
+            <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed py-8 text-center text-sm text-muted-foreground">
+              <QGAnimatedMark variant="idle" size={36} />
+              <p>Nessun avviso.</p>
+            </div>
           ) : (
             <ul className="divide-y rounded-xl border bg-card">
               {list.map((alert) => (
@@ -207,7 +209,7 @@ function AlertDialog({ symbol, onClose }: { symbol?: string | undefined; onClose
               Annulla
             </Button>
             <Button type="submit" disabled={create.isPending}>
-              {create.isPending && <Loader2 className="animate-spin" aria-hidden />}
+              {create.isPending && <QGSaving />}
               Crea avviso
             </Button>
           </DialogFooter>

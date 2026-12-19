@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { AlertTriangle, CheckCircle2, Download, Loader2, Play } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Download, Play } from 'lucide-react';
 import { toast } from 'sonner';
 import {
   BACKUP_KIND_LABELS,
@@ -16,6 +16,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { fileUrl } from '@/features/drive/api';
 import { apiRequest, errorMessage } from '@/lib/api';
 import { formatBytes, formatDateTime } from '@/lib/format';
+import { QGAnimatedMark, QGSaving } from '@/components/qg-motion';
 
 const backupKeys = { list: ['system', 'backups'] as const };
 
@@ -83,18 +84,15 @@ export function BackupPage() {
                     backup automatico {formatDateTime(data.nextRunAt)}
                   </p>
                   <Button onClick={start} disabled={!data.configured || run.isPending}>
-                    {run.isPending ? (
-                      <Loader2 className="animate-spin" aria-hidden />
-                    ) : (
-                      <Play aria-hidden />
-                    )}
+                    {run.isPending ? <QGSaving /> : <Play aria-hidden />}
                     {run.isPending ? 'Backup in corso…' : 'Esegui un backup ora'}
                   </Button>
                 </div>
                 {data.backups.length === 0 ? (
-                  <p className="rounded-lg border border-dashed px-4 py-6 text-center text-sm text-muted-foreground">
-                    Ancora nessun backup.
-                  </p>
+                  <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed px-4 py-6 text-center text-sm text-muted-foreground">
+                    <QGAnimatedMark variant="idle" size={36} />
+                    <p>Ancora nessun backup.</p>
+                  </div>
                 ) : (
                   <ul className="divide-y rounded-lg border" aria-label="Backup recenti">
                     {data.backups.map((backup) => (
@@ -161,7 +159,7 @@ function BackupRow({ backup, folder }: { backup: Backup; folder: string }) {
       {backup.status === 'ok' ? (
         <CheckCircle2 className="size-4 shrink-0 text-success" aria-label="Riuscito" />
       ) : backup.status === 'running' ? (
-        <Loader2 className="size-4 shrink-0 animate-spin" aria-label="In corso" />
+        <QGAnimatedMark variant="loader" size={16} className="shrink-0" label="In corso" />
       ) : (
         <AlertTriangle className="size-4 shrink-0 text-destructive" aria-label="Non riuscito" />
       )}

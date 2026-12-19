@@ -1,4 +1,4 @@
-import { Loader2, MapPin, Trash2 } from 'lucide-react';
+import { MapPin, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import type { Calendar, EditScope, EventDetail } from '@qg/shared';
@@ -45,6 +45,7 @@ import {
 import { RecurrenceEditor } from './recurrence-editor';
 import { RemindersEditor } from './reminders-editor';
 import { ScopeDialog } from './scope-dialog';
+import { QGSaving } from '@/components/qg-motion';
 
 export type EventDialogTarget =
   | { kind: 'new'; slot: { allDay: boolean; start: string; end: string } }
@@ -426,9 +427,7 @@ function EventForm({
             Annulla
           </Button>
           <Button type="submit" disabled={values.title.trim() === '' || pending}>
-            {(create.isPending || update.isPending) && (
-              <Loader2 className="animate-spin" aria-hidden />
-            )}
+            {(create.isPending || update.isPending) && <QGSaving />}
             Salva
           </Button>
         </div>

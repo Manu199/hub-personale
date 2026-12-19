@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Animazioni QG</title>
+<meta name="claude:search" content="Catalogo delle animazioni dell'interfaccia di QG, Quartier Generale, costruite con il logo a tre livelli: loader, ricaricamento, pull to refresh, splash di avvio, salvataggio, errore, stato vuoto, upload, barra di navigazione e skeleton. Ogni animazione si prova dal vivo con pulsanti e cursori, in tema chiaro e scuro. È una specie di libreria di motion design o style guide per un'app personale.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="../code/qg-theme.css">
+<link rel="stylesheet" href="qg-motion.css">
+<style>
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--qg-bg);color:var(--qg-text);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;font-size:15px;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--qg-border);background:var(--qg-surface);color:var(--qg-text);cursor:pointer}
+button:hover{border-color:var(--qg-primary)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--qg-focus);outline-offset:2px}
+code{font:13px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--qg-surface-2);padding:2px 6px;border-radius:6px;overflow-wrap:anywhere}
+.muted{color:var(--qg-text-muted);margin:0;font-size:15px}
+</style>
+</head>
+<body>
+<style>
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:40px;max-width:1240px;margin:0 auto;padding:56px 24px 40px}
+.hero h1{font-size:clamp(34px,5vw,52px);line-height:1.05;letter-spacing:-.02em;margin:0 0 14px;font-weight:600}
+.hero p{margin:0;max-width:52ch;color:var(--qg-text-muted);font-size:17px}
+.heroart{background:var(--qg-surface);border:1px solid var(--qg-border);border-radius:28px;min-height:340px;display:grid;place-items:center}
+@media(max-width:760px){.hero{grid-template-columns:1fr;padding-top:32px}.heroart{min-height:240px}}
+</style>
+<header class="hero">
+<div><h1>Animazioni di QG</h1>
+<p>Dodici movimenti costruiti con i tre livelli del logo, pronti da usare nel sito. Sono tutti in CSS puro, seguono il tema chiaro o scuro e si fermano se nel sistema è attivo "riduci movimento".</p></div>
+<div class="heroart"><svg class="qg-mark qg-refresh" width="185" height="170" viewBox="0 0 248 228" role="img" aria-label="Logo QG che ruota"><rect class="qg-l-bot" x="0" y="0" width="230" height="70" rx="35"/><rect class="qg-l-mid" x="0" y="0" width="230" height="70" rx="35"/><rect class="qg-l-top" x="0" y="0" width="230" height="70" rx="35"/></svg></div>
+</header>
+<style>
+main{max-width:1240px;margin:0 auto;padding:0 24px 64px;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,360px),1fr));gap:20px}
+article{background:var(--qg-surface);border:1px solid var(--qg-border);border-radius:20px;overflow:hidden;display:flex;flex-direction:column}
+.stage{min-height:200px;display:grid;place-items:center;padding:28px;background:var(--qg-surface-2)}
+.meta{padding:18px 20px 20px;display:grid;gap:8px}
+.meta h3{margin:0;font-size:19px;font-weight:600}
+.meta p{margin:0;font-size:15px;color:var(--qg-text-muted)}
+.meta .code{display:flex;flex-wrap:wrap;gap:6px}
+.ctls{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:6px}
+.ctl{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--qg-text-muted)}
+input[type=range]{accent-color:var(--qg-primary);width:150px;height:44px}
+.row{display:flex;align-items:center;gap:14px}.col{display:grid;justify-items:center;gap:14px}.col.wide{width:100%;justify-items:stretch}
+.inline{display:flex;align-items:center;gap:10px;margin:0;font-weight:500}
+.qg-splash-name{font-weight:600;font-size:20px;letter-spacing:-.01em}
+.pullbox{width:220px;height:170px;border-radius:16px;background:var(--qg-surface);border:1px solid var(--qg-border);overflow:hidden;touch-action:none;cursor:grab;user-select:none}
+.pullhead{height:calc(var(--p,0) * 70px);display:grid;place-items:center;overflow:hidden;transition:height .2s}
+.pullbox.dragging .pullhead{transition:none}
+.pulllist{display:grid;gap:10px;padding:14px}.pulllist span{height:16px;border-radius:6px;background:var(--qg-surface-2)}
+.fakewin{position:relative;width:100%;max-width:300px;height:150px;border-radius:14px;background:var(--qg-surface);border:1px solid var(--qg-border);overflow:hidden}
+.fakewin .qg-topbar{position:absolute}.fakewin .qg-topbar.off{display:none}
+.fakebar{height:34px;border-bottom:1px solid var(--qg-border)}
+.fakebody{display:grid;gap:10px;padding:16px}.fakebody span{height:14px;border-radius:6px;background:var(--qg-surface-2)}.fakebody span+span{width:60%}
+.skcard{display:flex;gap:12px;align-items:center;padding:12px;border-radius:12px;background:var(--qg-surface)}
+.skcard .qg-skel:first-child{width:36px;height:36px;border-radius:10px;flex:none}
+.skcard div{flex:1;display:grid;gap:8px}
+.skcard b{font-weight:500}.skcard small{color:var(--qg-text-muted)}
+.dot{width:36px;height:36px;border-radius:10px;flex:none;background:var(--qg-primary-soft)}
+</style>
+<main>
+<article id="loader">
+<div class="stage"><svg class="qg-mark qg-loader" width="91" height="84" viewBox="0 0 248 228" role="img" aria-label="Logo QG animato"><rect class="qg-l-bot" x="18" y="158" width="230" height="70" rx="35"/><rect class="qg-l-mid" x="9" y="79" width="230" height="70" rx="35"/><rect class="qg-l-top" x="0" y="0" width="230" height="70" rx="35"/></svg></div>
+<div class="meta"><h3>Caricamento</h3><p>Costruzione: i livelli si posano dal basso. Per ogni attesa generica: apertura di una pagina, ricerca, login.</p>
+<p class="code"><code>.qg-loader</code><code>&lt;QGLoader /&gt;</code></p>
+</div>
+</article><article id="refresh">
+<div class="stage"><svg class="qg-mark qg-refresh" width="91" height="84" viewBox="0 0 248 228" role="img" aria-label="Logo QG animato"><rect class="qg-l-bot" x="0" y="0" width="230" height="70" rx="35"/><rect class="qg-l-mid" x="0" y="0" width="230" height="70" rx="35"/><rect class="qg-l-top" x="0" y="0" width="230" height="70" rx="35"/></svg></div>
+<div class="meta"><h3>Ricaricamento</h3><p>Rotazione: il livello in basso risale in cima, all'infinito. Per aggiornare dati, sincronizzare il drive, ricaricare i prezzi.</p>
+<p class="code"><code>.qg-refresh</code><code>&lt;QGRefresh /&gt;</code></p>
+</div>
+</article><article id="pull">
+<div class="stage"><div class="pullbox" id="pullbox"><div class="pullhead"><svg class="qg-mark qg-pull" width="48" height="44" viewBox="0 0 248 228" role="img" aria-label="Logo QG animato" id="pullmark"><rect class="qg-l-bot" x="0" y="0" width="230" height="70" rx="35"/><rect class="qg-l-mid" x="0" y="0" width="230" height="70" rx="35"/><rect class="qg-l-top" x="0" y="0" width="230" height="70" rx="35"/></svg></div><div class="pulllist"><span></span><span></span><span></span></div></div></div>
+<div class="meta"><h3>Trascina per aggiornare</h3><p>Su telefono: trascinando verso il basso i livelli compaiono uno a uno; al rilascio parte la rotazione.</p>
+<p class="code"><code>.qg-pull + --p</code><code>.is-refreshing</code><code>&lt;QGPullRefresh progress refreshing /&gt;</code></p>
+<div class="ctls"><label class="ctl">Trascina <input id="pullr" type="range" min="0" max="100" value="0"></label><button id="pullgo">Rilascia</button></div></div>
+</article><article id="splash">
+<div class="stage"><div class="qg-splash" id="splash"><svg class="qg-mark " width="70" height="64" viewBox="0 0 248 228" role="img" aria-label="Logo QG animato"><rect class="qg-l-bot" x="18" y="158" width="230" height="70" rx="35"/><rect class="qg-l-mid" x="9" y="79" width="230" height="70" rx="35"/><rect class="qg-l-top" x="0" y="0" width="230" height="70" rx="35"/></svg><span class="qg-splash-name">Quartier Generale</span></div></div>
+<div class="meta"><h3>Avvio dell'app</h3><p>Splash di apertura: i livelli entrano da sinistra, poi compare il nome. Dura circa 1,4 secondi.</p>
+<p class="code"><code>.qg-splash</code><code>.qg-splash-screen</code><code>&lt;QGSplash /&gt;</code></p>
+<div class="ctls"><button data-replay="splash">Riproduci</button></div></div>
+</article><article id="saving">
+<div class="stage"><p class="inline"><span class="qg-saving" aria-hidden="true"><i></i><i></i><i></i></span> Salvataggio…</p></div>
+<div class="meta"><h3>Salvataggio in corso</h3><p>Indicatore piccolo da mettere accanto al testo, mentre una voce di diario o un evento si salva.</p>
+<p class="code"><code>.qg-saving</code><code>&lt;QGSaving /&gt;</code></p>
+</div>
+</article><article id="success">
+<div class="stage"><div class="row" id="success"><svg class="qg-mark " width="70" height="64" viewBox="0 0 248 228" role="img" aria-label="Logo QG animato"><rect class="qg-l-bot" x="18" y="158" width="230" height="70" rx="35"/><rect class="qg-l-mid" x="9" y="79" width="230" height="70" rx="35"/><rect class="qg-l-top" x="0" y="0" width="230" height="70" rx="35"/></svg><svg class="qg-check" width="40" height="40" viewBox="0 0 40 40" aria-hidden="true"><path d="M8 21 l8 8 l16 -18"/></svg></div></div>
+<div class="meta"><h3>Salvato</h3><p>Il livello alto cade sulla pila, la pila rimbalza e compare la spunta. Dopo un salvataggio o un upload riuscito.</p>
+<p class="code"><code>.qg-success</code><code>&lt;QGSuccess /&gt;</code></p>
+<div class="ctls"><button data-replay="success">Riproduci</button></div></div>
+</article><article id="error">
+<div class="stage"><div id="error"><svg class="qg-mark " width="70" height="64" viewBox="0 0 248 228" role="img" aria-label="Logo QG animato"><rect class="qg-l-bot" x="18" y="158" width="230" height="70" rx="35"/><rect class="qg-l-mid" x="9" y="79" width="230" height="70" rx="35"/><rect class="qg-l-top" x="0" y="0" width="230" height="70" rx="35"/></svg></div></div>
+<div class="meta"><h3>Errore</h3><p>Il segno trema e il livello alto si inclina in rosso. Quando Nextcloud non risponde o un salvataggio fallisce.</p>
+<p class="code"><code>.qg-error</code><code>&lt;QGError /&gt;</code></p>
+<div class="ctls"><button data-replay="error">Riproduci</button></div></div>
+</article><article id="idle">
+<div class="stage"><div class="col"><svg class="qg-mark qg-idle" width="70" height="64" viewBox="0 0 248 228" role="img" aria-label="Logo QG animato"><rect class="qg-l-bot" x="18" y="158" width="230" height="70" rx="35"/><rect class="qg-l-mid" x="9" y="79" width="230" height="70" rx="35"/><rect class="qg-l-top" x="0" y="0" width="230" height="70" rx="35"/></svg><p class="muted">Nessuna voce di diario oggi</p></div></div>
+<div class="meta"><h3>Stato vuoto</h3><p>I livelli fluttuano piano. Per pagine vuote: nessuna voce oggi, nessun impegno, ricerca senza risultati.</p>
+<p class="code"><code>.qg-idle</code><code>&lt;QGEmpty /&gt;</code></p>
+</div>
+</article><article id="upload">
+<div class="stage"><div class="col wide"><div class="qg-upload" id="upbar" style="--v:40"><div></div><div></div><div></div></div><p class="muted" id="uptxt">foto-vacanze.zip · 40%</p></div></div>
+<div class="meta"><h3>Upload sul drive</h3><p>I tre livelli diventano una barra di avanzamento: si riempie prima quello in basso, poi gli altri.</p>
+<p class="code"><code>.qg-upload + --v</code><code>&lt;QGUpload value={40} /&gt;</code></p>
+<div class="ctls"><label class="ctl">Avanzamento <input id="upr" type="range" min="0" max="100" value="40"></label></div></div>
+</article><article id="topbar">
+<div class="stage"><div class="fakewin"><div class="qg-topbar" id="topbar"></div><div class="fakebar"></div><div class="fakebody"><span></span><span></span></div></div></div>
+<div class="meta"><h3>Cambio pagina</h3><p>Barra sottile in cima allo schermo mentre si apre un'altra sezione (Diario, Calendario, Drive…).</p>
+<p class="code"><code>.qg-topbar</code><code>&lt;QGTopProgress active /&gt;</code></p>
+<div class="ctls"><button id="topgo">Mostra / nascondi</button></div></div>
+</article><article id="skeleton">
+<div class="stage"><div class="col wide" id="skel"></div></div>
+<div class="meta"><h3>Contenuti in arrivo</h3><p>Segnaposto delle card mentre arrivano i dati, poi le voci entrano a cascata.</p>
+<p class="code"><code>.qg-skel</code><code>.qg-stagger</code><code>&lt;QGSkeleton /&gt;</code></p>
+<div class="ctls"><button data-replay="skel">Riproduci</button></div></div>
+</article>
+</main>
+<style>
+footer{border-top:1px solid var(--qg-border);padding:28px 24px;text-align:center;color:var(--qg-text-muted);font-size:14px}
+</style>
+<footer>Kit animazioni QG · qg-motion.css + QGMotion.tsx · le voci nel riquadro "Contenuti in arrivo" sono di esempio</footer>
+<script>
+{
+const $ = id => document.getElementById(id);
+const replay = (el, cls) => { el.classList.remove(cls); void el.getBoundingClientRect(); el.classList.add(cls); };
+
+/* one-shot */
+const successMark = $('success');
+const errorMark = $('error').querySelector('svg');
+replay(successMark, 'qg-success'); replay(errorMark, 'qg-error');
+
+/* skeleton -> contenuti */
+const skel = $('skel');
+const items = [['Riunione progetto','Oggi, 18:30'],['Lezione di reti','Domani, 18:00'],['Spesa settimanale','Sabato']];
+const runSkel = () => {
+  skel.classList.remove('qg-stagger');
+  skel.innerHTML = items.map(() => '<div class="skcard"><div class="qg-skel"></div><div><span class="qg-skel" style="height:12px;width:70%"></span><span class="qg-skel" style="height:10px;width:40%"></span></div></div>').join('');
+  setTimeout(() => {
+    skel.innerHTML = '';
+    for (const [a, b] of items) {
+      const c = document.createElement('div'); c.className = 'skcard';
+      c.innerHTML = '<span class="dot"></span><div><b></b><small></small></div>';
+      c.querySelector('b').textContent = a; c.querySelector('small').textContent = b;
+      skel.append(c);
+    }
+    replay(skel, 'qg-stagger');
+  }, 1600);
+};
+runSkel();
+
+document.querySelectorAll('[data-replay]').forEach(b => b.addEventListener('click', () => {
+  const k = b.dataset.replay;
+  if (k === 'splash') { const s = $('splash'); s.replaceWith(s.cloneNode(true)); }
+  if (k === 'success') replay(successMark, 'qg-success');
+  if (k === 'error') replay(errorMark, 'qg-error');
+  if (k === 'skel') runSkel();
+}));
+
+/* upload */
+const upr = $('upr'), upbar = $('upbar'), uptxt = $('uptxt');
+const setUp = () => { upbar.style.setProperty('--v', upr.value); uptxt.textContent = 'foto-vacanze.zip · ' + upr.value + '%' + (upr.value == 100 ? ' · caricato' : ''); };
+upr.addEventListener('input', setUp);
+
+/* topbar */
+$('topgo').addEventListener('click', () => $('topbar').classList.toggle('off'));
+
+/* pull to refresh */
+const box = $('pullbox'), pm = $('pullmark'), pullr = $('pullr');
+let timer;
+const setP = p => { box.style.setProperty('--p', p); pm.style.setProperty('--p', p); };
+const release = () => {
+  const p = parseFloat(box.style.getPropertyValue('--p') || 0);
+  box.classList.remove('dragging');
+  if (p >= .99) {
+    pm.classList.add('is-refreshing');
+    clearTimeout(timer);
+    timer = setTimeout(() => { pm.classList.remove('is-refreshing'); setP(0); pullr.value = 0; }, 2400);
+  } else { setP(0); pullr.value = 0; }
+};
+pullr.addEventListener('input', () => { if (!pm.classList.contains('is-refreshing')) setP(pullr.value / 100); });
+$('pullgo').addEventListener('click', release);
+let y0 = null;
+box.addEventListener('pointerdown', e => { if (pm.classList.contains('is-refreshing')) return; y0 = e.clientY; box.classList.add('dragging'); box.setPointerCapture(e.pointerId); });
+box.addEventListener('pointermove', e => { if (y0 === null) return; const p = Math.max(0, Math.min(1, (e.clientY - y0) / 110)); setP(p); pullr.value = Math.round(p * 100); });
+box.addEventListener('pointerup', () => { if (y0 === null) return; y0 = null; release(); });
+box.addEventListener('pointercancel', () => { y0 = null; release(); });
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>

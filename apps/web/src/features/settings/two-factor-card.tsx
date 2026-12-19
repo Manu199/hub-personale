@@ -1,4 +1,4 @@
-import { Loader2, ShieldCheck, ShieldOff } from 'lucide-react';
+import { ShieldCheck, ShieldOff } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import type { SecurityStatus, TotpSetupResponse } from '@qg/shared';
@@ -24,6 +24,7 @@ import {
   useTotpSetup,
 } from '@/features/auth/api';
 import { RecoveryCodesView } from './recovery-codes-view';
+import { QGSaving } from '@/components/qg-motion';
 
 type DialogKind = 'enable' | 'regenerate' | 'disable' | null;
 
@@ -164,7 +165,7 @@ function EnableFlow({ onClose }: { onClose: () => void }) {
           </Field>
           <FormError error={enable.error} />
           <Button type="submit" className="w-full" disabled={code.length !== 6 || enable.isPending}>
-            {enable.isPending && <Loader2 className="animate-spin" aria-hidden />}
+            {enable.isPending && <QGSaving />}
             Conferma e attiva
           </Button>
         </form>
@@ -195,7 +196,7 @@ function EnableFlow({ onClose }: { onClose: () => void }) {
         </Field>
         <FormError error={setup.error} />
         <Button type="submit" className="w-full" disabled={password === '' || setup.isPending}>
-          {setup.isPending && <Loader2 className="animate-spin" aria-hidden />}
+          {setup.isPending && <QGSaving />}
           Continua
         </Button>
       </form>
@@ -252,7 +253,7 @@ function ConfirmBothFactors({
         className="w-full"
         disabled={currentPassword === '' || code.length !== 6 || isPending}
       >
-        {isPending && <Loader2 className="animate-spin" aria-hidden />}
+        {isPending && <QGSaving />}
         {submitLabel}
       </Button>
     </form>

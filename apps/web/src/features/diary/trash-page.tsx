@@ -1,4 +1,4 @@
-import { ArrowLeft, Loader2, RotateCcw, Trash2 } from 'lucide-react';
+import { ArrowLeft, RotateCcw, Trash2 } from 'lucide-react';
 import { Link } from 'react-router';
 import { toast } from 'sonner';
 import {
@@ -17,6 +17,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { errorMessage } from '@/lib/api';
 import { formatDateTime } from '@/lib/format';
 import { useEmptyTrash, useEntries, useEntryAction } from './api';
+import { QGAnimatedMark, QGSaving } from '@/components/qg-motion';
 
 export function TrashPage() {
   const trash = useEntries({}, true);
@@ -74,9 +75,10 @@ export function TrashPage() {
       {trash.isPending ? (
         <Skeleton className="h-32 w-full" />
       ) : entries.length === 0 ? (
-        <p className="rounded-xl border border-dashed py-12 text-center text-sm text-muted-foreground">
-          Il cestino è vuoto.
-        </p>
+        <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed py-12 text-center text-sm text-muted-foreground">
+          <QGAnimatedMark variant="idle" size={36} />
+          <p>Il cestino è vuoto.</p>
+        </div>
       ) : (
         <ul className="divide-y rounded-xl border bg-card">
           {entries.map((entry) => (
@@ -103,11 +105,7 @@ export function TrashPage() {
                   )
                 }
               >
-                {action.isPending ? (
-                  <Loader2 className="animate-spin" aria-hidden />
-                ) : (
-                  <RotateCcw aria-hidden />
-                )}
+                {action.isPending ? <QGSaving /> : <RotateCcw aria-hidden />}
                 Ripristina
               </Button>
             </li>

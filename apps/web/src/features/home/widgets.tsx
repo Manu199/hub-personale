@@ -12,7 +12,6 @@ import {
   CloudSunRain,
   GraduationCap,
   History,
-  Loader2,
   Lock,
   Moon,
   Send,
@@ -58,6 +57,7 @@ import { cn } from '@/lib/utils';
 import { SCHOOL_KINDS } from '@/features/school/kinds';
 import { agendaItems, type AgendaItem } from './agenda-items';
 import { useCapture, useWeather } from './api';
+import { QGAnimatedMark, QGSaving } from '@/components/qg-motion';
 
 function WidgetCard({
   title,
@@ -93,7 +93,12 @@ function WidgetCard({
 }
 
 function Empty({ children }: { children: React.ReactNode }) {
-  return <p className="text-sm text-muted-foreground">{children}</p>;
+  return (
+    <div className="flex items-center gap-3">
+      <QGAnimatedMark variant="idle" size={22} />
+      <p className="text-sm text-muted-foreground">{children}</p>
+    </div>
+  );
 }
 
 // --- Capture ---------------------------------------------------------------------------------
@@ -167,11 +172,7 @@ export function CaptureWidget({ home }: { home: HomeData }) {
             aria-label="Salva"
             disabled={!parsed || parsed.kind === 'invalid' || capture.isPending}
           >
-            {capture.isPending ? (
-              <Loader2 className="animate-spin" aria-hidden />
-            ) : (
-              <Send aria-hidden />
-            )}
+            {capture.isPending ? <QGSaving /> : <Send aria-hidden />}
           </Button>
         </div>
         <p

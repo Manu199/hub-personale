@@ -1,4 +1,4 @@
-import { Eye, Loader2, Send } from 'lucide-react';
+import { Eye, Send } from 'lucide-react';
 import { useId, useState } from 'react';
 import { Link } from 'react-router';
 import { toast } from 'sonner';
@@ -21,6 +21,7 @@ import { Label } from '@/components/ui/label';
 import { errorMessage } from '@/lib/api';
 import { formatCalendarDate } from '@/lib/format';
 import { useBriefing, useBriefingPreview, useSaveBriefing, useTestBriefing } from './briefing-api';
+import { QGSaving } from '@/components/qg-motion';
 
 const WEEKDAYS = [
   { day: 1, label: 'Lun' },
@@ -157,7 +158,7 @@ function BriefingForm({ state }: { state: BriefingState }) {
       )}
       <FormError error={save.error} />
       <Button type="submit" disabled={save.isPending}>
-        {save.isPending && <Loader2 className="animate-spin" aria-hidden />}
+        {save.isPending && <QGSaving />}
         Salva
       </Button>
     </form>
@@ -208,11 +209,7 @@ function PreviewCard() {
               });
             }}
           >
-            {test.isPending ? (
-              <Loader2 className="animate-spin" aria-hidden />
-            ) : (
-              <Send aria-hidden />
-            )}
+            {test.isPending ? <QGSaving /> : <Send aria-hidden />}
             Invia ora una prova
           </Button>
         </div>

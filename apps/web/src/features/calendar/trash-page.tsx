@@ -1,4 +1,4 @@
-import { ArrowLeft, CalendarDays, ListChecks, Loader2, RotateCcw, Trash2 } from 'lucide-react';
+import { ArrowLeft, CalendarDays, ListChecks, RotateCcw, Trash2 } from 'lucide-react';
 import { Link } from 'react-router';
 import { toast } from 'sonner';
 import {
@@ -17,6 +17,7 @@ import { Button } from '@/components/ui/button';
 import { errorMessage } from '@/lib/api';
 import { formatDateTime, formatWhen } from '@/lib/format';
 import { useCalendarTrash, useEmptyCalendarTrash, useTrashAction } from './api';
+import { QGAnimatedMark, QGSaving } from '@/components/qg-motion';
 
 /** Deleted events and to-do, kept 30 days. */
 export function CalendarTrashPage() {
@@ -89,9 +90,10 @@ export function CalendarTrashPage() {
       <QueryState query={trash} label="il cestino">
         {(data) =>
           count === 0 ? (
-            <p className="rounded-xl border border-dashed py-12 text-center text-sm text-muted-foreground">
-              Il cestino è vuoto.
-            </p>
+            <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed py-12 text-center text-sm text-muted-foreground">
+              <QGAnimatedMark variant="idle" size={36} />
+              <p>Il cestino è vuoto.</p>
+            </div>
           ) : (
             <ul className="divide-y rounded-xl border bg-card">
               {data.events.map((event) => (
@@ -158,7 +160,7 @@ function TrashRow({
         </p>
       </div>
       <Button variant="outline" size="sm" disabled={pending} onClick={onRestore}>
-        {pending ? <Loader2 className="animate-spin" aria-hidden /> : <RotateCcw aria-hidden />}
+        {pending ? <QGSaving /> : <RotateCcw aria-hidden />}
         Ripristina
       </Button>
       <Button

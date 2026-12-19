@@ -1,4 +1,4 @@
-import { CheckCircle2, Loader2, Undo2 } from 'lucide-react';
+import { CheckCircle2, Undo2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { toast } from 'sonner';
@@ -26,6 +26,7 @@ import { cn } from '@/lib/utils';
 import { useAnswerCard, useReviewQueue, useUndoReview } from './api';
 import { CardAnswer, CardQuestion } from './card-face';
 import { formatInterval } from './format-interval';
+import { QGSaving } from '@/components/qg-motion';
 
 const ALL_TAGS = '__all';
 /** Longer than this on one card means the phone was put down: it is not counted. */
@@ -172,7 +173,7 @@ function Session({ queue, onRefresh }: { queue: ReviewQueue; onRefresh: () => vo
       />
       <div className="flex items-center justify-between text-sm text-muted-foreground">
         <span>
-          {busy && <Loader2 className="mr-1 inline size-4 animate-spin" aria-hidden />}
+          {busy && <QGSaving className="mr-1.5" />}
           Ripassate in questa sessione: {done}
         </span>
         <Button variant="ghost" size="sm" onClick={undoLast} disabled={busy}>

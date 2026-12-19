@@ -1,6 +1,5 @@
 import {
   LayoutGrid,
-  Loader2,
   LogOut,
   Monitor,
   Moon,
@@ -10,7 +9,7 @@ import {
   Sun,
 } from 'lucide-react';
 import { useState } from 'react';
-import { NavLink, Outlet, useLocation } from 'react-router';
+import { NavLink, Outlet, useLocation, useNavigation } from 'react-router';
 import { APP_NAME } from '@qg/shared';
 import { QGLogo, QGMark } from '@/components/qg-logo';
 import { Button } from '@/components/ui/button';
@@ -29,6 +28,7 @@ import { PlayerProvider } from '@/features/music/player';
 import { usePlayer } from '@/features/music/player-context';
 import { openCommandPalette, paletteShortcutLabel } from '@/lib/command-palette';
 import { useLiveConnection } from '@/lib/live';
+import { QGTopProgress } from '@/components/qg-motion';
 import { IconSwap, MotionProvider, PageTransition, SelectionIndicator } from '@/lib/motion';
 import { toggleSidebar, useSidebarCollapsed } from '@/lib/sidebar';
 import { CommandPalette } from './command-palette';
@@ -38,6 +38,7 @@ import { PrivacyToggle, ShakeToHide } from './privacy-controls';
 import { KeyboardShortcuts } from './shortcuts';
 import { useTheme } from './theme-context';
 import { ThemeToggle } from './theme-toggle';
+import { QGSaving } from '@/components/qg-motion';
 
 /**
  * Layout for every logged-in page: sidebar on desktop (md and up), bottom tab bar on phones.
@@ -59,6 +60,7 @@ function Shell() {
   const playerVisible = usePlayer().current !== null;
   // One animation per section: moving inside a section (an entry, a symbol) keeps the page.
   const section = useLocation().pathname.split('/')[1] ?? '';
+  const navigation = useNavigation();
   return (
     <div className="flex min-h-dvh flex-col md:flex-row">
       <a
@@ -67,6 +69,7 @@ function Shell() {
       >
         Vai al contenuto
       </a>
+      <QGTopProgress active={navigation.state !== 'idle'} />
       <Sidebar />
       <div className="flex min-w-0 flex-1 flex-col">
         <OfflineBanner />
@@ -246,11 +249,7 @@ function Sidebar() {
           onClick={() => logout.mutate()}
           disabled={logout.isPending}
         >
-          {logout.isPending ? (
-            <Loader2 className="animate-spin" aria-hidden />
-          ) : (
-            <LogOut aria-hidden />
-          )}
+          {logout.isPending ? <QGSaving /> : <LogOut aria-hidden />}
           {!collapsed && 'Esci'}
         </Button>
       </div>
@@ -415,11 +414,7 @@ function MoreSheet({
             }}
             disabled={logout.isPending}
           >
-            {logout.isPending ? (
-              <Loader2 className="animate-spin" aria-hidden />
-            ) : (
-              <LogOut aria-hidden />
-            )}
+            {logout.isPending ? <QGSaving /> : <LogOut aria-hidden />}
             Esci
           </Button>
         </div>
