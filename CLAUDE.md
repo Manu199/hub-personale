@@ -269,7 +269,7 @@ sogi-agenda.json`); `school.spec.ts` fills it and leaves only a September event.
   `QGTopProgress` on route loading, `qg-skel` skeletons, splash; page blocks rise with `qg-fade-up`.
 - **Weather page** `/meteo` (`GET /api/home/weather/details`, own 15 min cache in `WeatherClient`): 24 hours
   from the current one, 10 days, UV/visibility/dew point read from the current hour of the hourly data.
-- **Phone navigation**: tapping the section you are on reloads it (`lib/page-reload.ts`: refetch active
+- **Phone navigation**: tapping the section you are on scrolls to the top, or reloads it when already there (`lib/page-reload.ts`: refetch active
   queries, scroll to top, replay the entrance); the «Altro» sheet closes by dragging it down
   (`lib/drag-to-close.ts`, non-passive touch listeners).
 - **Icons**: copies of `brand/icons/` in `apps/web/public/icons/`; the manifest uses the light set
