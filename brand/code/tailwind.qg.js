@@ -25,7 +25,10 @@ module.exports = {
         },
       },
       borderRadius: { qg: "var(--qg-radius)" },
-      fontFamily: { sans: ["Inter", "system-ui", "sans-serif"] },
+      fontFamily: {
+        sans: ["Geist Variable", "system-ui", "sans-serif"],
+        mono: ["Geist Mono Variable", "ui-monospace", "monospace"],
+      },
     },
   },
 };

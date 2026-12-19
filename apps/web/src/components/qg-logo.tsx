@@ -38,7 +38,7 @@ export function QGLogo({
     >
       <QGMark size={size} />
       <span
-        className="leading-none font-semibold tracking-[-0.01em] whitespace-nowrap text-foreground"
+        className="leading-none font-semibold tracking-[-0.02em] whitespace-nowrap text-foreground"
         style={{ fontSize: size * (stacked ? 0.42 : 0.66) }}
       >
         Quartier Generale

@@ -34,7 +34,8 @@
   --qg-warning: #9A6A00;
 
   --qg-radius: 12px;
-  --qg-font: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --qg-font: "Geist Variable", system-ui, sans-serif;
+  --qg-font-mono: "Geist Mono Variable", ui-monospace, monospace;
   color-scheme: light;
 }
 

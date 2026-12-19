@@ -46,7 +46,7 @@ Usa la versione `light` su sfondi chiari e la `dark` su sfondi scuri. Lascia att
 
 Tutte le coppie testo/sfondo e i colori di stato (successo, errore, avviso, usati anche per le azioni su/giù) superano il contrasto WCAG AA (≥ 4.5:1) in entrambi i temi.
 
-Font: **Inter** (600 per titoli e logo, 400/500 per il testo).
+Font: **Geist** (600 per titoli e logo, 500 per etichette e pulsanti, 400 per il testo); **Geist Mono** solo per codici e valori tecnici.
 
 ## Istruzioni per Claude Code
 
@@ -59,7 +59,7 @@ Copia questa cartella nella radice del progetto come `brand/` e scrivi a Claude 
 > 4. Collega Tailwind ai token con `brand/code/tailwind.qg.js` (v3) o con il blocco `@theme` del README (v4).
 > 5. Metti `QGLogo.tsx` in `apps/web/src/components/` e usalo nella sidebar, nella pagina di login e nella schermata di avvio.
 > 6. Aggiungi nelle impostazioni un selettore del tema Chiaro / Scuro / Automatico che imposta `data-theme` su `<html>` (`"light"`, `"dark"` oppure nessun attributo per seguire il sistema), lo salva e lo applica prima del primo render per evitare il lampo bianco.
-> 7. Font Inter in self-hosting (pacchetto `@fontsource-variable/inter`), niente Google Fonts.
+> 7. Font Geist e Geist Mono in self-hosting (pacchetti `@fontsource-variable/geist` e `@fontsource-variable/geist-mono`), niente Google Fonts.
 
 ### Tailwind v4 (`@theme`)
 

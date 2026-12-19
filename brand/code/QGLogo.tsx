@@ -39,7 +39,7 @@ export function QGLogo({ variant = "full", size = 28, className }: QGLogoProps) 
           fontFamily: "var(--qg-font)",
           fontWeight: 600,
           fontSize: size * 0.66,
-          letterSpacing: "-0.01em",
+          letterSpacing: "-0.02em",
           color: "var(--qg-text)",
           lineHeight: 1,
         }}

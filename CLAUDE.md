@@ -283,7 +283,12 @@ sogi-agenda.json`); `school.spec.ts` fills it and leaves only a September event.
   (portal, drag from the handle, Esc, focus trap, tiles navigate while the sheet closes). Tapping the
   current tab scrolls its `.qg-page` to the top, or reloads when already there (`lib/page-reload.ts`).
 - **Icons**: copies of `brand/icons/` in `apps/web/public/icons/`; the manifest uses the light set
-  (manifests have no dark variant). Logo: `components/qg-logo.tsx`; font Inter, self-hosted.
+  (manifests have no dark variant). Logo: `components/qg-logo.tsx`.
+- **Type**: Geist (`--qg-font`) and Geist Mono (`--qg-font-mono`, Tailwind `font-mono`), self-hosted
+  via `@fontsource-variable/geist(-mono)`, never Google Fonts. Weights: 400 text, 500 labels and
+  buttons, 600 headings (h1–h3, card/dialog titles). Base 16 px; typed text ≥16 px on phones.
+  `tabular-nums` on prices, percentages, times, dates and counters (global for `time`, tables,
+  badges, date/number inputs, calendar); Geist Mono only for codes and technical values.
 - **Design rules**: fields and lists sit on the surface colour (`bg-card`), never transparent on the
   page; every text ≥ 4.5:1 in both themes (no `opacity-*` on text over a colour); text ≥ 12 px.
   Month view events are chips tinted from `--fc-event-color` (`.qg-event` in `index.css`;

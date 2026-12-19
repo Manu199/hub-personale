@@ -1,7 +1,8 @@
 @import 'tailwindcss';
 @import 'tw-animate-css';
 @import 'shadcn/tailwind.css';
-@import '@fontsource-variable/inter';
+@import '@fontsource-variable/geist';
+@import '@fontsource-variable/geist-mono';
 /* The only source of colours: identity kit tokens (--qg-*), light and dark. */
 @import '../../../brand/code/qg-theme.css';
 @import '../../../brand/motion/qg-motion.css';
@@ -24,6 +25,7 @@
 @theme inline {
   --font-heading: var(--font-sans);
   --font-sans: var(--qg-font);
+  --font-mono: var(--qg-font-mono);
   --color-primary-hover: var(--qg-primary-hover);
   --color-primary-soft: var(--qg-primary-soft);
   --color-success: var(--qg-success);
@@ -72,7 +74,6 @@
 
 /* shadcn/ui names → identity kit tokens. Never write a colour here: change the kit instead. */
 :root {
-  --qg-font: 'Inter Variable', 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --background: var(--qg-bg);
   --foreground: var(--qg-text);
   --card: var(--qg-surface);
@@ -113,10 +114,38 @@
     @apply border-border outline-ring/50;
   }
   body {
-    @apply bg-background text-foreground;
+    @apply bg-background text-base font-normal text-foreground;
   }
   html {
     @apply font-sans;
+  }
+  /* Geist weights: 400 text, 500 labels and buttons (shadcn's font-medium), 600 headings. */
+  h1,
+  h2,
+  h3 {
+    @apply font-semibold;
+  }
+  /* Numbers that are read in columns or change in place keep their width (prices, percentages,
+     times, dates, counters); Geist Mono is only for codes and technical values (font-mono). */
+  time,
+  td,
+  th,
+  kbd,
+  [data-slot='badge'],
+  input[type='number'],
+  input[type='date'],
+  input[type='time'],
+  input[type='datetime-local'],
+  .qg-calendar,
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+  /* Phones: typed text is at least 16 px (no Safari zoom on focus, readable base size). */
+  @media (width < 48rem) {
+    textarea,
+    .cm-content {
+      font-size: 1rem;
+    }
   }
 }
 
