@@ -4,7 +4,7 @@ import { THEME_STORAGE_KEY, ThemeContext, type ThemePreference } from './theme-c
 function readPreference(): ThemePreference {
   try {
     const stored = localStorage.getItem(THEME_STORAGE_KEY);
-    return stored === 'light' || stored === 'dark' ? stored : 'system';
+    return stored === 'light' || stored === 'sand' || stored === 'dark' ? stored : 'system';
   } catch {
     return 'system';
   }
@@ -12,7 +12,8 @@ function readPreference(): ThemePreference {
 
 /**
  * Same job as public/theme-init.js: no attribute means «Automatico» (the CSS follows the system),
- * and the browser bar colour follows the choice through the `media` of its two <meta> tags.
+ * and the browser bar colour follows the choice through the `media` of its <meta> tags (one per theme;
+ * «Automatico» never shows the sand one).
  */
 function applyTheme(preference: ThemePreference) {
   const root = document.documentElement;
@@ -21,10 +22,10 @@ function applyTheme(preference: ThemePreference) {
   for (const meta of document.querySelectorAll<HTMLMetaElement>('meta[data-scheme]')) {
     const scheme = meta.dataset.scheme ?? 'light';
     meta.media =
-      preference === 'system'
-        ? `(prefers-color-scheme: ${scheme})`
-        : preference === scheme
-          ? 'all'
+      preference === scheme
+        ? 'all'
+        : preference === 'system' && scheme !== 'sand'
+          ? `(prefers-color-scheme: ${scheme})`
           : 'not all';
   }
 }

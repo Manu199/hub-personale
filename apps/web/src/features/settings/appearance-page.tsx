@@ -1,14 +1,7 @@
-import { Monitor, Moon, Sun, type LucideIcon } from 'lucide-react';
-import { useTheme, type ThemePreference } from '@/app/theme-context';
+import { useTheme } from '@/app/theme-context';
+import { THEME_OPTIONS } from '@/app/theme-options';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
-
-const OPTIONS: { value: ThemePreference; label: string; description: string; icon: LucideIcon }[] =
-  [
-    { value: 'light', label: 'Chiaro', description: 'Sempre chiaro', icon: Sun },
-    { value: 'dark', label: 'Scuro', description: 'Sempre scuro', icon: Moon },
-    { value: 'system', label: 'Automatico', description: 'Segue il dispositivo', icon: Monitor },
-  ];
 
 export function AppearancePage() {
   const { preference, setPreference } = useTheme();
@@ -21,8 +14,12 @@ export function AppearancePage() {
         </CardDescription>
       </CardHeader>
       <CardContent>
-        <div role="radiogroup" aria-label="Tema" className="grid gap-3 sm:grid-cols-3">
-          {OPTIONS.map(({ value, label, description, icon: Icon }) => {
+        <div
+          role="radiogroup"
+          aria-label="Tema"
+          className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4"
+        >
+          {THEME_OPTIONS.map(({ value, label, description, icon: Icon }) => {
             const checked = preference === value;
             return (
               <button

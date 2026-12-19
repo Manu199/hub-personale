@@ -1,14 +1,8 @@
-import { Monitor, Moon, Sun, type LucideIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { useTheme, type ThemePreference } from './theme-context';
+import { useTheme } from './theme-context';
+import { THEME_OPTIONS, themeName } from './theme-options';
 
-const OPTIONS: { value: ThemePreference; label: string; icon: LucideIcon }[] = [
-  { value: 'light', label: 'Tema chiaro', icon: Sun },
-  { value: 'dark', label: 'Tema scuro', icon: Moon },
-  { value: 'system', label: 'Tema automatico', icon: Monitor },
-];
-
-/** Three-way segmented control: light, dark, or follow the device. */
+/** Segmented control: light, sand, dark, or follow the device. */
 export function ThemeToggle({ className }: { className?: string }) {
   const { preference, setPreference } = useTheme();
   return (
@@ -20,14 +14,14 @@ export function ThemeToggle({ className }: { className?: string }) {
         className,
       )}
     >
-      {OPTIONS.map(({ value, label, icon: Icon }) => {
+      {THEME_OPTIONS.map(({ value, label, icon: Icon }) => {
         const active = preference === value;
         return (
           <button
             key={value}
             type="button"
-            title={label}
-            aria-label={label}
+            title={themeName(label)}
+            aria-label={themeName(label)}
             aria-pressed={active}
             onClick={() => setPreference(value)}
             className={cn(

@@ -19,6 +19,7 @@ function pageBackground(selector: string): string {
 }
 const BACKGROUND = {
   light: pageBackground(':root'),
+  sand: pageBackground(':root[data-theme="sand"]'),
   dark: pageBackground(':root[data-theme="dark"]'),
 };
 
@@ -26,7 +27,10 @@ const BACKGROUND = {
 const themeColorMeta: Plugin = {
   name: 'qg-theme-color',
   transformIndexHtml: (html) =>
-    html.replace('%QG_BG_LIGHT%', BACKGROUND.light).replace('%QG_BG_DARK%', BACKGROUND.dark),
+    html
+      .replace('%QG_BG_LIGHT%', BACKGROUND.light)
+      .replace('%QG_BG_SAND%', BACKGROUND.sand)
+      .replace('%QG_BG_DARK%', BACKGROUND.dark),
 };
 
 export default defineConfig({

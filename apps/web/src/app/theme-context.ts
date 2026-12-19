@@ -1,13 +1,16 @@
 import { createContext, use } from 'react';
 
-export type ThemePreference = 'light' | 'dark' | 'system';
+/** A theme of the kit: the value of <html data-theme>. */
+export type Theme = 'light' | 'sand' | 'dark';
+export type ThemePreference = Theme | 'system';
 
 /** Must match public/theme-init.js, which applies the theme before React loads. */
 export const THEME_STORAGE_KEY = 'qg-theme';
 
 export interface ThemeContextValue {
   preference: ThemePreference;
-  resolved: 'light' | 'dark';
+  /** The theme on screen: «Automatico» is light or dark, never sand. */
+  resolved: Theme;
   setPreference: (preference: ThemePreference) => void;
 }
 

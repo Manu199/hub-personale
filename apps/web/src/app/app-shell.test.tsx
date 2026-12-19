@@ -138,4 +138,35 @@ describe('theme', () => {
     expect(document.documentElement).not.toHaveAttribute('data-theme');
     expect(localStorage.getItem('qg-theme')).toBeNull();
   });
+
+  it('offers light, sand, dark and automatic, and colours the browser bar', async () => {
+    const metas = ['light', 'dark', 'sand'].map((scheme) => {
+      const meta = document.createElement('meta');
+      meta.name = 'theme-color';
+      meta.dataset.scheme = scheme;
+      document.head.append(meta);
+      return meta;
+    });
+    const media = () => metas.map((meta) => meta.media);
+    loggedInApi();
+    renderRoute('/impostazioni/aspetto');
+    await userEvent.click(await screen.findByRole('radio', { name: /Sabbia/ }));
+    expect(screen.getAllByRole('radio').map((radio) => radio.textContent)).toEqual([
+      expect.stringMatching(/^Chiaro/),
+      expect.stringMatching(/^Sabbia/),
+      expect.stringMatching(/^Scuro/),
+      expect.stringMatching(/^Automatico/),
+    ]);
+    expect(document.documentElement).toHaveAttribute('data-theme', 'sand');
+    expect(localStorage.getItem('qg-theme')).toBe('sand');
+    expect(media()).toEqual(['not all', 'not all', 'all']);
+
+    await userEvent.click(screen.getByRole('radio', { name: /Automatico/ }));
+    expect(media()).toEqual([
+      '(prefers-color-scheme: light)',
+      '(prefers-color-scheme: dark)',
+      'not all',
+    ]);
+    for (const meta of metas) meta.remove();
+  });
 });

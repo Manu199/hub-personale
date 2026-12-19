@@ -8,7 +8,7 @@
   } catch (e) {
     // Storage disabled: follow the system.
   }
-  if (theme !== 'light' && theme !== 'dark') return;
+  if (theme !== 'light' && theme !== 'sand' && theme !== 'dark') return;
   var root = document.documentElement;
   root.setAttribute('data-theme', theme);
   var metas = document.querySelectorAll('meta[data-scheme]');

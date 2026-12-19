@@ -11,7 +11,7 @@ const Toaster = ({ ...props }: ToasterProps) => {
 
   return (
     <Sonner
-      theme={resolved}
+      theme={resolved === 'dark' ? 'dark' : 'light'}
       className="toaster group"
       icons={{
         success: <QGSuccess />,

@@ -1,13 +1,4 @@
-import {
-  LayoutGrid,
-  LogOut,
-  Monitor,
-  Moon,
-  PanelLeftClose,
-  PanelLeftOpen,
-  Search,
-  Sun,
-} from 'lucide-react';
+import { LayoutGrid, LogOut, PanelLeftClose, PanelLeftOpen, Search } from 'lucide-react';
 import { useCallback, useState } from 'react';
 import { NavLink, useLocation, useNavigate, useNavigation } from 'react-router';
 import { APP_NAME } from '@qg/shared';
@@ -35,6 +26,7 @@ import { OfflineBanner } from './offline-banner';
 import { PrivacyToggle, ShakeToHide } from './privacy-controls';
 import { KeyboardShortcuts } from './shortcuts';
 import { useTheme } from './theme-context';
+import { THEME_OPTIONS, themeName } from './theme-options';
 import { ThemeToggle } from './theme-toggle';
 import { QGSaving } from '@/components/qg-motion';
 
@@ -281,22 +273,14 @@ function Sidebar() {
   );
 }
 
-const THEME_STEPS = [
-  { value: 'light', label: 'Tema chiaro', icon: Sun },
-  { value: 'dark', label: 'Tema scuro', icon: Moon },
-  { value: 'system', label: 'Tema automatico', icon: Monitor },
-] as const;
-
-/** Compact sidebar: one button that moves through light, dark and automatic. */
+/** Compact sidebar: one button that moves through the themes. */
 function ThemeCycle() {
   const { preference, setPreference } = useTheme();
-  const index = Math.max(
-    0,
-    THEME_STEPS.findIndex((step) => step.value === preference),
-  );
-  const current = THEME_STEPS[index] ?? THEME_STEPS[0];
-  const next = THEME_STEPS[(index + 1) % THEME_STEPS.length] ?? THEME_STEPS[0];
-  const label = `${current.label}: passa a ${next.label.toLowerCase()}`;
+  const index = THEME_OPTIONS.findIndex((option) => option.value === preference);
+  const current = THEME_OPTIONS[index];
+  const next = THEME_OPTIONS[(index + 1) % THEME_OPTIONS.length];
+  if (!current || !next) return null;
+  const label = `${themeName(current.label)}: passa a ${themeName(next.label).toLowerCase()}`;
   const Icon = current.icon;
   return (
     <Button

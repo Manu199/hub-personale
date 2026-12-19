@@ -56,6 +56,16 @@ test('the theme choice survives a reload without a flash', async ({ page }) => {
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(6, 7, 7)');
   await expect(page.getByRole('radio', { name: /Scuro/ })).toHaveAttribute('aria-checked', 'true');
+
+  // «Sabbia»: applied before React too, with its own browser bar colour.
+  await page.getByRole('radio', { name: /Sabbia/ }).click();
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'sand');
+  await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(227, 215, 193)');
+  await expect(page.locator('meta[name="theme-color"][media="all"]')).toHaveAttribute(
+    'content',
+    '#E3D7C1',
+  );
 });
 
 test('keyboard shortcuts: g i opens the settings, ? lists the shortcuts', async ({
