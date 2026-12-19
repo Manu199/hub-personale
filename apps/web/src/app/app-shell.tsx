@@ -29,7 +29,7 @@ import { PlayerProvider } from '@/features/music/player';
 import { usePlayer } from '@/features/music/player-context';
 import { openCommandPalette, paletteShortcutLabel } from '@/lib/command-palette';
 import { useLiveConnection } from '@/lib/live';
-import { MotionProvider, PageTransition, SelectionIndicator } from '@/lib/motion';
+import { IconSwap, MotionProvider, PageTransition, SelectionIndicator } from '@/lib/motion';
 import { toggleSidebar, useSidebarCollapsed } from '@/lib/sidebar';
 import { CommandPalette } from './command-palette';
 import { NAV_ITEMS } from './nav-items';
@@ -140,7 +140,9 @@ function Sidebar() {
           aria-expanded={!collapsed}
           onClick={toggleSidebar}
         >
-          {collapsed ? <PanelLeftOpen aria-hidden /> : <PanelLeftClose aria-hidden />}
+          <IconSwap swapKey={collapsed ? 'open' : 'close'}>
+            {collapsed ? <PanelLeftOpen aria-hidden /> : <PanelLeftClose aria-hidden />}
+          </IconSwap>
         </Button>
       </div>
       <button
@@ -205,7 +207,10 @@ function Sidebar() {
                         className="rounded-lg bg-sidebar-accent"
                       />
                     )}
-                    <Icon className="size-4 shrink-0" aria-hidden />
+                    <Icon
+                      className="size-4 shrink-0 transition-transform duration-200 group-hover/nav:scale-115 group-active/nav:scale-95"
+                      aria-hidden
+                    />
                     {!collapsed && (
                       <>
                         <span className="flex-1">{label}</span>
@@ -279,7 +284,9 @@ function ThemeCycle() {
       title={label}
       onClick={() => setPreference(next.value)}
     >
-      <Icon aria-hidden />
+      <IconSwap swapKey={current.value}>
+        <Icon aria-hidden />
+      </IconSwap>
     </Button>
   );
 }

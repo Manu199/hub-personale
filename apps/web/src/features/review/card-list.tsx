@@ -26,6 +26,7 @@ import { errorMessage } from '@/lib/api';
 import { formatDateTime } from '@/lib/format';
 import { useDeleteCard, useSuspendCard } from './api';
 import { CardDialog } from './card-dialog';
+import { IconSwap } from '@/lib/motion';
 
 /** Cards with their state and next review; edit, suspend and delete from the menu. */
 export function CardList({ cards, showEntry }: { cards: Card[]; showEntry: boolean }) {
@@ -93,7 +94,9 @@ function CardRow({ card, showEntry }: { card: Card; showEntry: boolean }) {
               )
             }
           >
-            {card.suspended ? <Play aria-hidden /> : <Pause aria-hidden />}
+            <IconSwap swapKey={card.suspended ? 'play' : 'pause'}>
+              {card.suspended ? <Play aria-hidden /> : <Pause aria-hidden />}
+            </IconSwap>
             {card.suspended ? 'Riattiva' : 'Sospendi'}
           </DropdownMenuItem>
           <DropdownMenuSeparator />

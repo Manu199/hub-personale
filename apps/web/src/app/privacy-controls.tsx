@@ -12,6 +12,7 @@ import {
   shakeSupport,
 } from '@/lib/shake';
 import { cn } from '@/lib/utils';
+import { IconSwap } from '@/lib/motion';
 
 /** Eye button of the app shell: hides or shows money and the other sensitive values. */
 export function PrivacyToggle({ className }: { className?: string }) {
@@ -27,7 +28,9 @@ export function PrivacyToggle({ className }: { className?: string }) {
       aria-pressed={hidden}
       onClick={togglePrivacy}
     >
-      {hidden ? <EyeOff aria-hidden /> : <Eye aria-hidden />}
+      <IconSwap swapKey={hidden ? 'off' : 'on'}>
+        {hidden ? <EyeOff aria-hidden /> : <Eye aria-hidden />}
+      </IconSwap>
     </Button>
   );
 }

@@ -38,6 +38,7 @@ import {
 } from '@/features/calendar/api';
 import { errorMessage } from '@/lib/api';
 import { formatRelative } from '@/lib/format';
+import { IconSwap } from '@/lib/motion';
 
 /** Private .ics addresses to subscribe to from the phone's calendar app. */
 export function CalendarFeedsPage() {
@@ -367,7 +368,9 @@ function FeedUrlDialog({ url, onClose }: { url: string; onClose: () => void }) {
               );
             }}
           >
-            {copied ? <Check aria-hidden /> : <Copy aria-hidden />}
+            <IconSwap swapKey={copied ? 'done' : 'copy'}>
+              {copied ? <Check aria-hidden /> : <Copy aria-hidden />}
+            </IconSwap>
           </Button>
         </div>
         <ul className="list-disc space-y-1 pl-5 text-sm text-muted-foreground">

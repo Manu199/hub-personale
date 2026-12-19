@@ -13,6 +13,7 @@ import { Button } from '@/components/ui/button';
 import { formatBytes } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { uploadManager, useUploads, type UploadItem } from './upload-manager';
+import { IconSwap } from '@/lib/motion';
 
 /** Floating list of uploads, visible on every page while something uploads. */
 export function UploadPanel() {
@@ -50,7 +51,9 @@ export function UploadPanel() {
           aria-expanded={!collapsed}
           onClick={() => setCollapsed(!collapsed)}
         >
-          {collapsed ? <ChevronUp aria-hidden /> : <ChevronDown aria-hidden />}
+          <IconSwap swapKey={collapsed ? 'up' : 'down'}>
+            {collapsed ? <ChevronUp aria-hidden /> : <ChevronDown aria-hidden />}
+          </IconSwap>
         </Button>
         {active.length === 0 && (
           <Button

@@ -356,3 +356,74 @@
     animation-duration: 0.01ms;
   }
 }
+
+/*
+ * Page entrance: the blocks of every page (header, tabs, cards…) rise one after the other.
+ * Blocks that appear later (data arriving after the skeleton) rise when they show up.
+ * The Home staggers its widgets on its own (StaggerItem).
+ */
+@keyframes qg-rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .qg-page:not([data-page='home']) > * > * {
+    animation: qg-rise 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  .qg-page:not([data-page='home']) > * > :nth-child(2) {
+    animation-delay: 60ms;
+  }
+  .qg-page:not([data-page='home']) > * > :nth-child(3) {
+    animation-delay: 120ms;
+  }
+  .qg-page:not([data-page='home']) > * > :nth-child(4) {
+    animation-delay: 180ms;
+  }
+  .qg-page:not([data-page='home']) > * > :nth-child(5) {
+    animation-delay: 240ms;
+  }
+  .qg-page:not([data-page='home']) > * > :nth-child(n + 6) {
+    animation-delay: 300ms;
+  }
+}
+
+/* A ticked checkbox pops its tick. */
+@keyframes qg-pop {
+  0% {
+    transform: scale(0.3);
+    opacity: 0;
+  }
+  70% {
+    transform: scale(1.2);
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-slot='checkbox-indicator'] > svg {
+    animation: qg-pop 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  /* Icons in buttons grow a little under the pointer and shrink while pressed. */
+  [data-slot='button'] > svg,
+  [data-slot='button'] > span > svg {
+    transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  @media (hover: hover) {
+    [data-slot='button']:hover:not(:disabled) > svg,
+    [data-slot='button']:hover:not(:disabled) > span > svg {
+      transform: scale(1.12);
+    }
+  }
+  [data-slot='button']:active:not(:disabled) > svg,
+  [data-slot='button']:active:not(:disabled) > span > svg {
+    transform: scale(0.9);
+  }
+}

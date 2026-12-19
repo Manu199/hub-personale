@@ -43,6 +43,8 @@ export function PageTransition({ pageKey, children }: { pageKey: string; childre
   return (
     <m.div
       key={pageKey}
+      className="qg-page"
+      data-page={pageKey === '' ? 'home' : pageKey}
       initial={{ opacity: 0, y: 16 }}
       animate={{ opacity: 1, y: 0 }}
       transition={PAGE_ENTER}
@@ -117,5 +119,26 @@ export function StaggerItem({
     >
       {children}
     </m.div>
+  );
+}
+
+/**
+ * Swaps an icon with a small spin and pop when `swapKey` changes (eye → crossed eye, play →
+ * pause, copy → tick). The icon keeps its size: the wrapper is an inline box around it.
+ */
+export function IconSwap({ swapKey, children }: { swapKey: string; children: ReactNode }) {
+  return (
+    <AnimatePresence mode="popLayout" initial={false}>
+      <m.span
+        key={swapKey}
+        className="inline-flex"
+        initial={{ opacity: 0, scale: 0.4, rotate: -60 }}
+        animate={{ opacity: 1, scale: 1, rotate: 0 }}
+        exit={{ opacity: 0, scale: 0.4, rotate: 60 }}
+        transition={{ type: 'spring', stiffness: 600, damping: 30 }}
+      >
+        {children}
+      </m.span>
+    </AnimatePresence>
   );
 }

@@ -32,6 +32,7 @@ import { formatCalendarDate } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { fileUrl, useCreateShare, useDeleteShare, useDriveList, useShares } from './api';
 import { previewKind } from './file-types';
+import { IconSwap } from '@/lib/motion';
 
 const NAME_HINT = 'Niente / \\ : * ? " < > | e non può finire con un punto.';
 
@@ -241,7 +242,9 @@ export function ShareDialog({ entry, onClose }: { entry: DriveEntry; onClose: ()
                     aria-label="Copia il link"
                     onClick={() => copy(share.url)}
                   >
-                    {copied === share.url ? <Check aria-hidden /> : <Copy aria-hidden />}
+                    <IconSwap swapKey={copied === share.url ? 'done' : 'copy'}>
+                      {copied === share.url ? <Check aria-hidden /> : <Copy aria-hidden />}
+                    </IconSwap>
                   </Button>
                   <Button
                     variant="ghost"

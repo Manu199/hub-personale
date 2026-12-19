@@ -32,6 +32,7 @@ import { cn } from '@/lib/utils';
 import { formatAudio, formatClock } from './format';
 import { Cover } from './parts';
 import { usePlayer, usePlayerPosition } from './player-context';
+import { IconSwap } from '@/lib/motion';
 
 /**
  * Always visible while something is in the queue: above the bottom bar on phones, along the
@@ -80,7 +81,9 @@ export function PlayerBar() {
             aria-label={player.isPlaying ? 'Pausa' : 'Riproduci'}
             onClick={player.toggle}
           >
-            {player.isPlaying ? <Pause aria-hidden /> : <Play aria-hidden />}
+            <IconSwap swapKey={player.isPlaying ? 'pause' : 'play'}>
+              {player.isPlaying ? <Pause aria-hidden /> : <Play aria-hidden />}
+            </IconSwap>
           </Button>
           <Button
             variant="ghost"
@@ -142,7 +145,9 @@ function VolumeControl() {
         aria-label={muted ? 'Riattiva l’audio' : 'Disattiva l’audio'}
         onClick={() => player.setVolume(muted ? 1 : 0)}
       >
-        {muted ? <VolumeX aria-hidden /> : <Volume2 aria-hidden />}
+        <IconSwap swapKey={muted ? 'muted' : 'on'}>
+          {muted ? <VolumeX aria-hidden /> : <Volume2 aria-hidden />}
+        </IconSwap>
       </Button>
       <input
         type="range"

@@ -29,6 +29,7 @@ import { Input } from '@/components/ui/input';
 import { errorMessage } from '@/lib/api';
 import { formatRelative } from '@/lib/format';
 import { useCaptureTokens, useCreateCaptureToken, useRevokeCaptureToken } from './capture-api';
+import { IconSwap } from '@/lib/motion';
 
 /** Personal tokens for POST /api/capture (iOS Shortcuts, scripts, other devices). */
 export function CaptureTokensPage() {
@@ -254,7 +255,9 @@ function SecretDialog({ secret, onClose }: { secret: string; onClose: () => void
               );
             }}
           >
-            {copied ? <Check aria-hidden /> : <Copy aria-hidden />}
+            <IconSwap swapKey={copied ? 'done' : 'copy'}>
+              {copied ? <Check aria-hidden /> : <Copy aria-hidden />}
+            </IconSwap>
           </Button>
         </div>
         <DialogFooter>
