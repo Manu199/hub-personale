@@ -262,16 +262,26 @@ sogi-agenda.json`); `school.spec.ts` fills it and leaves only a September event.
   an accent (active item, buttons, focus, small icons), never as a background tint of page or cards.
 - **Theme**: `<html data-theme="light|dark">`, no attribute = «Automatico» (the CSS follows the
   system); the `dark:` variant covers both. `public/theme-init.js` (before the first paint) and
-  `app/theme.tsx` must do the same job. The start-up screen is static markup in `index.html`,
-  same look as `SplashScreen`.
-- **Brand motion**: `brand/code/qg-motion.css` (delivered kit, imported by `index.css`) with React wrappers in
-  `components/qg-motion.tsx`: logo loader/refresh/empty, `QGSaving` in pending buttons, `QGUpload`,
-  `QGTopProgress` on route loading, `qg-skel` skeletons, splash; page blocks rise with `qg-fade-up`.
+  `app/theme.tsx` must do the same job. The start-up screen is static markup in `index.html`
+  (`#qg-splash`, outside `#root`); `QGSplash ready` makes it leave (first start of a browser
+  session: at least 1.4 s). Every first screen (auth gate, login, route error) renders it.
+- **Brand motion** (`brand/motion/`, delivered kits, read their READMEs): `qg-motion.css` with React
+  wrappers in `components/qg-motion.tsx` (`QGLoader`, `QGRefresh`, `QGPullRefresh`, `QGEmpty`,
+  `QGSkeleton`, `QGSaving` in pending buttons, `QGSuccess`/`QGError` with `playKey`, `QGUpload`,
+  `QGTopProgress` on route loading, `QGSplash`); page blocks rise with `qg-fade-up`. Save buttons of
+  the diary editor and the event dialog shake `QGError` on failure.
 - **Weather page** `/meteo` (`GET /api/home/weather/details`, own 15 min cache in `WeatherClient`): 24 hours
   from the current one, 10 days, UV/visibility/dew point read from the current hour of the hourly data.
-- **Phone navigation**: tapping the section you are on scrolls to the top, or reloads it when already there (`lib/page-reload.ts`: refetch active
-  queries, scroll to top, replay the entrance); the «Altro» sheet closes by dragging it down
-  (`lib/drag-to-close.ts`, non-passive touch listeners).
+- **Navigation kit** (`brand/motion/navigation/`, `qg-nav.css`): pages scroll inside their own
+  `.qg-page` (`lib/page-transition.tsx`, `AnimatePresence` popLayout keyed by section + reload count,
+  outlet frozen with `useOutlet`), never the body; header, tab bar and sidebar stay outside. Phones:
+  slide by `TAB_ORDER` (`lib/tabs.ts`: Oggi, Diario, Calendario, Attività; «Altro» sections count as
+  after them), `QGTabIndicator`, horizontal swipe between tabs (not within 24 px of the edges, not on
+  `[data-no-swipe]` — put it on anything that pans or scrolls sideways: calendar, charts, editor,
+  heatmaps, strips, `pre`), pull to refresh on Oggi/Diario/Calendario (`lib/pull-to-refresh.tsx`).
+  `md`+: rise and fade. Reduced motion: short fades only. «Altro» is `components/qg-bottom-sheet.tsx`
+  (portal, drag from the handle, Esc, focus trap, tiles navigate while the sheet closes). Tapping the
+  current tab scrolls its `.qg-page` to the top, or reloads when already there (`lib/page-reload.ts`).
 - **Icons**: copies of `brand/icons/` in `apps/web/public/icons/`; the manifest uses the light set
   (manifests have no dark variant). Logo: `components/qg-logo.tsx`; font Inter, self-hosted.
 - **Design rules**: fields and lists sit on the surface colour (`bg-card`), never transparent on the

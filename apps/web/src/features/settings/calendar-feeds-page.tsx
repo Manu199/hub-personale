@@ -39,7 +39,7 @@ import {
 import { errorMessage } from '@/lib/api';
 import { formatRelative } from '@/lib/format';
 import { IconSwap } from '@/lib/motion';
-import { QGAnimatedMark, QGSaving } from '@/components/qg-motion';
+import { QGEmpty, QGSaving } from '@/components/qg-motion';
 
 /** Private .ics addresses to subscribe to from the phone's calendar app. */
 export function CalendarFeedsPage() {
@@ -80,10 +80,9 @@ export function CalendarFeedsPage() {
       <QueryState query={feeds} label="i feed">
         {(list) =>
           list.length === 0 ? (
-            <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed py-10 text-center text-sm text-muted-foreground">
-              <QGAnimatedMark variant="idle" size={36} />
+            <QGEmpty className="rounded-xl border border-dashed py-10 text-center text-sm text-muted-foreground">
               <p>Nessun feed attivo.</p>
-            </div>
+            </QGEmpty>
           ) : (
             <ul className="divide-y rounded-xl border bg-card">
               {list.map((feed) => (

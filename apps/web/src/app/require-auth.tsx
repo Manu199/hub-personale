@@ -1,7 +1,7 @@
 import { AlertTriangle, RotateCcw } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Navigate, useLocation } from 'react-router';
-import { QGAnimatedMark } from '@/components/qg-motion';
+import { QGSplash } from '@/components/qg-motion';
 import { Button } from '@/components/ui/button';
 import { useQueryClient } from '@tanstack/react-query';
 import { useSessionState, wasExplicitLogout } from '@/features/auth/api';
@@ -14,10 +14,13 @@ export function RequireAuth({ children }: { children: ReactNode }) {
   const location = useLocation();
   const queryClient = useQueryClient();
 
-  if (session.isPending) return <SplashScreen />;
+  const splash = <QGSplash ready={!session.isPending} />;
+  // The splash in index.html stays on screen while the session is checked.
+  if (session.isPending) return splash;
   if (session.isError) {
     return (
       <div className="flex min-h-dvh flex-col">
+        {splash}
         <OfflineBanner />
         <div className="flex flex-1 flex-col items-center justify-center gap-4 px-4 text-center">
           <AlertTriangle className="size-8 text-destructive" aria-hidden />
@@ -39,23 +42,10 @@ export function RequireAuth({ children }: { children: ReactNode }) {
       next === '/' || wasExplicitLogout(queryClient) ? '' : `?next=${encodeURIComponent(next)}`;
     return <Navigate to={`/login${query}`} replace />;
   }
-  return children;
-}
-
-/** Same look as the static one in index.html, which is on screen before React loads. */
-function SplashScreen() {
   return (
-    <div
-      className="flex min-h-dvh items-center justify-center"
-      role="status"
-      aria-label="Caricamento in corso"
-    >
-      <span className="qg-splash">
-        <QGAnimatedMark variant="still" size={56} />
-        <span className="qg-splash-name text-[23.5px] leading-none font-semibold tracking-[-0.01em]">
-          Quartier Generale
-        </span>
-      </span>
-    </div>
+    <>
+      {splash}
+      {children}
+    </>
   );
 }

@@ -452,6 +452,7 @@ export function CalendarPage() {
 
       <div
         className="qg-calendar"
+        data-no-swipe
         data-view={view}
         aria-busy={occurrences.isFetching || schoolEvents.isFetching}
       >

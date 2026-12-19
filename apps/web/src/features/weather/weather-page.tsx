@@ -101,7 +101,11 @@ function SectionCard({
 function HoursCard({ hours }: { hours: WeatherDetails['hours'] }) {
   return (
     <SectionCard title="Prossime 24 ore">
-      <ul className="-mx-1 flex gap-1 overflow-x-auto pb-1" aria-label="Previsioni ora per ora">
+      <ul
+        className="-mx-1 flex gap-1 overflow-x-auto pb-1"
+        aria-label="Previsioni ora per ora"
+        data-no-swipe
+      >
         {hours.map((hour, index) => {
           const kind = describeWeather(hour.code);
           const Icon = weatherIcon(kind.icon, hour.isDay);

@@ -38,6 +38,7 @@ export function SettingsLayout() {
         <nav
           ref={strip}
           aria-label="Sezioni delle impostazioni"
+          data-no-swipe
           className="scrollbar-none relative -mx-4 overflow-x-auto px-4 md:-mx-8 md:px-8 lg:sticky lg:top-8 lg:mx-0 lg:self-start lg:overflow-visible lg:px-0"
         >
           <ul className="flex w-max gap-1 rounded-lg bg-muted p-1 lg:w-auto lg:flex-col lg:gap-0.5 lg:bg-transparent lg:p-0">

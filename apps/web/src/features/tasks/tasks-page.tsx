@@ -24,7 +24,7 @@ import { AnimatedItem, AnimatedList, SelectionIndicator } from '@/lib/motion';
 import { cn } from '@/lib/utils';
 import { useCompleteTask, useCreateTask, useTaskProjects, useTasks } from './api';
 import { TaskDialog } from './task-dialog';
-import { QGAnimatedMark, QGSaving } from '@/components/qg-motion';
+import { QGEmpty, QGSaving } from '@/components/qg-motion';
 
 const ALL_PROJECTS = '__all__';
 const PRIORITY_COLORS = ['', 'text-primary', 'text-warning', 'text-destructive'];
@@ -133,12 +133,11 @@ export function TasksPage() {
       <QueryState query={tasks} label="le attività">
         {(list) =>
           list.length === 0 ? (
-            <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed py-12 text-center text-sm text-muted-foreground">
-              <QGAnimatedMark variant="idle" size={36} />
+            <QGEmpty className="rounded-xl border border-dashed py-12 text-center text-sm text-muted-foreground">
               <p>
                 {status === 'open' ? 'Niente da fare. Goditela!' : 'Nessuna attività completata.'}
               </p>
-            </div>
+            </QGEmpty>
           ) : status === 'done' ? (
             <TaskList tasks={list} onOpen={(uid) => setEditing({ uid })} />
           ) : (

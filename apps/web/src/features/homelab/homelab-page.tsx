@@ -64,7 +64,7 @@ import {
   useReorderServices,
   useSaveService,
 } from './api';
-import { QGAnimatedMark, QGSaving } from '@/components/qg-motion';
+import { QGEmpty, QGSaving } from '@/components/qg-motion';
 
 const STATUS_TEXT: Record<Service['status'], string> = {
   up: 'Online',
@@ -107,8 +107,7 @@ export function HomelabPage() {
                 Servizi
               </h2>
               {data.services.length === 0 ? (
-                <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed px-4 py-10 text-center text-sm text-muted-foreground">
-                  <QGAnimatedMark variant="idle" size={36} />
+                <QGEmpty className="rounded-xl border border-dashed px-4 py-10 text-center text-sm text-muted-foreground">
                   <p>
                     Nessun servizio. Aggiungi Nextcloud, Immich, Nginx Proxy Manager… con il loro
                     indirizzo nella rete di casa.
@@ -117,7 +116,7 @@ export function HomelabPage() {
                     <Plus aria-hidden />
                     Aggiungi il primo
                   </Button>
-                </div>
+                </QGEmpty>
               ) : (
                 <ul className="space-y-3" aria-label="Servizi">
                   {data.services.map((service, index) => (

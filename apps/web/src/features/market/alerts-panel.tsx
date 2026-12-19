@@ -29,7 +29,7 @@ import { errorMessage } from '@/lib/api';
 import { formatDateTime } from '@/lib/format';
 import { useAlerts, useCreateAlert, useDeleteAlert, useToggleAlert } from './api';
 import { formatDecimal } from './format';
-import { QGAnimatedMark, QGSaving } from '@/components/qg-motion';
+import { QGEmpty, QGSaving } from '@/components/qg-motion';
 
 const KIND_LABELS: Record<PriceAlert['kind'], string> = {
   above: 'Sale sopra',
@@ -64,10 +64,9 @@ export function AlertsPanel({ symbol }: { symbol?: string }) {
       <QueryState query={alerts} label="gli avvisi">
         {(list) =>
           list.length === 0 ? (
-            <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed py-8 text-center text-sm text-muted-foreground">
-              <QGAnimatedMark variant="idle" size={36} />
+            <QGEmpty className="rounded-xl border border-dashed py-8 text-center text-sm text-muted-foreground">
               <p>Nessun avviso.</p>
-            </div>
+            </QGEmpty>
           ) : (
             <ul className="divide-y rounded-xl border bg-card">
               {list.map((alert) => (

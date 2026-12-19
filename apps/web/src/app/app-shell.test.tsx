@@ -49,11 +49,22 @@ describe('app shell', () => {
     ).not.toBeInTheDocument();
     await userEvent.click(within(bottomBar!).getByRole('button', { name: 'Altro' }));
     const sheet = await screen.findByRole('dialog', { name: 'Altre sezioni' });
+    // The kit's sheet: each section is a tile that closes the sheet and navigates.
     expect(within(sheet).getByRole('link', { name: 'Impostazioni' })).toBeInTheDocument();
-    expect(within(sheet).getByRole('link', { name: 'Drive' })).toBeInTheDocument();
+    await userEvent.click(within(sheet).getByRole('link', { name: 'Drive' }));
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog', { name: 'Altre sezioni' })).not.toBeInTheDocument();
+    });
+    expect(await screen.findByRole('heading', { name: 'Drive' })).toBeInTheDocument();
+    await userEvent.click(within(bottomBar!).getByRole('button', { name: 'Altro' }));
+    const again = await screen.findByRole('dialog', { name: 'Altre sezioni' });
+    expect(within(again).getByRole('link', { name: 'Drive' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
     // Phones have no sidebar: theme and logout live in the sheet.
-    expect(within(sheet).getByRole('group', { name: 'Tema' })).toBeInTheDocument();
-    expect(within(sheet).getByRole('button', { name: 'Esci' })).toBeInTheDocument();
+    expect(within(again).getByRole('group', { name: 'Tema' })).toBeInTheDocument();
+    expect(within(again).getByRole('button', { name: 'Esci' })).toBeInTheDocument();
   });
 
   it('groups the sidebar and shrinks it to icons, with the [ key too', async () => {

@@ -47,7 +47,7 @@ export function DiaryHeatmap({
 
   return (
     <figure className="space-y-2">
-      <div className="overflow-x-auto pb-1">
+      <div className="overflow-x-auto pb-1" data-no-swipe>
         <svg
           width={width}
           height={height}

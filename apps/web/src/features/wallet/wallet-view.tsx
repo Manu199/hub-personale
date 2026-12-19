@@ -38,7 +38,7 @@ import {
   useWalletOverview,
   useWalletStatus,
 } from './api';
-import { QGAnimatedMark, QGSaving } from '@/components/qg-motion';
+import { QGAnimatedMark, QGEmpty, QGSaving } from '@/components/qg-motion';
 
 /** Formats a signed amount in another currency («−12,30 USD»). */
 function formatMoney(cents: number, currency: string): string {
@@ -203,10 +203,9 @@ function MonthDetail({ data }: { data: WalletMonth }) {
       {data.stale && <Stale fetchedAt={data.fetchedAt} />}
 
       {data.records.length === 0 && data.byCategory.length === 0 ? (
-        <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed px-4 py-10 text-center text-sm text-muted-foreground">
-          <QGAnimatedMark variant="idle" size={36} />
+        <QGEmpty className="rounded-xl border border-dashed px-4 py-10 text-center text-sm text-muted-foreground">
           <p>Nessun movimento in Wallet in questo mese.</p>
-        </div>
+        </QGEmpty>
       ) : (
         <div className="grid gap-4 md:grid-cols-[1fr_1.4fr]">
           <Card>

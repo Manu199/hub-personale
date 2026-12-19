@@ -76,7 +76,7 @@ function BarChart({
   const max = Math.max(1, ...days.map((day) => day.count));
   const total = days.reduce((sum, day) => sum + day.count, 0);
   return (
-    <Card>
+    <Card data-no-swipe>
       <CardHeader>
         <CardTitle className="text-base">{title}</CardTitle>
         <p className="text-sm text-muted-foreground">

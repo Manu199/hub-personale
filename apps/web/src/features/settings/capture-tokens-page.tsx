@@ -30,7 +30,7 @@ import { errorMessage } from '@/lib/api';
 import { formatRelative } from '@/lib/format';
 import { useCaptureTokens, useCreateCaptureToken, useRevokeCaptureToken } from './capture-api';
 import { IconSwap } from '@/lib/motion';
-import { QGAnimatedMark, QGSaving } from '@/components/qg-motion';
+import { QGEmpty, QGSaving } from '@/components/qg-motion';
 
 /** Personal tokens for POST /api/capture (iOS Shortcuts, scripts, other devices). */
 export function CaptureTokensPage() {
@@ -93,10 +93,9 @@ export function CaptureTokensPage() {
       <QueryState query={tokens} label="i token">
         {(list) =>
           list.length === 0 ? (
-            <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed py-10 text-center text-sm text-muted-foreground">
-              <QGAnimatedMark variant="idle" size={36} />
+            <QGEmpty className="rounded-xl border border-dashed py-10 text-center text-sm text-muted-foreground">
               <p>Nessun token attivo.</p>
-            </div>
+            </QGEmpty>
           ) : (
             <ul className="divide-y rounded-xl border bg-card">
               {list.map((token) => (
@@ -190,7 +189,7 @@ function CaptureHelp() {
         </div>
         <div className="space-y-1">
           <p className="font-medium">Da terminale</p>
-          <pre className="overflow-x-auto rounded-lg bg-muted p-3 font-mono text-xs">
+          <pre data-no-swipe className="overflow-x-auto rounded-lg bg-muted p-3 font-mono text-xs">
             {`curl -X POST ${endpoint} \\
   -H "Authorization: Bearer qgc_…" \\
   -H "Content-Type: application/json" \\

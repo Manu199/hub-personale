@@ -49,7 +49,7 @@ test('calendar: weekday series in all views and in the .ics feed', async ({ page
   await expect(lessons).toHaveCount(1);
   await showView('Mese');
   await expect(lessons.first()).toBeVisible();
-  expect(await lessons.count()).toBeGreaterThanOrEqual(5);
+  await expect.poll(() => lessons.count()).toBeGreaterThanOrEqual(5);
 
   // --- Private feed -------------------------------------------------------------------------
   await page.goto('/impostazioni/calendario');

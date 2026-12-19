@@ -31,7 +31,7 @@ import { useDeletePosition, usePortfolio, useSavePosition } from './api';
 import { formatDecimal, formatEur, formatPrice } from './format';
 import { QuoteBadges } from './quote-parts';
 import { changeClass } from './style';
-import { QGAnimatedMark, QGSaving } from '@/components/qg-motion';
+import { QGEmpty, QGSaving } from '@/components/qg-motion';
 
 export function PortfolioPanel() {
   const portfolio = usePortfolio();
@@ -74,12 +74,11 @@ export function PortfolioPanel() {
             </Button>
           </div>
           {data.positions.length === 0 ? (
-            <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed py-12 text-center text-sm text-muted-foreground">
-              <QGAnimatedMark variant="idle" size={36} />
+            <QGEmpty className="rounded-xl border border-dashed py-12 text-center text-sm text-muted-foreground">
               <p>
                 Nessuna posizione. Aggiungi le azioni che possiedi per seguirne valore e rendimento.
               </p>
-            </div>
+            </QGEmpty>
           ) : (
             <ul className="divide-y rounded-xl border bg-card">
               {data.positions.map((position) => (

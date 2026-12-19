@@ -45,7 +45,7 @@ import {
 import { RecurrenceEditor } from './recurrence-editor';
 import { RemindersEditor } from './reminders-editor';
 import { ScopeDialog } from './scope-dialog';
-import { QGSaving } from '@/components/qg-motion';
+import { QGError, QGSaving } from '@/components/qg-motion';
 
 export type EventDialogTarget =
   | { kind: 'new'; slot: { allDay: boolean; start: string; end: string } }
@@ -427,7 +427,12 @@ function EventForm({
             Annulla
           </Button>
           <Button type="submit" disabled={values.title.trim() === '' || pending}>
-            {(create.isPending || update.isPending) && <QGSaving />}
+            {/* Saving → saved (toast, the dialog closes) or failed (the mark shakes here). */}
+            {create.isPending || update.isPending ? (
+              <QGSaving />
+            ) : create.isError || update.isError ? (
+              <QGError playKey={Math.max(create.submittedAt, update.submittedAt)} />
+            ) : null}
             Salva
           </Button>
         </div>

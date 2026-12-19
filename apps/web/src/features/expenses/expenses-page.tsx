@@ -60,7 +60,7 @@ import { cn } from '@/lib/utils';
 import { WalletView } from '@/features/wallet/wallet-view';
 import { useDeleteExpense, useExpenseMonth, useSaveExpense } from './api';
 import { isMonth, monthLabel, shiftMonth, shortMonthLabel } from './months';
-import { QGAnimatedMark, QGSaving } from '@/components/qg-motion';
+import { QGEmpty, QGSaving } from '@/components/qg-motion';
 
 export function ExpensesPage() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -244,14 +244,13 @@ function MonthView({
       </div>
 
       {summary.expenses.length === 0 ? (
-        <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed px-4 py-10 text-center text-sm text-muted-foreground">
-          <QGAnimatedMark variant="idle" size={36} />
+        <QGEmpty className="rounded-xl border border-dashed px-4 py-10 text-center text-sm text-muted-foreground">
           <p>Nessuna spesa in questo mese.</p>
           <Button variant="outline" onClick={onAdd}>
             <Plus aria-hidden />
             Aggiungi una spesa
           </Button>
-        </div>
+        </QGEmpty>
       ) : (
         <div className="grid gap-4 md:grid-cols-[1fr_1.4fr]">
           <Card>
@@ -326,7 +325,7 @@ function MonthView({
 function TrendChart({ trend }: { trend: ExpenseMonth['trend'] }) {
   const max = Math.max(1, ...trend.map((item) => item.totalCents));
   return (
-    <Card>
+    <Card data-no-swipe>
       <CardHeader>
         <CardTitle className="text-sm font-medium text-muted-foreground">
           Ultimi {trend.length} mesi

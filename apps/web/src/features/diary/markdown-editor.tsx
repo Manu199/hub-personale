@@ -130,6 +130,7 @@ export function MarkdownEditor({
 
   return (
     <CodeMirror
+      data-no-swipe
       value={value}
       onChange={onChange}
       extensions={extensions}

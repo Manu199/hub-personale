@@ -65,7 +65,7 @@ import {
   useUpdateBookmark,
 } from './api';
 import { formatTags, parseTagInput } from './tags';
-import { QGAnimatedMark, QGSaving } from '@/components/qg-motion';
+import { QGEmpty, QGSaving } from '@/components/qg-motion';
 
 const STATUS_LABELS: Record<BookmarkStatus, string> = {
   unread: 'Da leggere',
@@ -186,10 +186,9 @@ function EmptyState({ status, filtered }: { status: BookmarkStatus; filtered: bo
   else if (status === 'unread') message = 'Hai letto tutto. Ottimo lavoro!';
   else if (status === 'read') message = 'Nessun link segnato come letto.';
   return (
-    <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed px-4 py-10 text-center text-sm text-muted-foreground">
-      <QGAnimatedMark variant="idle" size={36} />
+    <QGEmpty className="rounded-xl border border-dashed px-4 py-10 text-center text-sm text-muted-foreground">
       <p>{message}</p>
-    </div>
+    </QGEmpty>
   );
 }
 

@@ -9,17 +9,11 @@ import {
   Sun,
 } from 'lucide-react';
 import { useCallback, useState } from 'react';
-import { NavLink, Outlet, useLocation, useNavigation } from 'react-router';
+import { NavLink, useLocation, useNavigate, useNavigation } from 'react-router';
 import { APP_NAME } from '@qg/shared';
 import { QGLogo, QGMark } from '@/components/qg-logo';
 import { Button } from '@/components/ui/button';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog';
+import { QGBottomSheet, QGSheetGrid, QGSheetItem } from '@/components/qg-bottom-sheet';
 import { useLogout } from '@/features/auth/api';
 import { cn } from '@/lib/utils';
 import { UploadPanel } from '@/features/drive/upload-panel';
@@ -29,8 +23,10 @@ import { usePlayer } from '@/features/music/player-context';
 import { openCommandPalette, paletteShortcutLabel } from '@/lib/command-palette';
 import { useLiveConnection } from '@/lib/live';
 import { QGTopProgress } from '@/components/qg-motion';
-import { IconSwap, MotionProvider, PageTransition, SelectionIndicator } from '@/lib/motion';
-import { useDragToClose } from '@/lib/drag-to-close';
+import { IconSwap, MotionProvider, SelectionIndicator } from '@/lib/motion';
+import { QGPageTransition, QGTabIndicator } from '@/lib/page-transition';
+import { useIsMobile, useSwipeTabs } from '@/lib/tabs';
+import { PullToRefresh } from '@/lib/pull-to-refresh';
 import { usePageReloads, useReloadOnReselect } from '@/lib/page-reload';
 import { toggleSidebar, useSidebarCollapsed } from '@/lib/sidebar';
 import { CommandPalette } from './command-palette';
@@ -60,12 +56,22 @@ function Shell() {
   // One live connection (SSE) for the whole app: prices now, more later.
   useLiveConnection();
   const playerVisible = usePlayer().current !== null;
-  // One animation per section: moving inside a section (an entry, a symbol) keeps the page.
-  const section = useLocation().pathname.split('/')[1] ?? '';
+  const { pathname } = useLocation();
+  // One page per section: moving inside a section (an entry, a symbol) keeps the page.
+  const section = pathname.split('/')[1] ?? '';
   const navigation = useNavigation();
+  const navigate = useNavigate();
   const reloads = usePageReloads();
+  const mobile = useIsMobile();
+  const goTo = useCallback(
+    (to: string) => {
+      void navigate(to);
+    },
+    [navigate],
+  );
+  useSwipeTabs(mobile, pathname, goTo);
   return (
-    <div className="flex min-h-dvh flex-col md:flex-row">
+    <div className="flex h-dvh flex-col overflow-hidden md:flex-row">
       <a
         href="#main"
         className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:bg-background focus:px-3 focus:py-2 focus:shadow"
@@ -74,22 +80,32 @@ function Shell() {
       </a>
       <QGTopProgress active={navigation.state !== 'idle'} />
       <Sidebar />
-      <div className="flex min-w-0 flex-1 flex-col">
+      <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
         <OfflineBanner />
         <MobileHeader />
-        <main
-          id="main"
-          className={cn(
-            '@container mx-auto w-full max-w-6xl flex-1 px-4 pt-4 md:px-8 md:pt-8 xl:px-10',
-            playerVisible
-              ? 'pb-[calc(10rem+env(safe-area-inset-bottom))] md:pb-28'
-              : 'pb-[calc(5rem+env(safe-area-inset-bottom))] md:pb-8',
-          )}
-        >
-          <PageTransition pageKey={section} reloadKey={reloads}>
-            <Outlet />
-          </PageTransition>
-        </main>
+        <div className="relative flex min-h-0 flex-1 flex-col">
+          <PullToRefresh enabled={mobile && PULL_SECTIONS.has(section)} />
+          <QGPageTransition
+            pageKey={`${section}#${String(reloads)}`}
+            pathname={pathname}
+            renderPage={(outlet, leaving) => (
+              <main
+                id={leaving ? undefined : 'main'}
+                inert={leaving}
+                aria-hidden={leaving || undefined}
+                data-page={section === '' ? 'home' : section}
+                className={cn(
+                  'qg-page-body @container mx-auto w-full max-w-6xl px-4 pt-4 md:px-8 md:pt-8 xl:px-10',
+                  playerVisible
+                    ? 'pb-[calc(10rem+env(safe-area-inset-bottom))] md:pb-28'
+                    : 'pb-[calc(5rem+env(safe-area-inset-bottom))] md:pb-8',
+                )}
+              >
+                {outlet}
+              </main>
+            )}
+          />
+        </div>
       </div>
       <BottomNav />
       <PlayerBar />
@@ -100,6 +116,9 @@ function Shell() {
     </div>
   );
 }
+
+/** Sections with pull to refresh on phones: Oggi, Diario, Calendario. */
+const PULL_SECTIONS = new Set(['', 'diario', 'calendario']);
 
 function Logo({ compact = false }: { compact?: boolean }) {
   return (
@@ -297,7 +316,7 @@ function ThemeCycle() {
 
 function MobileHeader() {
   return (
-    <header className="sticky top-0 z-20 border-b bg-background/85 pt-[env(safe-area-inset-top)] backdrop-blur md:hidden">
+    <header className="relative z-20 shrink-0 border-b bg-background pt-[env(safe-area-inset-top)] md:hidden">
       <div className="flex h-12 items-center justify-between px-4">
         <Logo />
         <div className="flex items-center gap-1">
@@ -328,6 +347,7 @@ function BottomNav() {
       aria-label="Sezioni"
       className="fixed inset-x-0 bottom-0 z-20 border-t bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
     >
+      <QGTabIndicator pathname={location.pathname} />
       <ul className="flex">
         {NAV_ITEMS.filter((item) => item.bottomBar).map(({ to, label, icon: Icon, end }) => (
           <li key={to} className="flex-1">
@@ -337,18 +357,8 @@ function BottomNav() {
               onClick={reloadOnReselect(to)}
               className={({ isActive }) => itemClass(isActive)}
             >
-              {({ isActive }) => (
-                <>
-                  {isActive && (
-                    <SelectionIndicator
-                      layoutId="bottom-nav-active"
-                      className="top-0 bottom-auto mx-auto h-0.5 w-8 rounded-full bg-primary"
-                    />
-                  )}
-                  <Icon className="size-5" aria-hidden />
-                  {label}
-                </>
-              )}
+              <Icon className="size-5" aria-hidden />
+              {label}
             </NavLink>
           </li>
         ))}
@@ -372,7 +382,11 @@ function BottomNav() {
   );
 }
 
-/** "Altro" on phones: every other section as a big tile, plus theme and logout (no sidebar there). */
+/**
+ * "Altro" on phones: every other section as a tile, plus theme and logout (no sidebar there),
+ * in the navigation kit's bottom sheet. Tapping a section closes the sheet and navigates at
+ * the same moment, so the new page comes in while the sheet goes down.
+ */
 function MoreSheet({
   open,
   onOpenChange,
@@ -381,46 +395,18 @@ function MoreSheet({
   onOpenChange: (open: boolean) => void;
 }) {
   const logout = useLogout();
+  const { pathname } = useLocation();
   const others = NAV_ITEMS.filter((item) => !item.bottomBar);
   const close = useCallback(() => {
     onOpenChange(false);
   }, [onOpenChange]);
-  const dragRef = useDragToClose(close);
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent
-        ref={dragRef}
-        className="top-auto bottom-0 left-0 max-h-[85dvh] max-w-none translate-x-0 translate-y-0 gap-5 overflow-y-auto rounded-t-2xl rounded-b-none px-4 pt-3 pb-[calc(1rem+env(safe-area-inset-bottom))] data-open:zoom-in-100 data-open:slide-in-from-bottom-8 data-closed:zoom-out-100 data-closed:slide-out-to-bottom-8 sm:max-w-none md:hidden"
-      >
-        <div className="mx-auto h-1 w-10 rounded-full bg-muted-foreground/40" aria-hidden />
-        <DialogHeader>
-          <DialogTitle>Altre sezioni</DialogTitle>
-          <DialogDescription className="sr-only">
-            Le sezioni che non stanno nella barra in basso, il tema e l&apos;uscita.
-          </DialogDescription>
-        </DialogHeader>
-        <ul className="grid grid-cols-3 gap-2">
-          {others.map(({ to, label, icon: Icon, end }) => (
-            <li key={to}>
-              <NavLink
-                to={to}
-                end={end ?? false}
-                onClick={close}
-                className={({ isActive }) =>
-                  cn(
-                    'flex min-h-20 flex-col items-center justify-center gap-1.5 rounded-xl border bg-card px-1 text-center text-sm font-medium transition-colors',
-                    'focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none active:bg-accent',
-                    isActive ? 'border-primary text-primary' : 'text-foreground',
-                  )
-                }
-              >
-                <Icon className="size-6" aria-hidden />
-                {label}
-              </NavLink>
-            </li>
-          ))}
-        </ul>
-        <div className="flex items-center justify-between gap-2 border-t pt-4">
+    <QGBottomSheet
+      open={open}
+      onClose={close}
+      title="Altre sezioni"
+      footer={
+        <>
           <ThemeToggle />
           <Button
             variant="outline"
@@ -432,8 +418,21 @@ function MoreSheet({
             {logout.isPending ? <QGSaving /> : <LogOut aria-hidden />}
             Esci
           </Button>
-        </div>
-      </DialogContent>
-    </Dialog>
+        </>
+      }
+    >
+      <QGSheetGrid label="Sezioni">
+        {others.map(({ to, label, icon: Icon }) => (
+          <QGSheetItem
+            key={to}
+            to={to}
+            icon={<Icon className="size-6" aria-hidden />}
+            label={label}
+            current={pathname === to || pathname.startsWith(`${to}/`)}
+            onSelect={close}
+          />
+        ))}
+      </QGSheetGrid>
+    </QGBottomSheet>
   );
 }

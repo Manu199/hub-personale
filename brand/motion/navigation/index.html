@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Menu e pagine di QG</title>
+<meta name="claude:search" content="Demo interattiva delle animazioni di navigazione di QG, Quartier Generale: apertura e chiusura del menu a comparsa Altre sezioni dal basso, con trascinamento per chiuderlo, e scorrimento laterale tra le pagine quando si cambia scheda nella barra in basso. Si prova dentro un telefono simulato, toccando le schede o facendo swipe. Simile alle transizioni di un'app iOS o Android.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="../../code/qg-theme.css">
+<style>
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--qg-bg);color:var(--qg-text);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button:focus-visible{outline:3px solid var(--qg-focus);outline-offset:2px;border-radius:12px}
+svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.wrap{max-width:1100px;margin:0 auto;padding:40px 24px;display:grid;grid-template-columns:minmax(0,1fr) 390px;gap:56px;align-items:center}
+.intro h1{font-size:clamp(32px,4.5vw,48px);line-height:1.05;letter-spacing:-.02em;margin:0 0 16px;font-weight:600}
+.intro p{color:var(--qg-text-muted);margin:0 0 14px;max-width:52ch}
+.intro ul{margin:0;padding-left:20px;color:var(--qg-text-muted)}.intro li{margin:6px 0}
+.intro b{color:var(--qg-text);font-weight:600}
+.phone{position:relative;width:390px;height:780px;border-radius:44px;border:10px solid #050b0c;background:var(--qg-bg);overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,.35)}
+@media(max-width:860px){.wrap{grid-template-columns:1fr;padding:0}.intro{padding:24px 20px 8px}.phone{width:100%;height:100svh;border:0;border-radius:0;box-shadow:none}}
+</style>
+<div class="wrap">
+<section class="intro">
+<h1>Menu e cambio pagina</h1>
+<p>Prova le animazioni nel telefono: tocca <b>Altro</b> per aprire il menu, chiudilo con la X, toccando fuori o <b>trascinandolo verso il basso</b>.</p>
+<ul>
+<li>Le schede in basso scorrono <b>a destra o a sinistra</b> in base a dove vai.</li>
+<li>Puoi anche fare <b>swipe orizzontale</b> sulla pagina per passare alla scheda vicina.</li>
+<li>Le sezioni del menu (Abitudini, Drive…) entrano da destra come una pagina nuova.</li>
+</ul>
+</section>
+
+<style>
+.app{position:absolute;inset:0;display:flex;flex-direction:column}
+.top{display:flex;align-items:center;gap:10px;padding:16px 18px 10px;font-weight:600;font-size:16px}
+.top svg.logo{width:26px;height:24px}
+.top .sp{flex:1}
+.pages{position:relative;flex:1;overflow:hidden;touch-action:pan-y}
+.page{position:absolute;inset:0;overflow-y:auto;padding:6px 16px 24px;background:var(--qg-bg);will-change:transform}
+.page h2{font-size:26px;letter-spacing:-.01em;margin:4px 0 2px;font-weight:600}
+.page .sub{color:var(--qg-text-muted);margin:0 0 16px;font-size:14px}
+.card{background:var(--qg-surface);border:1px solid var(--qg-border);border-radius:16px;padding:14px 16px;margin-bottom:12px}
+.card h3{margin:0 0 6px;font-size:15px;font-weight:600}
+.card p{margin:0;color:var(--qg-text-muted);font-size:14px}
+.line{height:12px;border-radius:6px;background:var(--qg-surface-2);margin-top:10px}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-top:8px}
+.cal span{aspect-ratio:1;border-radius:10px;background:var(--qg-surface-2);display:grid;place-items:center;font-size:12px;color:var(--qg-text-muted)}
+.cal span.on{background:var(--qg-primary);color:var(--qg-on-primary);font-weight:600}
+.sample{font-size:12px;color:var(--qg-text-muted);text-align:center;margin-top:8px}
+.nav{position:relative;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border-top:1px solid var(--qg-border);background:var(--qg-surface);padding:8px 4px calc(10px + env(safe-area-inset-bottom))}
+.nav button{display:grid;justify-items:center;gap:3px;font-size:11px;color:var(--qg-text-muted);min-height:48px;padding-top:4px;transition:color .2s}
+.nav button[aria-current=page]{color:var(--qg-primary)}
+.nav button:active svg{transform:scale(.88)}
+.nav svg{transition:transform .15s}
+.ind{position:absolute;top:-1px;left:0;height:3px;width:calc(20% - 28px);margin-left:14px;border-radius:0 0 3px 3px;background:var(--qg-primary);transition:transform .38s cubic-bezier(.32,.72,0,1)}
+</style>
+<div class="phone" id="phone">
+<div class="app">
+<div class="top"><svg class="logo" viewBox="0 0 248 228" aria-hidden="true"><rect x="18" y="158" width="230" height="70" rx="35" fill="var(--qg-layer-bot)"/><rect x="9" y="79" width="230" height="70" rx="35" fill="var(--qg-layer-mid)"/><rect x="0" y="0" width="230" height="70" rx="35" fill="var(--qg-layer-top)"/></svg>Quartier Generale<span class="sp"></span></div>
+<div class="pages" id="pages"></div>
+<nav class="nav" id="nav" aria-label="Navigazione principale"><span class="ind" id="ind"></span></nav>
+</div>
+
+<style>
+.backdrop{position:absolute;inset:0;background:rgba(3,10,11,.55);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);opacity:0;z-index:10}
+.sheet{position:absolute;left:0;right:0;bottom:0;z-index:11;background:var(--qg-surface);border-radius:22px 22px 0 0;border-top:1px solid var(--qg-border);padding:8px 14px calc(14px + env(safe-area-inset-bottom));transform:translateY(100%);touch-action:none;box-shadow:0 -10px 40px rgba(0,0,0,.25)}
+.backdrop[hidden],.sheet[hidden]{display:none}
+.handle{width:40px;height:5px;border-radius:3px;background:var(--qg-border);margin:4px auto 10px}
+.shead{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.shead h2{margin:0;font-size:16px;font-weight:600}
+.x{width:44px;height:44px;display:grid;place-items:center;border-radius:12px;color:var(--qg-text-muted)}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.tile{display:grid;justify-items:center;gap:6px;padding:14px 4px;border-radius:14px;background:var(--qg-surface-2);font-size:13px;transition:transform .12s,background .2s}
+.tile:active{transform:scale(.95);background:var(--qg-primary-soft)}
+.sfoot{display:flex;justify-content:space-between;align-items:center;margin-top:14px;padding-top:12px;border-top:1px solid var(--qg-border)}
+.themes{display:flex;gap:4px}.themes button,.out{min-width:44px;height:44px;display:grid;place-items:center;border-radius:12px;color:var(--qg-text-muted)}
+.out{display:flex;gap:6px;padding:0 12px;font-size:14px}
+</style>
+<div class="backdrop" id="backdrop" hidden></div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="stitle" hidden>
+<div class="handle"></div>
+<div class="shead"><h2 id="stitle">Altre sezioni</h2><button class="x" id="sx" aria-label="Chiudi"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+<div class="grid" id="grid"></div>
+<div class="sfoot"><div class="themes"><button aria-label="Tema chiaro"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button><button aria-label="Tema scuro"><svg class="i" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 019.5 4a8 8 0 1010.5 10.5z"/></svg></button><button aria-label="Tema di sistema"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg></button></div><button class="out"><svg class="i" viewBox="0 0 24 24"><path d="M15 4h3a2 2 0 012 2v12a2 2 0 01-2 2h-3M10 16l-4-4 4-4M6 12h10"/></svg>Esci</button></div>
+</div>
+</div>
+</div>
+
+<script>
+{
+const I = {
+  oggi:'<path d="M4 11l8-6 8 6v8a1 1 0 01-1 1h-4v-5h-6v5H5a1 1 0 01-1-1z"/>',
+  diario:'<path d="M6 4h10l2 2v14H6z"/><path d="M9 9h6M9 13h6"/>',
+  calendario:'<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/>',
+  attivita:'<path d="M10 7h10M10 12h10M10 17h10M4 7l1.5 1.5L8 6M4 13l1.5 1.5L8 12"/>',
+  altro:'<rect x="4" y="4" width="6" height="6" rx="1.5"/><rect x="14" y="4" width="6" height="6" rx="1.5"/><rect x="4" y="14" width="6" height="6" rx="1.5"/><rect x="14" y="14" width="6" height="6" rx="1.5"/>',
+  abitudini:'<path d="M17 3l3 3-3 3M4 11V9a3 3 0 013-3h13M7 21l-3-3 3-3M20 13v2a3 3 0 01-3 3H4"/>',
+  ripasso:'<path d="M3 9l9-4 9 4-9 4z"/><path d="M7 11v4c3 2 7 2 10 0v-4"/>',
+  drive:'<path d="M4 14l2-8h12l2 8v4a1 1 0 01-1 1H5a1 1 0 01-1-1z"/><path d="M4 14h16M16 17h1"/>',
+  mercati:'<path d="M4 19h16M5 15l4-4 3 3 6-7"/>',
+  musica:'<path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/>',
+  segnalibri:'<path d="M7 3h10v18l-5-4-5 4z"/>',
+  spese:'<rect x="4" y="6" width="16" height="13" rx="2"/><path d="M4 10h16M16 14h1"/>',
+  lavoro:'<rect x="4" y="7" width="16" height="12" rx="2"/><path d="M9 7V5h6v2M4 12h16"/>',
+  homelab:'<rect x="4" y="4" width="16" height="7" rx="1.5"/><rect x="4" y="13" width="16" height="7" rx="1.5"/><path d="M8 7.5h1M8 16.5h1"/>',
+  impostazioni:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/>'
+};
+const icon = k => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${I[k]}</svg>`;
+const TABS = [['oggi','Oggi'],['diario','Diario'],['calendario','Calendario'],['attivita','Attività'],['altro','Altro']];
+const SECTIONS = [['abitudini','Abitudini'],['ripasso','Ripasso'],['drive','Drive'],['mercati','Mercati'],['musica','Musica'],['segnalibri','Segnalibri'],['spese','Spese'],['lavoro','Lavoro'],['homelab','Homelab'],['impostazioni','Impostazioni']];
+const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+const EASE = 'cubic-bezier(.32,.72,0,1)';
+
+/* contenuti di esempio */
+const lines = n => Array.from({length:n},(_, i)=>`<div class="line" style="width:${90 - i*17}%"></div>`).join('');
+const PAGES = {
+  oggi:()=>`<h2>Buonasera</h2><p class="sub">Sabato 19 dicembre</p><div class="card"><h3>Cattura rapida</h3>${lines(1)}</div><div class="card"><h3>Meteo</h3><p>8° · pioggia debole</p></div><div class="card"><h3>Impegni</h3><p>Nessun impegno oggi.</p></div><p class="sample">Contenuti di esempio</p>`,
+  diario:()=>`<h2>Diario</h2><p class="sub">3 voci questa settimana</p>${['Cose imparate','Appunti','Idee'].map(t=>`<div class="card"><h3>${t}</h3>${lines(2)}</div>`).join('')}`,
+  calendario:()=>`<h2>Calendario</h2><p class="sub">Dicembre 2026</p><div class="card"><div class="cal">${Array.from({length:35},(_,i)=>{const d=i-0;return `<span class="${d===19?'on':''}">${d>0&&d<=31?d:''}</span>`}).join('')}</div></div>`,
+  attivita:()=>`<h2>Attività</h2><p class="sub">Da fare</p><div class="card"><h3>Editare video</h3><p>dom 20 dic · Media</p></div><div class="card"><h3>Preparare verifica di reti</h3><p>lun 21 dic</p></div>`,
+};
+const sectionPage = (k,t) => `<h2>${t}</h2><p class="sub">Sezione aperta dal menu Altro</p><div class="card">${lines(3)}</div><div class="card">${lines(2)}</div>`;
+
+/* ---------- navigazione con scorrimento ---------- */
+const pagesEl = document.getElementById('pages'), nav = document.getElementById('nav'), ind = document.getElementById('ind');
+const rank = k => { const i = TABS.findIndex(t => t[0] === k); return i === -1 ? TABS.length : i; };
+let current = 'oggi', curEl = null, busy = null;
+
+function render(k){
+  const el = document.createElement('div'); el.className = 'page';
+  el.innerHTML = PAGES[k] ? PAGES[k]() : sectionPage(k, SECTIONS.find(s=>s[0]===k)[1]);
+  return el;
+}
+function setNav(k){
+  nav.querySelectorAll('button').forEach(b => b.dataset.k === k ? b.setAttribute('aria-current','page') : b.removeAttribute('aria-current'));
+  const i = rank(k);
+  ind.style.opacity = i < 4 ? 1 : 0;
+  if (i < 4) ind.style.transform = `translateX(${i * 100}%) translateX(${i * 28}px)`;
+}
+function go(k){
+  if (k === current) return;
+  const dir = Math.sign(rank(k) - rank(current)) || 1;
+  const next = render(k), prev = curEl;
+  pagesEl.append(next);
+  current = k; curEl = next; setNav(k);
+  if (busy) busy.forEach(a => a.finish());
+  if (reduce.matches){
+    next.animate([{opacity:0},{opacity:1}],{duration:150});
+    prev.remove(); return;
+  }
+  const opt = {duration:360, easing:EASE, fill:'both'};
+  next.style.zIndex = dir > 0 ? 2 : 1; prev.style.zIndex = dir > 0 ? 1 : 2;
+  const a1 = next.animate([{transform:`translateX(${dir>0?'100%':'-30%'})`, filter:dir>0?'none':'brightness(.7)'},{transform:'none',filter:'none'}], opt);
+  const a2 = prev.animate([{transform:'none',filter:'none'},{transform:`translateX(${dir>0?'-30%':'100%'})`, filter:dir>0?'brightness(.7)':'none'}], opt);
+  busy = [a1, a2];
+  a2.finished.then(() => { prev.remove(); next.style.zIndex = ''; a1.cancel(); busy = null; }).catch(()=>{});
+}
+nav.insertAdjacentHTML('beforeend', TABS.map(([k,t]) => `<button data-k="${k}">${icon(k)}<span>${t}</span></button>`).join(''));
+nav.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; b.dataset.k === 'altro' ? openSheet() : go(b.dataset.k); });
+curEl = render('oggi'); pagesEl.append(curEl); setNav('oggi');
+
+/* swipe orizzontale tra le schede */
+let sx = null, sy = 0, st = 0;
+pagesEl.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse' && e.button) return; sx = e.clientX; sy = e.clientY; st = performance.now(); });
+pagesEl.addEventListener('pointerup', e => {
+  if (sx === null) return;
+  const dx = e.clientX - sx, dy = e.clientY - sy, dt = performance.now() - st; sx = null;
+  if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 2 || dt > 600) return;
+  const i = rank(current); if (i > 3) { if (dx > 0) go('attivita'); return; }
+  const j = i + (dx < 0 ? 1 : -1); if (j >= 0 && j <= 3) go(TABS[j][0]);
+});
+pagesEl.addEventListener('pointercancel', () => sx = null);
+
+/* ---------- menu Altre sezioni ---------- */
+const sheet = document.getElementById('sheet'), back = document.getElementById('backdrop'), grid = document.getElementById('grid');
+grid.innerHTML = SECTIONS.map(([k,t]) => `<button class="tile" data-k="${k}">${icon(k)}<span>${t}</span></button>`).join('');
+let isOpen = false, lastFocus = null;
+
+function openSheet(){
+  if (isOpen) return; isOpen = true; lastFocus = document.activeElement;
+  sheet.hidden = back.hidden = false;
+  if (reduce.matches){ sheet.style.transform = 'none'; back.style.opacity = 1; }
+  else {
+    back.animate([{opacity:0},{opacity:1}], {duration:220, easing:'ease-out', fill:'forwards'});
+    sheet.animate([{transform:'translateY(100%)'},{transform:'translateY(0)'}], {duration:420, easing:EASE, fill:'forwards'});
+    [...grid.children].forEach((t, i) => t.animate([{opacity:0, transform:'translateY(14px) scale(.94)'},{opacity:1, transform:'none'}], {duration:320, delay:70 + i * 22, easing:EASE, fill:'backwards'}));
+  }
+  document.getElementById('sx').focus({preventScroll:true});
+}
+function closeSheet(fromY = 0){
+  if (!isOpen) return; isOpen = false;
+  const h = sheet.offsetHeight;
+  const done = () => { sheet.hidden = back.hidden = true; sheet.getAnimations().forEach(a => a.cancel()); back.getAnimations().forEach(a => a.cancel()); sheet.style.transform = ''; back.style.opacity = ''; lastFocus?.focus?.({preventScroll:true}); };
+  if (reduce.matches) return done();
+  const dur = Math.max(140, 240 * (1 - fromY / h));
+  back.animate([{opacity:getComputedStyle(back).opacity},{opacity:0}], {duration:dur, easing:'ease-in', fill:'forwards'});
+  sheet.animate([{transform:`translateY(${fromY}px)`},{transform:'translateY(100%)'}], {duration:dur, easing:'cubic-bezier(.4,0,1,1)', fill:'forwards'}).finished.then(done);
+}
+document.getElementById('sx').addEventListener('click', () => closeSheet());
+back.addEventListener('click', () => closeSheet());
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSheet(); });
+grid.addEventListener('click', e => { if (dragged) return; const b = e.target.closest('.tile'); if (!b) return; closeSheet(); go(b.dataset.k); });
+
+/* trascina giù per chiudere */
+let dy0 = null, dragging = false, dragged = false, lastY = 0, lastT = 0, vel = 0, h = 0;
+sheet.addEventListener('pointerdown', e => { if (e.target.closest('.x,.themes,.out')) return; dy0 = e.clientY; dragging = false; dragged = false; lastY = e.clientY; lastT = performance.now(); vel = 0; h = sheet.offsetHeight; });
+sheet.addEventListener('pointermove', e => {
+  if (dy0 === null) return;
+  let d = e.clientY - dy0;
+  if (!dragging) { if (Math.abs(d) < 8) return; dragging = true; dragged = true; sheet.setPointerCapture(e.pointerId); sheet.getAnimations().forEach(a => { a.commitStyles?.(); a.cancel(); }); back.getAnimations().forEach(a => { a.commitStyles?.(); a.cancel(); }); }
+  const now = performance.now(); vel = (e.clientY - lastY) / Math.max(1, now - lastT) * 1000; lastY = e.clientY; lastT = now;
+  if (d < 0) d = -Math.sqrt(-d) * 2;            /* resistenza verso l'alto */
+  sheet.style.transform = `translateY(${d}px)`;
+  back.style.opacity = Math.max(0, 1 - Math.max(0, d) / h);
+});
+const endDrag = () => {
+  if (dy0 === null) return; dy0 = null;
+  if (!dragging) return; dragging = false;
+  const y = new DOMMatrixReadOnly(getComputedStyle(sheet).transform).m42;
+  if (y > h * .3 || vel > 600) closeSheet(Math.max(0, y));
+  else {
+    sheet.animate([{transform:`translateY(${y}px)`},{transform:'translateY(0)'}], {duration:320, easing:EASE});
+    back.animate([{opacity:back.style.opacity},{opacity:1}], {duration:320});
+    sheet.style.transform = 'translateY(0)'; back.style.opacity = 1;
+  }
+  setTimeout(() => dragged = false, 0);
+};
+sheet.addEventListener('pointerup', endDrag);
+sheet.addEventListener('pointercancel', endDrag);
+}
+</script>
+</body>
+</html>

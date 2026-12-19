@@ -20,8 +20,6 @@ import { cn } from './utils';
 const SPRING: Transition = { type: 'spring', stiffness: 520, damping: 42, mass: 0.8 };
 /** Ease-out curve shared by everything that appears: fast start, long gentle landing. */
 const EASE_OUT = [0.22, 1, 0.36, 1] as const;
-/** A page that comes in: slow enough to be seen as one smooth movement. */
-const PAGE_ENTER: Transition = { duration: 0.45, ease: EASE_OUT };
 
 const loadFeatures = () => import('./motion-features').then((module) => module.default);
 
@@ -32,34 +30,6 @@ export function MotionProvider({ children }: { children: ReactNode }) {
         {children}
       </MotionConfig>
     </LazyMotion>
-  );
-}
-
-/**
- * Page content fades in and rises 16 px (0.45 s) when the section changes. There is no exit animation on
- * purpose: the new page shows up at once instead of waiting for the old one to leave.
- */
-export function PageTransition({
-  pageKey,
-  reloadKey = 0,
-  children,
-}: {
-  pageKey: string;
-  /** Changes when the same page is reloaded, to play the entrance again. */
-  reloadKey?: number;
-  children: ReactNode;
-}) {
-  return (
-    <m.div
-      key={`${pageKey}#${String(reloadKey)}`}
-      className="qg-page"
-      data-page={pageKey === '' ? 'home' : pageKey}
-      initial={{ opacity: 0, y: 16 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={PAGE_ENTER}
-    >
-      {children}
-    </m.div>
   );
 }
 

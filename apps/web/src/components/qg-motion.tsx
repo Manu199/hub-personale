@@ -1,9 +1,10 @@
-import { useEffect, useState, type CSSProperties } from 'react';
+import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 
 /**
- * The «Tre livelli» animations of the brand kit (brand/code/qg-motion.css) as components.
- * All of them stop, or only breathe, with «riduci movimento».
+ * The «Tre livelli» animations of the brand kit (brand/motion/README.md, qg-motion.css) as
+ * components, adapted from brand/motion/QGMotion.tsx. All of them stop, or only breathe, with
+ * «riduci movimento».
  */
 
 type MarkVariant = 'loader' | 'refresh' | 'idle' | 'success' | 'error' | 'pull' | 'still';
@@ -102,26 +103,142 @@ export function QGTopProgress({ active }: { active: boolean }) {
   ) : null;
 }
 
-/** Empty state: the layers float gently above the message. */
+/** Empty state: the layers float gently above the message (and an optional title). */
 export function QGEmpty({
+  title,
   children,
+  size = 36,
   className,
 }: {
-  children: React.ReactNode;
+  title?: string;
+  children?: ReactNode;
+  size?: number;
   className?: string;
 }) {
   return (
     <div className={cn('flex flex-col items-center gap-3 text-center', className)}>
-      <QGAnimatedMark variant="idle" size={40} />
+      <QGAnimatedMark variant="idle" size={size} />
+      {title && <p className="font-semibold text-foreground">{title}</p>}
       {children}
     </div>
   );
 }
 
-/** Saved / done: the top layer drops on the stack, the stack bounces and a tick is drawn. */
-export function QGSuccess({ size = 16, className }: { size?: number; className?: string }) {
+/** Generic wait: the layers settle from the bottom up, again and again. */
+export function QGLoader({ size = 32, label = 'Caricamento' }: { size?: number; label?: string }) {
   return (
-    <span className={cn('qg-success relative inline-flex shrink-0', className)} aria-hidden>
+    <span role="status" className="inline-grid place-items-center">
+      <QGAnimatedMark variant="loader" size={size} label={label} />
+    </span>
+  );
+}
+
+/** Refresh / sync: the bottom layer climbs back on top, in a loop. */
+export function QGRefresh({
+  size = 32,
+  label = 'Aggiornamento in corso',
+}: {
+  size?: number;
+  label?: string;
+}) {
+  return (
+    <span role="status" className="inline-grid place-items-center">
+      <QGAnimatedMark variant="refresh" size={size} label={label} />
+    </span>
+  );
+}
+
+/** Pull to refresh: `progress` 0→1 while pulling, `refreshing` after the release. */
+export function QGPullRefresh({
+  progress,
+  refreshing,
+  size = 30,
+}: {
+  progress: number;
+  refreshing: boolean;
+  size?: number;
+}) {
+  return (
+    <QGAnimatedMark
+      variant="pull"
+      size={size}
+      className={refreshing ? 'is-refreshing' : ''}
+      label={refreshing ? 'Aggiornamento in corso' : 'Trascina per aggiornare'}
+      style={{ '--p': Math.max(0, Math.min(1, progress)) } as CSSProperties}
+    />
+  );
+}
+
+/** Skeleton rows while a list waits for its data. */
+export function QGSkeleton({ rows = 3 }: { rows?: number }) {
+  return (
+    <div role="status" aria-label="Caricamento dei contenuti" className="grid gap-2.5">
+      {Array.from({ length: rows }, (_, index) => (
+        <div key={index} className="flex items-center gap-3 rounded-xl bg-card p-3">
+          <div className="qg-skel size-9 flex-none rounded-lg" />
+          <div className="grid flex-1 gap-2">
+            <div className="qg-skel h-3 w-[70%]" />
+            <div className="qg-skel h-2.5 w-[40%]" />
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+const SPLASH_ID = 'qg-splash';
+const SPLASH_SEEN = 'qg.splash.seen';
+
+/**
+ * Start-up splash (kit «Avvio dell'app»). It is static markup in index.html (`#qg-splash`), so it
+ * plays from the very first paint, before the JavaScript arrives, and never restarts; this
+ * component only makes it leave once `ready`. The first start of a browser session waits for
+ * the whole animation (~1.4 s from the first paint); later starts (reloads, the app reopened)
+ * leave as soon as QG is ready.
+ */
+export function QGSplash({ ready }: { ready: boolean }) {
+  useEffect(() => {
+    if (!ready) return;
+    const splash = document.getElementById(SPLASH_ID);
+    if (!splash || splash.classList.contains('is-leaving')) return;
+    let firstStart = false;
+    try {
+      firstStart = sessionStorage.getItem(SPLASH_SEEN) === null;
+      sessionStorage.setItem(SPLASH_SEEN, '1');
+    } catch {
+      // Storage refused (private mode): treat it as a later start.
+    }
+    const wait = Math.max(0, (firstStart ? 1400 : 0) - performance.now());
+    const leave = window.setTimeout(() => {
+      splash.classList.add('is-leaving');
+      window.setTimeout(() => {
+        splash.remove();
+      }, 450);
+    }, wait);
+    return () => {
+      window.clearTimeout(leave);
+    };
+  }, [ready]);
+  return null;
+}
+
+/** Saved / done: the top layer drops on the stack, the stack bounces and a tick is drawn. */
+export function QGSuccess({
+  size = 16,
+  playKey = 0,
+  className,
+}: {
+  size?: number;
+  /** Change it (a counter) to play the animation again. */
+  playKey?: number;
+  className?: string;
+}) {
+  return (
+    <span
+      key={playKey}
+      className={cn('qg-success relative inline-flex shrink-0', className)}
+      aria-hidden
+    >
       <QGAnimatedMark variant="still" size={size} />
       <svg
         className="qg-check absolute -right-1.5 -bottom-1"
@@ -136,7 +253,23 @@ export function QGSuccess({ size = 16, className }: { size?: number; className?:
 }
 
 /** Something failed: the mark shakes and its top layer tilts in red. */
-export function QGError({ size = 16, className }: { size?: number; className?: string }) {
+export function QGError({
+  size = 16,
+  playKey = 0,
+  className,
+}: {
+  size?: number;
+  /** Change it (a counter) to play the animation again. */
+  playKey?: number;
+  className?: string;
+}) {
   // The class goes on the svg itself, so containers that style a leading svg (alerts) see it.
-  return <QGAnimatedMark variant="still" size={size} className={cn('qg-error', className)} />;
+  return (
+    <QGAnimatedMark
+      key={playKey}
+      variant="still"
+      size={size}
+      className={cn('qg-error', className)}
+    />
+  );
 }

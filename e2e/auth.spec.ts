@@ -94,3 +94,19 @@ test('every attempt appears in the login log', async ({ page }) => {
   await expect(page.getByText('Password errata').first()).toBeVisible();
   await expect(page.getByText('Accesso riuscito').first()).toBeVisible();
 });
+
+test('the start-up splash leaves after the login and after a reload', async ({ page }) => {
+  await page.goto('/');
+  const splash = page.locator('#qg-splash');
+  // On the login page the splash leaves as soon as the session is known.
+  await expect(page.getByRole('heading', { name: 'Accedi' })).toBeVisible();
+  await expect(splash).toHaveCount(0);
+  await page.getByLabel('Password', { exact: true }).fill(TEST_PASSWORD);
+  await page.getByRole('button', { name: 'Accedi' }).click();
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.getByRole('heading', { name: 'Meteo' }).first()).toBeVisible();
+
+  await page.reload();
+  await expect(splash).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Meteo' }).first()).toBeVisible();
+});

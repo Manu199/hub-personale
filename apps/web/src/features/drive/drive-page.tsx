@@ -274,7 +274,11 @@ function QuickFolders({
 }) {
   const folders = useQuickFolders();
   return (
-    <nav aria-label="Cartelle rapide" className="-mx-4 overflow-x-auto px-4 md:mx-0 md:px-0">
+    <nav
+      aria-label="Cartelle rapide"
+      className="-mx-4 overflow-x-auto px-4 md:mx-0 md:px-0"
+      data-no-swipe
+    >
       <ul className="flex w-max items-center gap-2">
         {(folders.data ?? []).map((folder) => (
           <li key={folder.path}>

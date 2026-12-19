@@ -38,7 +38,7 @@ export function HabitHeatmap({
 
   return (
     <figure className="space-y-1">
-      <div className="overflow-x-auto pb-1">
+      <div className="overflow-x-auto pb-1" data-no-swipe>
         <svg
           width={width}
           height={height}

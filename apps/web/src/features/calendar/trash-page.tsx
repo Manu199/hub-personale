@@ -17,7 +17,7 @@ import { Button } from '@/components/ui/button';
 import { errorMessage } from '@/lib/api';
 import { formatDateTime, formatWhen } from '@/lib/format';
 import { useCalendarTrash, useEmptyCalendarTrash, useTrashAction } from './api';
-import { QGAnimatedMark, QGSaving } from '@/components/qg-motion';
+import { QGEmpty, QGSaving } from '@/components/qg-motion';
 
 /** Deleted events and to-do, kept 30 days. */
 export function CalendarTrashPage() {
@@ -90,10 +90,9 @@ export function CalendarTrashPage() {
       <QueryState query={trash} label="il cestino">
         {(data) =>
           count === 0 ? (
-            <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed py-12 text-center text-sm text-muted-foreground">
-              <QGAnimatedMark variant="idle" size={36} />
+            <QGEmpty className="rounded-xl border border-dashed py-12 text-center text-sm text-muted-foreground">
               <p>Il cestino è vuoto.</p>
-            </div>
+            </QGEmpty>
           ) : (
             <ul className="divide-y rounded-xl border bg-card">
               {data.events.map((event) => (

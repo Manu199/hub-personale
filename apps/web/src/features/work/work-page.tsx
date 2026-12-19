@@ -12,7 +12,7 @@ import { errorMessage } from '@/lib/api';
 import { formatCalendarDate, formatTime } from '@/lib/format';
 import { romeToday } from '@/lib/rome-time';
 import { useRefreshWorkMonth, useWorkMonth, useWorkStatus } from './api';
-import { QGAnimatedMark, QGSaving } from '@/components/qg-motion';
+import { QGEmpty, QGSaving } from '@/components/qg-motion';
 
 /** Every day of the month, so the chart keeps its scale while the sheet is still being filled. */
 function wholeMonth(work: WorkMonth): { date: string; minutes: number | null }[] {
@@ -128,12 +128,11 @@ function NotConfigured() {
 function MonthView({ work }: { work: WorkMonth }) {
   if (!work.exists) {
     return (
-      <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed px-4 py-10 text-center text-sm text-muted-foreground">
-        <QGAnimatedMark variant="idle" size={36} />
+      <QGEmpty className="rounded-xl border border-dashed px-4 py-10 text-center text-sm text-muted-foreground">
         <p>
           Il foglio di questo mese non c&apos;è ancora: lo crea il bot al primo messaggio del mese.
         </p>
-      </div>
+      </QGEmpty>
     );
   }
   const worked = work.days.filter((day) => day.minutes !== null && day.minutes > 0);

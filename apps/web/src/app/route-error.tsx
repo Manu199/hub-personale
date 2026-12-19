@@ -1,6 +1,7 @@
 import { Home, RotateCcw } from 'lucide-react';
 import { Link, isRouteErrorResponse, useRouteError } from 'react-router';
 import { Button } from '@/components/ui/button';
+import { QGSplash } from '@/components/qg-motion';
 
 /** errorElement: errors thrown while loading or rendering a page. */
 export function RouteError() {
@@ -16,6 +17,7 @@ export function NotFound() {
 function ErrorView({ notFound }: { notFound: boolean }) {
   return (
     <div className="mx-auto flex max-w-md flex-col items-center gap-4 py-16 text-center">
+      <QGSplash ready />
       <p className="text-5xl font-semibold text-muted-foreground tabular-nums">
         {notFound ? '404' : 'Ops'}
       </p>

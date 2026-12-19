@@ -100,6 +100,7 @@ export function PriceChart({ history, intraday }: { history: History; intraday: 
   return (
     <div
       ref={container}
+      data-no-swipe
       className="h-72 w-full"
       role="img"
       aria-label={`Grafico dei prezzi di ${history.symbol}`}

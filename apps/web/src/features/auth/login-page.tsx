@@ -18,7 +18,7 @@ import { ApiError } from '@/lib/api';
 import { safeNextPath } from '@/lib/safe-next';
 import { formatCountdown, useCountdown } from '@/lib/use-countdown';
 import { authQueryKeys, useLogin, useSecondFactor, useSessionState } from './api';
-import { QGSaving } from '@/components/qg-motion';
+import { QGSaving, QGSplash } from '@/components/qg-motion';
 
 /** Deadline of an active lockout, from a RATE_LIMITED error. */
 function lockDeadline(error: unknown): number | null {
@@ -39,6 +39,7 @@ export function LoginPage() {
 
   return (
     <main className="flex min-h-dvh items-center justify-center px-4 py-10">
+      <QGSplash ready={!session.isPending} />
       <div className="w-full max-w-sm space-y-6">
         <h1 className="flex justify-center">
           <QGLogo size={32} />

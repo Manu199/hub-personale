@@ -40,22 +40,28 @@
     <script src="/theme-init.js"></script>
   </head>
   <body>
-    <!-- Start-up screen: on screen until React replaces it (same look as SplashScreen). -->
-    <div id="root">
-      <div class="flex min-h-dvh items-center justify-center">
-        <span class="qg-splash">
-          <svg class="qg-mark" width="61" height="56" viewBox="0 0 248 228" aria-hidden="true">
-            <rect class="qg-l-bot" x="18" y="158" width="230" height="70" rx="35" />
-            <rect class="qg-l-mid" x="9" y="79" width="230" height="70" rx="35" />
-            <rect class="qg-l-top" x="0" y="0" width="230" height="70" rx="35" />
-          </svg>
-          <span class="qg-splash-name text-[23.5px] leading-none font-semibold tracking-[-0.01em]">
-            Quartier Generale
-          </span>
+    <div id="root"></div>
+    <!-- Start-up splash (brand/motion «Avvio dell'app»): React makes it leave (QGSplash). -->
+    <div id="qg-splash" class="qg-splash-screen" role="status" aria-label="Avvio di QG">
+      <span class="qg-splash">
+        <svg class="qg-mark" width="61" height="56" viewBox="0 0 248 228" aria-hidden="true">
+          <rect class="qg-l-bot" x="18" y="158" width="230" height="70" rx="35" />
+          <rect class="qg-l-mid" x="9" y="79" width="230" height="70" rx="35" />
+          <rect class="qg-l-top" x="0" y="0" width="230" height="70" rx="35" />
+        </svg>
+        <span class="qg-splash-name text-[23.5px] leading-none font-semibold tracking-[-0.01em]">
+          Quartier Generale
         </span>
-      </div>
+      </span>
     </div>
-    <noscript>QG · Quartier Generale richiede JavaScript attivo.</noscript>
+    <noscript>
+      <style>
+        #qg-splash {
+          display: none;
+        }
+      </style>
+      QG · Quartier Generale richiede JavaScript attivo.
+    </noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

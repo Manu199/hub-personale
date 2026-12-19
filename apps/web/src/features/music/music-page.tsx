@@ -9,7 +9,7 @@ import { useDebounced } from '@/lib/use-debounced';
 import { cn } from '@/lib/utils';
 import { useArtists, useMusicHome, useMusicSearch, useMusicStatus } from './api';
 import { AlbumGrid, Cover, LoadingGrid, SongList } from './parts';
-import { QGAnimatedMark } from '@/components/qg-motion';
+import { QGEmpty } from '@/components/qg-motion';
 
 type View = 'home' | 'artists';
 
@@ -140,13 +140,12 @@ function HomeSections({ data }: { data: MusicHome }) {
   ];
   if (data.newest.length === 0 && data.playlists.length === 0) {
     return (
-      <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed px-4 py-10 text-center text-sm text-muted-foreground">
-        <QGAnimatedMark variant="idle" size={36} />
+      <QGEmpty className="rounded-xl border border-dashed px-4 py-10 text-center text-sm text-muted-foreground">
         <p>
           La libreria è vuota. Carica gli album nella cartella Musica di Nextcloud: compaiono qui
           dopo pochi secondi.
         </p>
-      </div>
+      </QGEmpty>
     );
   }
   return (

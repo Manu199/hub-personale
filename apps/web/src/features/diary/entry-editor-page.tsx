@@ -42,7 +42,7 @@ import { MarkdownEditor } from './markdown-editor';
 import { MarkdownView } from './markdown-view';
 import { TagInput } from './tag-input';
 import { VaultDialog } from './vault-dialog';
-import { QGSaving } from '@/components/qg-motion';
+import { QGError, QGSaving } from '@/components/qg-motion';
 
 interface Draft {
   title: string;
@@ -264,7 +264,14 @@ function EntryForm({ categories, entry }: { categories: Category[]; entry?: Entr
           </h1>
         </div>
         <Button type="submit" disabled={!canSave}>
-          {mutation.isPending ? <QGSaving /> : <Save aria-hidden />}
+          {/* Saving → saved (toast, then the entry opens) or failed (the mark shakes here). */}
+          {mutation.isPending ? (
+            <QGSaving />
+          ) : mutation.isError ? (
+            <QGError playKey={mutation.submittedAt} />
+          ) : (
+            <Save aria-hidden />
+          )}
           Salva
           <kbd className="ml-1 hidden rounded border px-1 text-[10px] opacity-70 lg:inline">
             Ctrl S

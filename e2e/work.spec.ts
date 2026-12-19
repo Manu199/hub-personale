@@ -9,7 +9,7 @@ test('shows the hours of this month from the sheet', async ({ page }) => {
   await goToSection(page, 'Lavoro');
   await expect(page.getByRole('heading', { name: 'Lavoro', level: 1 })).toBeVisible();
 
-  await expect(page.getByText('24:00 h')).toBeVisible();
+  await expect(page.getByText('24:00 h', { exact: true })).toBeVisible();
   await expect(page.getByText('3 giorni lavorati')).toBeVisible();
   const table = page.getByRole('table', { name: 'Giorni lavorati' });
   await expect(table.getByRole('row')).toHaveCount(4);
@@ -17,5 +17,5 @@ test('shows the hours of this month from the sheet', async ({ page }) => {
 
   // Refreshing asks the sheet again and keeps the same numbers.
   await page.getByRole('button', { name: 'Aggiorna' }).click();
-  await expect(page.getByText('24:00 h')).toBeVisible();
+  await expect(page.getByText('24:00 h', { exact: true })).toBeVisible();
 });

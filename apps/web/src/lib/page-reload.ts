@@ -1,6 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useSyncExternalStore, type MouseEvent } from 'react';
 import { useLocation } from 'react-router';
+import { currentPage } from './tabs';
 
 /**
  * Tapping the section you are already on works like Instagram's home button: scrolled down, it
@@ -29,8 +30,9 @@ export function useReloadOnReselect() {
   return (to: string) => (event: MouseEvent) => {
     if (pathname !== to) return;
     event.preventDefault();
-    if (window.scrollY > 8) {
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+    const page = currentPage.current;
+    if (page && page.scrollTop > 8) {
+      page.scrollTo({ top: 0, behavior: 'smooth' });
       return;
     }
     reloads += 1;

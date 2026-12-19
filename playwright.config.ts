@@ -44,6 +44,9 @@ export default defineConfig({
   retries: process.env.CI ? 2 : 0,
   reporter: [['list'], ['html', { open: 'never' }]],
   use: {
+    // Page transitions keep the leaving page for a moment; with reduced motion it goes at once,
+    // so locators never see two pages (the app's own reduced-motion path).
+    reducedMotion: 'reduce',
     locale: 'it-IT',
     timezoneId: 'Europe/Rome',
     trace: 'retain-on-failure',

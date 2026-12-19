@@ -16,7 +16,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { fileUrl } from '@/features/drive/api';
 import { apiRequest, errorMessage } from '@/lib/api';
 import { formatBytes, formatDateTime } from '@/lib/format';
-import { QGAnimatedMark, QGSaving } from '@/components/qg-motion';
+import { QGAnimatedMark, QGEmpty, QGSaving } from '@/components/qg-motion';
 
 const backupKeys = { list: ['system', 'backups'] as const };
 
@@ -89,10 +89,9 @@ export function BackupPage() {
                   </Button>
                 </div>
                 {data.backups.length === 0 ? (
-                  <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed px-4 py-6 text-center text-sm text-muted-foreground">
-                    <QGAnimatedMark variant="idle" size={36} />
+                  <QGEmpty className="rounded-lg border border-dashed px-4 py-6 text-center text-sm text-muted-foreground">
                     <p>Ancora nessun backup.</p>
-                  </div>
+                  </QGEmpty>
                 ) : (
                   <ul className="divide-y rounded-lg border" aria-label="Backup recenti">
                     {data.backups.map((backup) => (
@@ -147,7 +146,10 @@ export function BackupPage() {
 
 function Command({ children }: { children: React.ReactNode }) {
   return (
-    <pre className="mt-1.5 overflow-x-auto rounded-md bg-muted px-3 py-2 font-mono text-xs">
+    <pre
+      data-no-swipe
+      className="mt-1.5 overflow-x-auto rounded-md bg-muted px-3 py-2 font-mono text-xs"
+    >
       {children}
     </pre>
   );

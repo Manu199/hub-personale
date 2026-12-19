@@ -4,7 +4,8 @@
 @import '@fontsource-variable/inter';
 /* The only source of colours: identity kit tokens (--qg-*), light and dark. */
 @import '../../../brand/code/qg-theme.css';
-@import '../../../brand/code/qg-motion.css';
+@import '../../../brand/motion/qg-motion.css';
+@import '../../../brand/motion/navigation/qg-nav.css';
 
 /* <html data-theme="dark">, or no attribute («Automatico») on a dark system. */
 @custom-variant dark {
@@ -359,27 +360,26 @@
 }
 
 /*
- * Page entrance: the blocks of every page (header, tabs, cards…) rise one after the other.
- * Blocks that appear later (data arriving after the skeleton) rise when they show up.
- * The Home staggers its widgets on its own (StaggerItem).
+ * Page entrance: the blocks of every page (header, tabs, cards…) come in one after the other,
+ * with the kit's `.qg-stagger` timing. The Home staggers its widgets on its own (StaggerItem).
  */
 @media (prefers-reduced-motion: no-preference) {
-  .qg-page:not([data-page='home']) > * > * {
+  .qg-page-body:not([data-page='home']) > * > * {
     animation: qg-fade-up 0.45s var(--qg-ease) both;
   }
-  .qg-page:not([data-page='home']) > * > :nth-child(2) {
+  .qg-page-body:not([data-page='home']) > * > :nth-child(2) {
     animation-delay: 50ms;
   }
-  .qg-page:not([data-page='home']) > * > :nth-child(3) {
+  .qg-page-body:not([data-page='home']) > * > :nth-child(3) {
     animation-delay: 100ms;
   }
-  .qg-page:not([data-page='home']) > * > :nth-child(4) {
+  .qg-page-body:not([data-page='home']) > * > :nth-child(4) {
     animation-delay: 150ms;
   }
-  .qg-page:not([data-page='home']) > * > :nth-child(5) {
+  .qg-page-body:not([data-page='home']) > * > :nth-child(5) {
     animation-delay: 200ms;
   }
-  .qg-page:not([data-page='home']) > * > :nth-child(n + 6) {
+  .qg-page-body:not([data-page='home']) > * > :nth-child(n + 6) {
     animation-delay: 250ms;
   }
 }
