@@ -162,6 +162,10 @@ Maintenance CLI inside the container: `docker compose exec qg node dist/cli.js <
   fires); `PortfolioService` uses big.js, decimal strings everywhere. `/api/stream` (SSE,
   `plugins/stream.ts`) is the single live channel: closed after 15 min so the session is
   rechecked; web side `lib/live.ts` (`useLiveQuote`). Tests: `FakeMarketProvider`, `FakeSocket`.
+- **Market news**: `GET /api/market/news/:symbol` (`integrations/market/news.ts`, `NewsClient`): Yahoo's
+  Italian RSS feed by symbol; with fewer than 5 articles in the last 30 days it adds the English
+  search (by symbol, then by company name, keeping only titles or tickers that match). 10 min cache in
+  `MarketService`, stale fallback, 503 only without a copy. Headlines link out; no images or bodies.
 - Response schemas must not contain zod transforms (the serializer encodes): keep separate
   input schemas (e.g. `quickFoldersInputSchema`).
 - **Home/habits/review/backup (Phase 6)**: `/api/home` aggregates every module (widgets order in

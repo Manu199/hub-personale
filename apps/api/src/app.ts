@@ -14,6 +14,7 @@ import type { DatabaseHandle } from './db/client';
 import { FinnhubProvider, FinnhubStream, type SocketFactory } from './integrations/market/finnhub';
 import { FxService } from './integrations/market/fx';
 import type { MarketDataProvider } from './integrations/market/provider';
+import { NewsClient } from './integrations/market/news';
 import { YahooProvider } from './integrations/market/yahoo';
 import { NextcloudClient } from './integrations/nextcloud/client';
 import { NavidromeClient } from './integrations/navidrome/client';
@@ -282,6 +283,7 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
     yahoo: options.marketProvider ?? new YahooProvider(app.log, options.fetch),
     finnhub,
     stream,
+    news: new NewsClient(outbound, now),
     log: app.log,
     now,
   });

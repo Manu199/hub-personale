@@ -12,6 +12,7 @@ import { usePersistentState } from '@/lib/use-persistent-state';
 import { cn } from '@/lib/utils';
 import { AlertsPanel } from './alerts-panel';
 import { useAddToWatchlist, useHistory, useQuote, useWatchlist } from './api';
+import { NewsSection } from './news-section';
 import { PriceChart } from './price-chart';
 import { Disclaimer, PriceChange, QuoteBadges, QuotePrice } from './quote-parts';
 
@@ -124,6 +125,8 @@ export function SymbolPage() {
           </p>
         )}
       </section>
+
+      <NewsSection symbol={symbol} />
 
       <section id="avvisi" aria-labelledby="alerts-heading" className="space-y-3">
         <h2 id="alerts-heading" className="text-lg font-semibold">

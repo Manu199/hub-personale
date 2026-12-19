@@ -5,6 +5,7 @@ import {
   alertSchema,
   historySchema,
   marketStatusSchema,
+  newsListSchema,
   portfolioSchema,
   quoteSchema,
   searchResultsSchema,
@@ -26,6 +27,7 @@ export const marketKeys = {
   quote: (symbol: string) => ['market', 'quote', symbol] as const,
   history: (symbol: string, range: HistoryRange) => ['market', 'history', symbol, range] as const,
   sparklines: (symbols: string) => ['market', 'sparklines', symbols] as const,
+  news: (symbol: string) => ['market', 'news', symbol] as const,
   portfolio: ['market', 'portfolio'] as const,
   alerts: (symbol?: string) => ['market', 'alerts', symbol ?? '*'] as const,
 };
@@ -89,6 +91,17 @@ export function useHistory(symbol: string, range: HistoryRange) {
       apiRequest(`/api/market/history/${enc(symbol)}?range=${range}`, historySchema, { signal }),
     placeholderData: keepPreviousData,
     refetchInterval: range === '1d' ? 60_000 : false,
+  });
+}
+
+export function useNews(symbol: string) {
+  return useQuery({
+    queryKey: marketKeys.news(symbol),
+    queryFn: ({ signal }) =>
+      apiRequest(`/api/market/news/${enc(symbol)}`, newsListSchema, { signal }),
+    select: (data) => data.news,
+    staleTime: 10 * 60_000,
+    refetchInterval: 10 * 60_000,
   });
 }
 

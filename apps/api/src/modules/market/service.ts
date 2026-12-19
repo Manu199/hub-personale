@@ -4,6 +4,7 @@ import type {
   History,
   HistoryRange,
   MarketStatus,
+  NewsItem,
   ProviderName,
   Quote,
   SearchResult,
@@ -19,6 +20,7 @@ import {
   exchangeStatus,
 } from '../../integrations/market/calendar';
 import type { FinnhubProvider, FinnhubStream } from '../../integrations/market/finnhub';
+import type { NewsClient } from '../../integrations/market/news';
 import { liveKindFor, liveSymbolFor, spotSession, spotState } from '../../integrations/market/spot';
 import {
   UnknownSymbolError,
@@ -49,6 +51,7 @@ interface WatchlistRow {
 const FINNHUB_REST_EVERY_MS = 5 * 60_000;
 const SPARKLINE_TTL_MS = 5 * 60_000;
 const HISTORY_TTL_MS = 60_000;
+const NEWS_TTL_MS = 10 * 60_000;
 /** Real-time updates are grouped and pushed to the browsers at most once a second. */
 const EMIT_EVERY_MS = 1_000;
 /** While someone has a page open, delayed prices are fetched this often instead of every minute. */
@@ -75,6 +78,7 @@ export class MarketService {
   private readonly lastFinnhubRest = new Map<string, number>();
   private readonly sparkCache = new Map<string, { at: number; points: number[] }>();
   private readonly historyCache = new Map<string, { at: number; history: History }>();
+  private readonly newsCache = new Map<string, { at: number; news: NewsItem[] }>();
   private emitTimer: ReturnType<typeof setTimeout> | null = null;
   /** Finnhub stream symbol → QG symbol ("OANDA:XAU_USD" → "GC=F"). */
   private liveSymbols = new Map<string, string>();
@@ -88,6 +92,7 @@ export class MarketService {
       yahoo: MarketDataProvider;
       finnhub: FinnhubProvider | null;
       stream: FinnhubStream | null;
+      news: NewsClient;
       log: FastifyBaseLogger;
       now: () => number;
     },
@@ -565,6 +570,36 @@ export class MarketService {
     } catch (error) {
       if (cached) return cached.history;
       throw unavailable(error, this.deps.log);
+    }
+  }
+
+  /** Latest headlines about a symbol (cached; the last ones are kept if Yahoo fails). */
+  async news(symbol: string): Promise<NewsItem[]> {
+    const cached = this.newsCache.get(symbol);
+    if (cached && this.deps.now() - cached.at < NEWS_TTL_MS) return cached.news;
+    try {
+      const news = await this.deps.news.news(symbol, () => this.companyName(symbol));
+      this.newsCache.set(symbol, { at: this.deps.now(), news });
+      return news;
+    } catch (error) {
+      if (cached) return cached.news;
+      this.deps.log.warn({ err: error, symbol }, 'market news failed');
+      throw new AppError(
+        503,
+        'SERVICE_UNAVAILABLE',
+        'Il servizio delle notizie non risponde: riprova tra poco.',
+      );
+    }
+  }
+
+  private async companyName(symbol: string): Promise<string | null> {
+    const row = this.sqlite.prepare('SELECT name FROM watchlist WHERE symbol = ?').get(symbol) as
+      Pick<WatchlistRow, 'name'> | undefined;
+    if (row) return row.name;
+    try {
+      return (await this.describe(symbol)).name;
+    } catch {
+      return null;
     }
   }
 

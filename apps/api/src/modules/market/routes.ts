@@ -7,6 +7,7 @@ import {
   alertSchema,
   historySchema,
   marketStatusSchema,
+  newsListSchema,
   portfolioSchema,
   positionInputSchema,
   quoteSchema,
@@ -117,6 +118,12 @@ export const marketRoutes: FastifyPluginAsyncZod<{
       },
     },
     async (request) => market.history(request.params.symbol, request.query.range),
+  );
+
+  app.get(
+    '/news/:symbol',
+    { schema: { params: symbolParams, response: { 200: newsListSchema } } },
+    async (request) => ({ news: await market.news(request.params.symbol) }),
   );
 
   // --- Portfolio ----------------------------------------------------------------------------

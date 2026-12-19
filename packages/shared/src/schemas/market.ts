@@ -92,6 +92,19 @@ export const historySchema = z.object({
 });
 export type History = z.infer<typeof historySchema>;
 
+/** One headline about a symbol; the article stays on the publisher's site. */
+export const newsItemSchema = z.object({
+  title: z.string(),
+  url: z.url({ protocol: /^https?$/ }),
+  source: z.string(),
+  /** Short plain text, '' when the source gives none. */
+  summary: z.string(),
+  publishedAt: z.iso.datetime(),
+  language: z.enum(['it', 'en']),
+});
+export type NewsItem = z.infer<typeof newsItemSchema>;
+export const newsListSchema = z.object({ news: z.array(newsItemSchema) });
+
 /** Market status of an exchange, from the provider or the local calendar. */
 export const exchangeStatusSchema = z.object({
   exchange: z.string(),
