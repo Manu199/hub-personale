@@ -2,25 +2,14 @@ import {
   ArrowRight,
   BookMarked,
   BriefcaseBusiness,
-  Cloud,
-  CloudDrizzle,
-  CloudFog,
-  CloudLightning,
-  CloudRain,
-  CloudSnow,
-  CloudSun,
-  CloudSunRain,
   GraduationCap,
   History,
   Lock,
-  Moon,
   Send,
   Server,
   ServerCrash,
-  Sun,
   Wallet,
   WalletCards,
-  type LucideIcon,
 } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
@@ -34,7 +23,6 @@ import {
   type HomeData,
   type TaskOccurrence,
   type WatchlistItem,
-  type WeatherIcon,
 } from '@qg/shared';
 import { QueryState } from '@/components/query-state';
 import { Sensitive } from '@/components/sensitive';
@@ -57,6 +45,7 @@ import { cn } from '@/lib/utils';
 import { SCHOOL_KINDS } from '@/features/school/kinds';
 import { agendaItems, type AgendaItem } from './agenda-items';
 import { useCapture, useWeather } from './api';
+import { temperature, weatherIcon } from '@/features/weather/icons';
 import { QGAnimatedMark, QGSaving } from '@/components/qg-motion';
 
 function WidgetCard({
@@ -193,30 +182,20 @@ export function CaptureWidget({ home }: { home: HomeData }) {
 
 // --- Weather ---------------------------------------------------------------------------------
 
-const WEATHER_ICONS: Record<WeatherIcon, LucideIcon> = {
-  clear: Sun,
-  'partly-cloudy': CloudSun,
-  cloudy: Cloud,
-  fog: CloudFog,
-  drizzle: CloudDrizzle,
-  rain: CloudRain,
-  snow: CloudSnow,
-  showers: CloudSunRain,
-  thunderstorm: CloudLightning,
-};
-
-const temperature = (value: number) => `${String(Math.round(value))}°`;
-
 export function WeatherWidget() {
   const weather = useWeather(true);
   return (
-    <WidgetCard title="Meteo">
+    <WidgetCard title="Meteo" link={{ to: '/meteo', label: 'Dettagli' }}>
       <QueryState query={weather} label="il meteo" skeleton={<Skeleton className="h-24 w-full" />}>
         {(data) => {
           const now = describeWeather(data.current.code);
-          const Icon = now.icon === 'clear' && !data.current.isDay ? Moon : WEATHER_ICONS[now.icon];
+          const Icon = weatherIcon(now.icon, data.current.isDay);
           return (
-            <div className="space-y-3">
+            <Link
+              to="/meteo"
+              aria-label={`Meteo: ${temperature(data.current.temperature)}, ${now.label}. Apri il meteo completo`}
+              className="block space-y-3 rounded-lg outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+            >
               <div className="flex items-center gap-3">
                 <Icon className="size-10 text-warning" aria-hidden />
                 <div>
@@ -235,7 +214,7 @@ export function WeatherWidget() {
               >
                 {data.days.map((day, index) => {
                   const forecast = describeWeather(day.code);
-                  const DayIcon = WEATHER_ICONS[forecast.icon];
+                  const DayIcon = weatherIcon(forecast.icon);
                   return (
                     <li key={day.date} className="rounded-lg bg-muted/60 px-2 py-1.5">
                       <p className="text-xs text-muted-foreground">
@@ -264,7 +243,7 @@ export function WeatherWidget() {
                   Il servizio meteo non risponde: dati delle {formatTime(new Date(data.updatedAt))}.
                 </p>
               )}
-            </div>
+            </Link>
           );
         }}
       </QueryState>

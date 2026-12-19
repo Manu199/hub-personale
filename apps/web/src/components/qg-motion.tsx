@@ -117,3 +117,26 @@ export function QGEmpty({
     </div>
   );
 }
+
+/** Saved / done: the top layer drops on the stack, the stack bounces and a tick is drawn. */
+export function QGSuccess({ size = 16, className }: { size?: number; className?: string }) {
+  return (
+    <span className={cn('qg-success relative inline-flex shrink-0', className)} aria-hidden>
+      <QGAnimatedMark variant="still" size={size} />
+      <svg
+        className="qg-check absolute -right-1.5 -bottom-1"
+        width={size * 0.75}
+        height={size * 0.75}
+        viewBox="0 0 40 40"
+      >
+        <path d="M8 21 l8 8 l16 -18" />
+      </svg>
+    </span>
+  );
+}
+
+/** Something failed: the mark shakes and its top layer tilts in red. */
+export function QGError({ size = 16, className }: { size?: number; className?: string }) {
+  // The class goes on the svg itself, so containers that style a leading svg (alerts) see it.
+  return <QGAnimatedMark variant="still" size={size} className={cn('qg-error', className)} />;
+}

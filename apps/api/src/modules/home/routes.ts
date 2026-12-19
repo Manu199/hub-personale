@@ -4,6 +4,7 @@ import {
   captureResultSchema,
   homeSchema,
   homeWidgetsSchema,
+  weatherDetailsSchema,
   weatherSchema,
 } from '@qg/shared';
 import type { WeatherClient } from '../../integrations/weather/open-meteo';
@@ -20,6 +21,9 @@ export const homeRoutes: FastifyPluginAsyncZod<{
 
   app.get('/weather', { schema: { response: { 200: weatherSchema } } }, async () =>
     weather.current(),
+  );
+  app.get('/weather/details', { schema: { response: { 200: weatherDetailsSchema } } }, async () =>
+    weather.details(),
   );
 
   app.get('/widgets', { schema: { response: { 200: homeWidgetsSchema } } }, async () => ({

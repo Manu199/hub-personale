@@ -171,6 +171,72 @@ export const weatherSchema = z.object({
 });
 export type Weather = z.infer<typeof weatherSchema>;
 
+/** One hour of the detailed forecast. */
+export const weatherHourSchema = z.object({
+  /** Local Rome time, `YYYY-MM-DDTHH:00`. */
+  time: z.string(),
+  temperature: z.number(),
+  code: z.number().int(),
+  isDay: z.boolean(),
+  precipitationProbability: z.number().nullable(),
+});
+
+export const weatherDetailDaySchema = weatherDaySchema.extend({
+  /** Millimetres over the day. */
+  precipitationSum: z.number().nullable(),
+  uvIndexMax: z.number().nullable(),
+  windSpeedMax: z.number().nullable(),
+});
+
+/** The «Meteo» page: everything the Home widget shows, plus hours and ten days. */
+export const weatherDetailsSchema = z.object({
+  location: z.string(),
+  current: z.object({
+    temperature: z.number(),
+    apparentTemperature: z.number(),
+    code: z.number().int(),
+    isDay: z.boolean(),
+    humidity: z.number(),
+    /** km/h */
+    windSpeed: z.number(),
+    windGusts: z.number(),
+    /** Degrees, where the wind comes from (0 = north). */
+    windDirection: z.number(),
+    /** mm in the last 15 minutes. */
+    precipitation: z.number(),
+    /** hPa at sea level. */
+    pressure: z.number(),
+    cloudCover: z.number(),
+    /** From the current hour of the hourly forecast. */
+    uvIndex: z.number().nullable(),
+    /** Metres. */
+    visibility: z.number().nullable(),
+    dewPoint: z.number().nullable(),
+  }),
+  /** The next 24 hours, starting with the current one. */
+  hours: z.array(weatherHourSchema),
+  /** Today and the next nine days. */
+  days: z.array(weatherDetailDaySchema),
+  updatedAt: z.iso.datetime(),
+  stale: z.boolean(),
+});
+export type WeatherDetails = z.infer<typeof weatherDetailsSchema>;
+
+/** Compass point in Italian for a wind direction in degrees. */
+export function windDirectionLabel(degrees: number): string {
+  const points = ['N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO'] as const;
+  return points[Math.round((((degrees % 360) + 360) % 360) / 45) % 8] ?? 'N';
+}
+
+/** UV index category in Italian (WHO scale). */
+export function uvLabel(index: number): string {
+  if (index < 3) return 'Basso';
+  if (index < 6) return 'Moderato';
+  if (index < 8) return 'Alto';
+  if (index < 11) return 'Molto alto';
+  return 'Estremo';
+}
+
 export type WeatherIcon =
   | 'clear'
   | 'partly-cloudy'

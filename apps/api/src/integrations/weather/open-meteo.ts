@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { APP_TIMEZONE, type Weather } from '@qg/shared';
+import { APP_TIMEZONE, type Weather, type WeatherDetails } from '@qg/shared';
 import { AppError } from '../../lib/errors';
 
 const CACHE_MS = 15 * 60_000;
@@ -25,6 +25,48 @@ const responseSchema = z.object({
   }),
 });
 
+const detailsSchema = z.object({
+  current: z.object({
+    time: z.string(),
+    temperature_2m: z.number(),
+    apparent_temperature: z.number(),
+    relative_humidity_2m: z.number(),
+    weather_code: z.number(),
+    is_day: z.number(),
+    wind_speed_10m: z.number(),
+    wind_direction_10m: z.number(),
+    wind_gusts_10m: z.number(),
+    precipitation: z.number(),
+    pressure_msl: z.number(),
+    cloud_cover: z.number(),
+  }),
+  hourly: z.object({
+    time: z.array(z.string()),
+    temperature_2m: z.array(z.number()),
+    weather_code: z.array(z.number()),
+    precipitation_probability: z.array(z.number().nullable()),
+    is_day: z.array(z.number()),
+    uv_index: z.array(z.number().nullable()),
+    visibility: z.array(z.number().nullable()),
+    dew_point_2m: z.array(z.number().nullable()),
+  }),
+  daily: responseSchema.shape.daily.extend({
+    precipitation_sum: z.array(z.number().nullable()),
+    uv_index_max: z.array(z.number().nullable()),
+    wind_speed_10m_max: z.array(z.number().nullable()),
+  }),
+});
+
+/** Local times without offset ("2026-12-02T07:42"): keep only HH:MM. */
+function clock(value: string | null | undefined): string | null {
+  return value?.slice(11, 16) ?? null;
+}
+
+interface Cached<T> {
+  value: T;
+  fetchedAt: number;
+}
+
 export interface WeatherPlace {
   location: string;
   latitude: number;
@@ -38,8 +80,10 @@ export interface WeatherPlace {
  * for 15 minutes; when Open-Meteo is down the last answer is served marked as stale.
  */
 export class WeatherClient {
-  private cached: { weather: Weather; fetchedAt: number } | null = null;
+  private cached: Cached<Weather> | null = null;
   private pending: Promise<Weather> | null = null;
+  private cachedDetails: Cached<WeatherDetails> | null = null;
+  private pendingDetails: Promise<WeatherDetails> | null = null;
 
   constructor(
     private readonly place: WeatherPlace,
@@ -48,20 +92,44 @@ export class WeatherClient {
   ) {}
 
   async current(): Promise<Weather> {
-    if (this.cached && this.now() - this.cached.fetchedAt < CACHE_MS) return this.cached.weather;
-    this.pending ??= this.load().finally(() => {
+    if (this.cached && this.now() - this.cached.fetchedAt < CACHE_MS) return this.cached.value;
+    this.pending ??= this.load(
+      () => this.fetchWeather(),
+      () => this.cached,
+      (value) => (this.cached = value),
+    ).finally(() => {
       this.pending = null;
     });
     return this.pending;
   }
 
-  private async load(): Promise<Weather> {
+  /** Hours, ten days and the details of the current hour, for the «Meteo» page. */
+  async details(): Promise<WeatherDetails> {
+    if (this.cachedDetails && this.now() - this.cachedDetails.fetchedAt < CACHE_MS) {
+      return this.cachedDetails.value;
+    }
+    this.pendingDetails ??= this.load(
+      () => this.fetchDetails(),
+      () => this.cachedDetails,
+      (value) => (this.cachedDetails = value),
+    ).finally(() => {
+      this.pendingDetails = null;
+    });
+    return this.pendingDetails;
+  }
+
+  private async load<T extends { stale: boolean }>(
+    fetchValue: () => Promise<T>,
+    read: () => Cached<T> | null,
+    write: (value: Cached<T>) => void,
+  ): Promise<T> {
     try {
-      const weather = await this.fetchWeather();
-      this.cached = { weather, fetchedAt: this.now() };
-      return weather;
+      const value = await fetchValue();
+      write({ value, fetchedAt: this.now() });
+      return value;
     } catch {
-      if (this.cached) return { ...this.cached.weather, stale: true };
+      const cached = read();
+      if (cached) return { ...cached.value, stale: true };
       throw new AppError(
         503,
         'SERVICE_UNAVAILABLE',
@@ -70,21 +138,29 @@ export class WeatherClient {
     }
   }
 
-  private async fetchWeather(): Promise<Weather> {
+  private async request(params: Record<string, string>): Promise<unknown> {
     const url = new URL('/v1/forecast', this.place.baseUrl);
     url.search = new URLSearchParams({
       latitude: String(this.place.latitude),
       longitude: String(this.place.longitude),
-      current:
-        'temperature_2m,apparent_temperature,weather_code,is_day,wind_speed_10m,precipitation',
-      daily:
-        'weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset',
+      ...params,
       timezone: APP_TIMEZONE,
-      forecast_days: '3',
     }).toString();
     const response = await this.fetchImpl(url, { signal: AbortSignal.timeout(TIMEOUT_MS) });
     if (!response.ok) throw new Error(`Open-Meteo ${String(response.status)}`);
-    const data = responseSchema.parse(await response.json());
+    return response.json();
+  }
+
+  private async fetchWeather(): Promise<Weather> {
+    const data = responseSchema.parse(
+      await this.request({
+        current:
+          'temperature_2m,apparent_temperature,weather_code,is_day,wind_speed_10m,precipitation',
+        daily:
+          'weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset',
+        forecast_days: '3',
+      }),
+    );
     const daily = data.daily;
     return {
       location: this.place.location,
@@ -102,9 +178,71 @@ export class WeatherClient {
         min: daily.temperature_2m_min[index] ?? 0,
         max: daily.temperature_2m_max[index] ?? 0,
         precipitationProbability: daily.precipitation_probability_max[index] ?? null,
-        // Local times without offset ("2026-12-02T07:42"): keep only HH:MM.
-        sunrise: daily.sunrise[index]?.slice(11, 16) ?? null,
-        sunset: daily.sunset[index]?.slice(11, 16) ?? null,
+        sunrise: clock(daily.sunrise[index]),
+        sunset: clock(daily.sunset[index]),
+      })),
+      updatedAt: new Date(this.now()).toISOString(),
+      stale: false,
+    };
+  }
+
+  private async fetchDetails(): Promise<WeatherDetails> {
+    const data = detailsSchema.parse(
+      await this.request({
+        current:
+          'temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,is_day,wind_speed_10m,wind_direction_10m,wind_gusts_10m,precipitation,pressure_msl,cloud_cover',
+        hourly:
+          'temperature_2m,weather_code,precipitation_probability,is_day,uv_index,visibility,dew_point_2m',
+        daily:
+          'weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum,sunrise,sunset,uv_index_max,wind_speed_10m_max',
+        forecast_days: '10',
+      }),
+    );
+    const { current, hourly, daily } = data;
+    // Hours are "YYYY-MM-DDTHH:00", the current time "YYYY-MM-DDTHH:MM": same first 13 chars.
+    const hourIndex = Math.max(
+      0,
+      hourly.time.findIndex((time) => time.slice(0, 13) === current.time.slice(0, 13)),
+    );
+    return {
+      location: this.place.location,
+      current: {
+        temperature: current.temperature_2m,
+        apparentTemperature: current.apparent_temperature,
+        code: current.weather_code,
+        isDay: current.is_day === 1,
+        humidity: current.relative_humidity_2m,
+        windSpeed: current.wind_speed_10m,
+        windGusts: current.wind_gusts_10m,
+        windDirection: current.wind_direction_10m,
+        precipitation: current.precipitation,
+        pressure: current.pressure_msl,
+        cloudCover: current.cloud_cover,
+        uvIndex: hourly.uv_index[hourIndex] ?? null,
+        visibility: hourly.visibility[hourIndex] ?? null,
+        dewPoint: hourly.dew_point_2m[hourIndex] ?? null,
+      },
+      hours: hourly.time.slice(hourIndex, hourIndex + 24).map((time, offset) => {
+        const index = hourIndex + offset;
+        return {
+          time,
+          temperature: hourly.temperature_2m[index] ?? 0,
+          code: hourly.weather_code[index] ?? 0,
+          isDay: hourly.is_day[index] === 1,
+          precipitationProbability: hourly.precipitation_probability[index] ?? null,
+        };
+      }),
+      days: daily.time.map((date, index) => ({
+        date,
+        code: daily.weather_code[index] ?? 0,
+        min: daily.temperature_2m_min[index] ?? 0,
+        max: daily.temperature_2m_max[index] ?? 0,
+        precipitationProbability: daily.precipitation_probability_max[index] ?? null,
+        sunrise: clock(daily.sunrise[index]),
+        sunset: clock(daily.sunset[index]),
+        precipitationSum: daily.precipitation_sum[index] ?? null,
+        uvIndexMax: daily.uv_index_max[index] ?? null,
+        windSpeedMax: daily.wind_speed_10m_max[index] ?? null,
       })),
       updatedAt: new Date(this.now()).toISOString(),
       stale: false,

@@ -159,6 +159,12 @@ export const routes: RouteObject[] = [
             }),
           },
           {
+            path: 'meteo',
+            lazy: async () => ({
+              Component: (await import('@/features/weather/weather-page')).WeatherPage,
+            }),
+          },
+          {
             path: 'lavoro',
             lazy: async () => ({
               Component: (await import('@/features/work/work-page')).WorkPage,

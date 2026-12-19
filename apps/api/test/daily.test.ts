@@ -22,6 +22,7 @@ import {
   reviewQueueSchema,
   reviewStatsSchema,
   reviewUndoResultSchema,
+  weatherDetailsSchema,
   weatherSchema,
   type HabitInput,
 } from '@qg/shared';
@@ -533,6 +534,66 @@ describe('home', () => {
     ctx.http.unreachable('api.open-meteo.com');
     weather = weatherSchema.parse((await call('GET', '/api/home/weather')).json());
     expect(weather.stale).toBe(true);
+  });
+
+  it('gives hours and ten days for the weather page, from the current hour', async () => {
+    const { ctx, call } = await setup();
+    const hours = ['2026-12-02', '2026-12-03'].flatMap((date) =>
+      Array.from({ length: 24 }, (_, hour) => `${date}T${String(hour).padStart(2, '0')}:00`),
+    );
+    ctx.http.json('api.open-meteo.com', {
+      current: {
+        time: '2026-12-02T14:15',
+        temperature_2m: 9.1,
+        apparent_temperature: 7.6,
+        relative_humidity_2m: 81,
+        weather_code: 61,
+        is_day: 1,
+        wind_speed_10m: 12,
+        wind_direction_10m: 225,
+        wind_gusts_10m: 30.5,
+        precipitation: 0.2,
+        pressure_msl: 1009.8,
+        cloud_cover: 90,
+      },
+      hourly: {
+        time: hours,
+        temperature_2m: hours.map((_, index) => index),
+        weather_code: hours.map(() => 61),
+        precipitation_probability: hours.map(() => 70),
+        is_day: hours.map((_, index) => (index % 24 < 17 ? 1 : 0)),
+        uv_index: hours.map((_, index) => (index === 14 ? 1.5 : 0)),
+        visibility: hours.map((_, index) => (index === 14 ? 8000 : 20_000)),
+        dew_point_2m: hours.map(() => 6),
+      },
+      daily: {
+        time: ['2026-12-02', '2026-12-03'],
+        weather_code: [61, 3],
+        temperature_2m_max: [10, 8],
+        temperature_2m_min: [5, 3],
+        precipitation_probability_max: [90, 20],
+        precipitation_sum: [8.4, null],
+        sunrise: ['2026-12-02T07:40', '2026-12-03T07:41'],
+        sunset: ['2026-12-02T16:42', '2026-12-03T16:42'],
+        uv_index_max: [1.5, 1],
+        wind_speed_10m_max: [24, 15],
+      },
+    });
+    const details = weatherDetailsSchema.parse(
+      (await call('GET', '/api/home/weather/details')).json(),
+    );
+    expect(details.current).toMatchObject({
+      humidity: 81,
+      windDirection: 225,
+      uvIndex: 1.5,
+      visibility: 8000,
+      dewPoint: 6,
+    });
+    expect(details.hours).toHaveLength(24);
+    expect(details.hours[0]).toMatchObject({ time: '2026-12-02T14:00', temperature: 14 });
+    expect(details.days[0]).toMatchObject({ precipitationSum: 8.4, sunset: '16:42' });
+    expect(details.days[1]?.precipitationSum).toBeNull();
+    expect(ctx.http.to('api.open-meteo.com')[0]?.url).toContain('forecast_days=10');
   });
 
   it('says the weather is unavailable when it never answered', async () => {

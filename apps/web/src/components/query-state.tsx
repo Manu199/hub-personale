@@ -1,10 +1,11 @@
 import type { UseQueryResult } from '@tanstack/react-query';
-import { AlertTriangle, RotateCcw } from 'lucide-react';
+import { RotateCcw } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { errorMessage } from '@/lib/api';
+import { QGError } from '@/components/qg-motion';
 
 /**
  * Standard loading / error / data rendering for a query, so every page handles the three states
@@ -34,7 +35,7 @@ export function QueryState<T>({
   if (query.isError) {
     return (
       <Alert variant="destructive">
-        <AlertTriangle aria-hidden />
+        <QGError />
         <AlertTitle>Impossibile caricare {label}</AlertTitle>
         <AlertDescription>
           <p>{errorMessage(query.error)}</p>

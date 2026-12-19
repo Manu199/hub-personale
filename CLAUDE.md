@@ -267,6 +267,11 @@ sogi-agenda.json`); `school.spec.ts` fills it and leaves only a September event.
 - **Brand motion**: `brand/code/qg-motion.css` (delivered kit, imported by `index.css`) with React wrappers in
   `components/qg-motion.tsx`: logo loader/refresh/empty, `QGSaving` in pending buttons, `QGUpload`,
   `QGTopProgress` on route loading, `qg-skel` skeletons, splash; page blocks rise with `qg-fade-up`.
+- **Weather page** `/meteo` (`GET /api/home/weather/details`, own 15 min cache in `WeatherClient`): 24 hours
+  from the current one, 10 days, UV/visibility/dew point read from the current hour of the hourly data.
+- **Phone navigation**: tapping the section you are on reloads it (`lib/page-reload.ts`: refetch active
+  queries, scroll to top, replay the entrance); the «Altro» sheet closes by dragging it down
+  (`lib/drag-to-close.ts`, non-passive touch listeners).
 - **Icons**: copies of `brand/icons/` in `apps/web/public/icons/`; the manifest uses the light set
   (manifests have no dark variant). Logo: `components/qg-logo.tsx`; font Inter, self-hosted.
 - **Design rules**: fields and lists sit on the surface colour (`bg-card`), never transparent on the

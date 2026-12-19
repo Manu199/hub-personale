@@ -8,7 +8,7 @@ import {
   Search,
   Sun,
 } from 'lucide-react';
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigation } from 'react-router';
 import { APP_NAME } from '@qg/shared';
 import { QGLogo, QGMark } from '@/components/qg-logo';
@@ -30,6 +30,8 @@ import { openCommandPalette, paletteShortcutLabel } from '@/lib/command-palette'
 import { useLiveConnection } from '@/lib/live';
 import { QGTopProgress } from '@/components/qg-motion';
 import { IconSwap, MotionProvider, PageTransition, SelectionIndicator } from '@/lib/motion';
+import { useDragToClose } from '@/lib/drag-to-close';
+import { usePageReloads, useReloadOnReselect } from '@/lib/page-reload';
 import { toggleSidebar, useSidebarCollapsed } from '@/lib/sidebar';
 import { CommandPalette } from './command-palette';
 import { NAV_ITEMS } from './nav-items';
@@ -61,6 +63,7 @@ function Shell() {
   // One animation per section: moving inside a section (an entry, a symbol) keeps the page.
   const section = useLocation().pathname.split('/')[1] ?? '';
   const navigation = useNavigation();
+  const reloads = usePageReloads();
   return (
     <div className="flex min-h-dvh flex-col md:flex-row">
       <a
@@ -83,7 +86,7 @@ function Shell() {
               : 'pb-[calc(5rem+env(safe-area-inset-bottom))] md:pb-8',
           )}
         >
-          <PageTransition pageKey={section}>
+          <PageTransition pageKey={section} reloadKey={reloads}>
             <Outlet />
           </PageTransition>
         </main>
@@ -117,6 +120,7 @@ function Logo({ compact = false }: { compact?: boolean }) {
  */
 function Sidebar() {
   const logout = useLogout();
+  const reloadOnReselect = useReloadOnReselect();
   const collapsed = useSidebarCollapsed();
   const toggleLabel = collapsed ? 'Espandi la barra laterale' : 'Riduci la barra laterale';
   return (
@@ -189,6 +193,7 @@ function Sidebar() {
               <NavLink
                 to={to}
                 end={end ?? false}
+                onClick={reloadOnReselect(to)}
                 aria-label={collapsed ? label : undefined}
                 title={collapsed ? `${label} (g ${shortcut})` : undefined}
                 className={({ isActive }) =>
@@ -309,6 +314,7 @@ function MobileHeader() {
 function BottomNav() {
   const location = useLocation();
   const [moreOpen, setMoreOpen] = useState(false);
+  const reloadOnReselect = useReloadOnReselect();
   const others = NAV_ITEMS.filter((item) => !item.bottomBar);
   const otherActive = others.some((item) => location.pathname.startsWith(item.to));
   const itemClass = (active: boolean) =>
@@ -325,7 +331,12 @@ function BottomNav() {
       <ul className="flex">
         {NAV_ITEMS.filter((item) => item.bottomBar).map(({ to, label, icon: Icon, end }) => (
           <li key={to} className="flex-1">
-            <NavLink to={to} end={end ?? false} className={({ isActive }) => itemClass(isActive)}>
+            <NavLink
+              to={to}
+              end={end ?? false}
+              onClick={reloadOnReselect(to)}
+              className={({ isActive }) => itemClass(isActive)}
+            >
               {({ isActive }) => (
                 <>
                   {isActive && (
@@ -371,12 +382,16 @@ function MoreSheet({
 }) {
   const logout = useLogout();
   const others = NAV_ITEMS.filter((item) => !item.bottomBar);
-  const close = () => {
+  const close = useCallback(() => {
     onOpenChange(false);
-  };
+  }, [onOpenChange]);
+  const dragRef = useDragToClose(close);
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="top-auto bottom-0 left-0 max-h-[85dvh] max-w-none translate-x-0 translate-y-0 gap-5 overflow-y-auto rounded-t-2xl rounded-b-none px-4 pt-3 pb-[calc(1rem+env(safe-area-inset-bottom))] data-open:zoom-in-100 data-open:slide-in-from-bottom-8 data-closed:zoom-out-100 data-closed:slide-out-to-bottom-8 sm:max-w-none md:hidden">
+      <DialogContent
+        ref={dragRef}
+        className="top-auto bottom-0 left-0 max-h-[85dvh] max-w-none translate-x-0 translate-y-0 gap-5 overflow-y-auto rounded-t-2xl rounded-b-none px-4 pt-3 pb-[calc(1rem+env(safe-area-inset-bottom))] data-open:zoom-in-100 data-open:slide-in-from-bottom-8 data-closed:zoom-out-100 data-closed:slide-out-to-bottom-8 sm:max-w-none md:hidden"
+      >
         <div className="mx-auto h-1 w-10 rounded-full bg-muted-foreground/40" aria-hidden />
         <DialogHeader>
           <DialogTitle>Altre sezioni</DialogTitle>

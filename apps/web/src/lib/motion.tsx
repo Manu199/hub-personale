@@ -39,10 +39,19 @@ export function MotionProvider({ children }: { children: ReactNode }) {
  * Page content fades in and rises 16 px (0.45 s) when the section changes. There is no exit animation on
  * purpose: the new page shows up at once instead of waiting for the old one to leave.
  */
-export function PageTransition({ pageKey, children }: { pageKey: string; children: ReactNode }) {
+export function PageTransition({
+  pageKey,
+  reloadKey = 0,
+  children,
+}: {
+  pageKey: string;
+  /** Changes when the same page is reloaded, to play the entrance again. */
+  reloadKey?: number;
+  children: ReactNode;
+}) {
   return (
     <m.div
-      key={pageKey}
+      key={`${pageKey}#${String(reloadKey)}`}
       className="qg-page"
       data-page={pageKey === '' ? 'home' : pageKey}
       initial={{ opacity: 0, y: 16 }}
