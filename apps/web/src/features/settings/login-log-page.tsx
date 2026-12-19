@@ -91,7 +91,7 @@ export function LoginLogPage() {
                   key={entry.id}
                   className="flex flex-wrap items-center gap-x-4 gap-y-1 p-3 text-sm"
                 >
-                  <time dateTime={entry.at} className="w-36 shrink-0 tabular-nums">
+                  <time dateTime={entry.at} className="w-36 shrink-0 qg-num">
                     {formatDateTime(entry.at)}
                   </time>
                   <Badge variant={outcome.variant}>{outcome.label}</Badge>

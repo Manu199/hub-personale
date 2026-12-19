@@ -10,7 +10,7 @@ const SECTIONS = [
 export function ReviewLayout() {
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-semibold tracking-tight">Ripasso</h1>
+      <h1 className="qg-display">Ripasso</h1>
       <nav aria-label="Sezioni del ripasso">
         <ul className="flex w-max gap-1 rounded-lg bg-muted p-1">
           {SECTIONS.map((section) => (

@@ -39,7 +39,7 @@ function Stats({ stats }: { stats: ReviewStats }) {
             {CARD_STATES.map((state) => (
               <li key={state} className="flex justify-between rounded-md bg-muted px-3 py-2">
                 <span className="text-muted-foreground">{CARD_STATE_LABELS[state]}</span>
-                <span className="font-semibold tabular-nums">{stats.byState[state]}</span>
+                <span className="font-semibold qg-num">{stats.byState[state]}</span>
               </li>
             ))}
           </ul>
@@ -58,7 +58,7 @@ function Tile({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded-xl border p-3">
       <dt className="text-xs text-muted-foreground">{label}</dt>
-      <dd className="text-2xl font-semibold tabular-nums">{value}</dd>
+      <dd className="text-2xl font-semibold qg-num">{value}</dd>
     </div>
   );
 }

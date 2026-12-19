@@ -140,7 +140,7 @@ function PasswordStep({
           />
           <FormError error={login.error}>
             {locked && (
-              <span className="mt-1 block font-medium tabular-nums">
+              <span className="mt-1 block font-medium qg-num">
                 Riprova tra {formatCountdown(secondsLocked)}.
               </span>
             )}
@@ -224,7 +224,7 @@ function SecondFactorStep({ onRestart }: { onRestart: (message: string) => void 
             </div>
             <FormError error={verify.error}>
               {locked && (
-                <span className="mt-1 block font-medium tabular-nums">
+                <span className="mt-1 block font-medium qg-num">
                   Riprova tra {formatCountdown(secondsLocked)}.
                 </span>
               )}
@@ -265,7 +265,7 @@ function SecondFactorStep({ onRestart }: { onRestart: (message: string) => void 
             </div>
             <FormError error={verify.error}>
               {locked && (
-                <span className="mt-1 block font-medium tabular-nums">
+                <span className="mt-1 block font-medium qg-num">
                   Riprova tra {formatCountdown(secondsLocked)}.
                 </span>
               )}

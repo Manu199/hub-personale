@@ -66,7 +66,7 @@ export function HabitsPage() {
     <div className="space-y-6">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Abitudini</h1>
+          <h1 className="qg-display">Abitudini</h1>
           <p className="text-sm text-muted-foreground">
             Segna ogni giorno quello che hai fatto: la serie e la costanza fanno il resto.
           </p>
@@ -241,17 +241,17 @@ function HabitCard({
                 )}
                 aria-hidden
               />
-              <dd className="font-semibold tabular-nums">
+              <dd className="font-semibold qg-num">
                 {habit.streak} {habit.frequency === 'weekly' ? 'sett.' : 'g'}
               </dd>
             </div>
             <div>
               <dt className="inline text-muted-foreground">Record </dt>
-              <dd className="inline font-medium tabular-nums">{habit.bestStreak}</dd>
+              <dd className="inline font-medium qg-num">{habit.bestStreak}</dd>
             </div>
             <div>
               <dt className="inline text-muted-foreground">Costanza </dt>
-              <dd className="inline font-medium tabular-nums">
+              <dd className="inline font-medium qg-num">
                 {habit.consistency === null ? '—' : `${String(habit.consistency)}%`}
               </dd>
             </div>

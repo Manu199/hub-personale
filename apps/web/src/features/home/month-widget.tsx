@@ -156,7 +156,7 @@ export function MonthWidget({ today }: { today: string }) {
                         aria-label={`${dayFormatter.format(utcDate(day.date))}: ${describeCount(mark?.count ?? 0)}`}
                         aria-current={isToday ? 'date' : undefined}
                         className={cn(
-                          'flex h-10 flex-col items-center justify-center gap-0.5 rounded-md text-sm tabular-nums transition-colors outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring',
+                          'flex h-10 flex-col items-center justify-center gap-0.5 rounded-md text-sm qg-num transition-colors outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring',
                           !day.inMonth && 'text-muted-foreground',
                           isToday &&
                             'bg-primary font-semibold text-primary-foreground hover:bg-primary/90',

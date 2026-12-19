@@ -56,7 +56,7 @@ export function MarketPage() {
   return (
     <div className="space-y-5">
       <header className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-semibold tracking-tight">Mercati</h1>
+        <h1 className="qg-display">Mercati</h1>
         {tab === 'lista' && (
           <Button onClick={() => setAdding(true)}>
             <Plus aria-hidden />

@@ -116,7 +116,7 @@ function Progress() {
   const duration = player.durationS;
   const shown = Math.min(position, duration);
   return (
-    <div className="flex items-center gap-2 px-3 pt-1 text-[11px] text-muted-foreground tabular-nums md:px-6">
+    <div className="flex items-center gap-2 px-3 pt-1 text-[11px] text-muted-foreground qg-num md:px-6">
       <span className="w-10 text-right">{formatClock(shown)}</span>
       <input
         type="range"
@@ -236,7 +236,7 @@ function QueueDialog({
                     {song.artist}
                   </span>
                 </span>
-                <span className="text-xs text-muted-foreground tabular-nums">
+                <span className="text-xs text-muted-foreground qg-num">
                   {formatClock(song.durationS)}
                 </span>
               </button>

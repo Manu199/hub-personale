@@ -79,7 +79,7 @@ export function BackupPage() {
                   </Alert>
                 )}
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                  <p className="text-sm text-muted-foreground">
+                  <p className="qg-num text-sm text-muted-foreground">
                     Cartella <code className="rounded bg-muted px-1">{data.folder}</code> · prossimo
                     backup automatico {formatDateTime(data.nextRunAt)}
                   </p>
@@ -167,7 +167,7 @@ function BackupRow({ backup, folder }: { backup: Backup; folder: string }) {
       )}
       <div className="min-w-0 flex-1">
         <p className="flex flex-wrap items-center gap-2">
-          <span>{formatDateTime(backup.startedAt)}</span>
+          <span className="qg-num">{formatDateTime(backup.startedAt)}</span>
           <Badge variant="secondary">{BACKUP_KIND_LABELS[backup.kind]}</Badge>
           {backup.sizeBytes !== null && (
             <span className="text-muted-foreground">{formatBytes(backup.sizeBytes)}</span>

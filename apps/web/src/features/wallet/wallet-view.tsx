@@ -110,7 +110,7 @@ export function WalletView({ month, qgCategories }: { month: string; qgCategorie
 
 function Stale({ fetchedAt }: { fetchedAt: string }) {
   return (
-    <p className="text-xs text-warning">
+    <p className="qg-num text-xs text-warning">
       Wallet non risponde: dati delle {formatTime(new Date(fetchedAt))}.
     </p>
   );
@@ -122,7 +122,7 @@ function Accounts({ overview }: { overview: WalletOverview }) {
       <CardHeader>
         <CardTitle className="flex items-baseline justify-between gap-2 text-base">
           <h2>Conti</h2>
-          <span className="text-xl font-semibold tabular-nums">
+          <span className="text-xl font-semibold qg-num">
             <Sensitive>{formatEuro(overview.totalEurCents)}</Sensitive>
           </span>
         </CardTitle>
@@ -137,7 +137,7 @@ function Accounts({ overview }: { overview: WalletOverview }) {
                 aria-hidden
               />
               <span className="min-w-0 flex-1 truncate text-sm">{account.name}</span>
-              <span className="text-right text-sm font-medium tabular-nums">
+              <span className="text-right text-sm font-medium qg-num">
                 <Sensitive>{formatMoney(account.balanceCents, account.currency)}</Sensitive>
                 {account.currency !== 'EUR' && account.balanceEurCents !== null && (
                   <span className="block text-xs font-normal text-muted-foreground">
@@ -177,7 +177,7 @@ function MonthDetail({ data }: { data: WalletMonth }) {
             <CardTitle className="text-sm font-medium text-muted-foreground">Uscite</CardTitle>
           </CardHeader>
           <CardContent>
-            <p className="text-3xl font-semibold tabular-nums">
+            <p className="text-3xl font-semibold qg-num">
               <Sensitive>{formatEuro(data.expenseCents)}</Sensitive>
             </p>
             <p className="text-sm text-muted-foreground">
@@ -191,7 +191,7 @@ function MonthDetail({ data }: { data: WalletMonth }) {
             <CardTitle className="text-sm font-medium text-muted-foreground">Entrate</CardTitle>
           </CardHeader>
           <CardContent>
-            <p className="text-3xl font-semibold tabular-nums">
+            <p className="text-3xl font-semibold qg-num">
               <Sensitive>{formatEuro(data.incomeCents)}</Sensitive>
             </p>
             <p className="text-sm text-muted-foreground">
@@ -236,7 +236,7 @@ function MonthDetail({ data }: { data: WalletMonth }) {
                         />
                         <span className="truncate">{item.category}</span>
                       </span>
-                      <span className="shrink-0 text-right tabular-nums">
+                      <span className="shrink-0 text-right qg-num">
                         <Sensitive>{formatEuro(item.totalCents)}</Sensitive>
                         <span className="block text-xs text-muted-foreground">
                           prima <Sensitive>{formatEuro(item.previousCents)}</Sensitive>
@@ -321,8 +321,8 @@ function RecordRow({ record }: { record: WalletRecord }) {
       <span
         className={
           record.amountCents > 0 && !record.transfer
-            ? 'text-sm font-medium text-success tabular-nums'
-            : 'text-sm font-medium tabular-nums'
+            ? 'text-sm font-medium text-success qg-num'
+            : 'text-sm font-medium qg-num'
         }
       >
         <Sensitive>

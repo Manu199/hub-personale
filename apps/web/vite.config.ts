@@ -43,8 +43,9 @@ export default defineConfig({
       registerType: 'prompt',
       injectManifest: {
         globPatterns: ['**/*.{js,css,html,woff2,svg,png,ico,webmanifest}'],
-        // Source maps are for debugging, not for the offline cache.
-        globIgnores: ['**/*.map'],
+        // Not for the offline cache: source maps (debugging) and the Fraunces alphabets that the
+        // greeting and page titles never use.
+        globIgnores: ['**/*.map', '**/fraunces-{latin-ext,vietnamese}-*'],
       },
       manifest: {
         name: 'QG · Quartier Generale',

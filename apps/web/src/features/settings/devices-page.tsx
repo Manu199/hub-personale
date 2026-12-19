@@ -119,7 +119,7 @@ function DeviceRow({ session }: { session: SessionSummary }) {
           {session.current && <Badge variant="secondary">Questo dispositivo</Badge>}
           {session.remember && <Badge variant="outline">Ricordami</Badge>}
         </p>
-        <p className="text-xs text-muted-foreground">
+        <p className="qg-num text-xs text-muted-foreground">
           {session.ip} · attivo {formatRelative(session.lastSeenAt)} · accesso del{' '}
           {formatDateTime(session.createdAt)}
         </p>

@@ -102,7 +102,7 @@ export function ExpensesPage() {
     <div className="space-y-6">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div className="space-y-1">
-          <h1 className="text-2xl font-semibold tracking-tight">Spese</h1>
+          <h1 className="qg-display">Spese</h1>
           <p className="text-sm text-muted-foreground">
             Annota al volo quanto spendi; qui trovi il riepilogo del mese.
           </p>
@@ -222,7 +222,7 @@ function MonthView({
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <p className="text-3xl font-semibold tabular-nums">
+            <p className="text-3xl font-semibold qg-num">
               <Sensitive>{formatEuro(summary.totalCents)}</Sensitive>
             </p>
             <p className="text-sm text-muted-foreground">
@@ -265,7 +265,7 @@ function MonthView({
                   <li key={item.category} className="space-y-1">
                     <div className="flex justify-between gap-2 text-sm">
                       <span>{item.category}</span>
-                      <span className="tabular-nums">
+                      <span className="qg-num">
                         <Sensitive>{formatEuro(item.totalCents)}</Sensitive>{' '}
                         <span className="text-muted-foreground">
                           ({Math.round((item.totalCents / summary.totalCents) * 100)}%)
@@ -296,7 +296,7 @@ function MonthView({
                   <li key={date}>
                     <h3 className="mb-1 flex justify-between text-xs font-medium text-muted-foreground">
                       <span className="first-letter:uppercase">{formatCalendarDate(date)}</span>
-                      <span className="tabular-nums">
+                      <span className="qg-num">
                         <Sensitive>
                           {formatEuro(items.reduce((sum, item) => sum + item.amountCents, 0))}
                         </Sensitive>
@@ -375,7 +375,7 @@ function ExpenseRow({ expense, onEdit }: { expense: Expense; onEdit: () => void 
         {expense.note && <p className="truncate text-xs text-muted-foreground">{expense.note}</p>}
       </div>
       <WalletState expense={expense} />
-      <span className="text-sm font-medium tabular-nums">
+      <span className="text-sm font-medium qg-num">
         <Sensitive>{formatEuro(expense.amountCents)}</Sensitive>
       </span>
       <DropdownMenu>

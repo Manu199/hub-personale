@@ -1,7 +1,8 @@
 /* =========================================================
    QG · Quartier Generale: token di colore (light + dark)
    Tema chiaro di default; il tema scuro si attiva con
-   <html data-theme="dark"> oppure in automatico seguendo
+   <html data-theme="dark">, il tema crema con data-theme="cream",
+   oppure in automatico seguendo
    il sistema quando data-theme non è impostato.
    ========================================================= */
 
@@ -36,6 +37,7 @@
   --qg-radius: 12px;
   --qg-font: "Geist Variable", system-ui, sans-serif;
   --qg-font-mono: "Geist Mono Variable", ui-monospace, monospace;
+  --qg-font-display: "Fraunces Variable", Georgia, serif; /* solo saluti e titoli grandi */
   color-scheme: light;
 }
 
@@ -62,6 +64,36 @@
   --qg-danger: #F08A80;
   --qg-warning: #E5B94E;
   color-scheme: dark;
+}
+
+/* Tema "Crema": la via di mezzo tra chiaro e scuro.
+   Sfondo color crema, più caldo e meno luminoso del chiaro, con testo quasi nero.
+   Riposa gli occhi la sera senza passare al tema scuro.
+   Si attiva con <html data-theme="cream">.
+   Varianti provate: Sabbia (bg #E3D7C1, più scura) e Lino (bg #E6E1D8, più grigia). */
+:root[data-theme="cream"] {
+  --qg-layer-top: #7FC6C0;
+  --qg-layer-mid: #1F6F78;
+  --qg-layer-bot: #0E3B43;
+
+  --qg-bg: #F1E9DA;
+  --qg-surface: #FAF5EC;
+  --qg-surface-2: #E6DCC9;
+  --qg-border: #DCCFB8;
+
+  --qg-text: #221C14;
+  --qg-text-muted: #55493A;
+
+  --qg-primary: #195C64;
+  --qg-primary-hover: #134A51;
+  --qg-on-primary: #FFFFFF;
+  --qg-primary-soft: #DCE6DA;
+  --qg-focus: #195C64;
+
+  --qg-success: #255A30;
+  --qg-danger: #922C22;
+  --qg-warning: #664500;
+  color-scheme: light;
 }
 
 @media (prefers-color-scheme: dark) {

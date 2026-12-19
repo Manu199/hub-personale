@@ -11,7 +11,7 @@ export function PriceChange({ quote, className }: { quote: Quote | null; classNa
     return <span className={cn('text-muted-foreground', className)}>—</span>;
   }
   return (
-    <span className={cn('tabular-nums', changeClass(quote.change), className)}>
+    <span className={cn('qg-num', changeClass(quote.change), className)}>
       {formatChange(quote.change)} ({formatPercent(quote.changePercent)})
     </span>
   );
@@ -34,7 +34,7 @@ export function QuotePrice({ quote, className }: { quote: Quote | null; classNam
       // A new key restarts the animation on every move.
       key={move?.count ?? 0}
       className={cn(
-        'rounded-sm font-semibold tabular-nums',
+        'rounded-sm font-semibold qg-num',
         move && (move.up ? 'qg-flash-up' : 'qg-flash-down'),
         className,
       )}

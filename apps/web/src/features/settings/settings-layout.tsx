@@ -33,7 +33,7 @@ export function SettingsLayout() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-semibold tracking-tight">Impostazioni</h1>
+      <h1 className="qg-display">Impostazioni</h1>
       <div className="grid gap-6 lg:grid-cols-[11rem_minmax(0,1fr)] lg:gap-8">
         <nav
           ref={strip}

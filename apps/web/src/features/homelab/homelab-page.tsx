@@ -87,7 +87,7 @@ export function HomelabPage() {
     <div className="space-y-6">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div className="space-y-1">
-          <h1 className="text-2xl font-semibold tracking-tight">Homelab</h1>
+          <h1 className="qg-display">Homelab</h1>
           <p className="text-sm text-muted-foreground">
             Ogni minuto controllo che i servizi rispondano; se uno cade ti arriva una notifica.
           </p>
@@ -167,7 +167,7 @@ function Meter({ label, value, detail }: { label: string; value: number; detail:
     <div className="space-y-1">
       <div className="flex justify-between gap-2 text-sm">
         <span>{label}</span>
-        <span className="text-muted-foreground tabular-nums">{detail}</span>
+        <span className="text-muted-foreground qg-num">{detail}</span>
       </div>
       <div
         role="meter"
@@ -270,7 +270,7 @@ function ProxmoxCard({ status }: { status: ProxmoxStatus }) {
                       />
                     )}
                     <span className="min-w-0 flex-1 truncate">
-                      <span className="text-muted-foreground tabular-nums">{guest.vmid}</span>{' '}
+                      <span className="text-muted-foreground qg-num">{guest.vmid}</span>{' '}
                       {guest.name}
                     </span>
                     <span
@@ -282,7 +282,7 @@ function ProxmoxCard({ status }: { status: ProxmoxStatus }) {
                       {running ? 'acceso' : guest.status === 'stopped' ? 'spento' : guest.status}
                     </span>
                     {running && (
-                      <span className="w-full text-xs text-muted-foreground tabular-nums sm:w-auto">
+                      <span className="w-full text-xs text-muted-foreground qg-num sm:w-auto">
                         CPU {Math.round(guest.cpu * 100)}% · RAM {formatBytes(guest.memUsed)} di{' '}
                         {formatBytes(guest.memTotal)} · da {formatDuration(guest.uptimeS)}
                       </span>
@@ -411,7 +411,7 @@ function ServiceCard({
             >
               {STATUS_TEXT[service.status]}
             </p>
-            <p className="text-xs text-muted-foreground tabular-nums">
+            <p className="text-xs text-muted-foreground qg-num">
               {service.latencyMs !== null && service.status === 'up'
                 ? `${String(service.latencyMs)} ms`
                 : ''}

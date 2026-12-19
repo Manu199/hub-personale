@@ -45,7 +45,7 @@ export function CalendarTrashPage() {
               <ArrowLeft aria-hidden />
             </Link>
           </Button>
-          <h1 className="text-2xl font-semibold tracking-tight">Cestino del calendario</h1>
+          <h1 className="qg-display">Cestino del calendario</h1>
         </div>
         {count > 0 && (
           <AlertDialog>
@@ -153,7 +153,7 @@ function TrashRow({
       {icon}
       <div className="min-w-0 flex-1">
         <p className="truncate font-medium">{title}</p>
-        <p className="text-xs text-muted-foreground">
+        <p className="qg-num text-xs text-muted-foreground">
           {detail}
           {deletedAt && ` · eliminato il ${formatDateTime(deletedAt)}`}
         </p>

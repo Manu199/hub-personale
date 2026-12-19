@@ -38,7 +38,7 @@ export function SymbolPage() {
             </Link>
           </Button>
           <div>
-            <h1 className="text-2xl font-semibold tracking-tight">{symbol}</h1>
+            <h1 className="qg-h1">{symbol}</h1>
             {item && (
               <p className="text-sm text-muted-foreground">
                 {item.name} · {commodityFor(symbol)?.unit ?? item.exchange}
@@ -76,7 +76,7 @@ export function SymbolPage() {
             </div>
             <QuoteBadges quote={quote} showProvider />
             {quote?.asOf && (
-              <p className="text-xs text-muted-foreground">
+              <p className="qg-num text-xs text-muted-foreground">
                 Ultimo prezzo: {formatDateTime(quote.asOf)}
               </p>
             )}

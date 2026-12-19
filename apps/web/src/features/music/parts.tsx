@@ -137,7 +137,7 @@ export function SongList({
                 className="flex min-w-0 flex-1 items-center gap-3 px-3 py-2.5 text-left focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset"
                 aria-label={`${isCurrent && player.isPlaying ? 'Metti in pausa' : 'Riproduci'} ${song.title}`}
               >
-                <span className="w-6 shrink-0 text-center text-sm text-muted-foreground tabular-nums">
+                <span className="w-6 shrink-0 text-center text-sm text-muted-foreground qg-num">
                   {isCurrent ? (
                     player.isPlaying ? (
                       <Pause className="mx-auto size-4 text-foreground" aria-hidden />
@@ -158,7 +158,7 @@ export function SongList({
                     {numbered ? formatAudio(song) : `${song.artist} · ${song.album}`}
                   </span>
                 </span>
-                <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
+                <span className="shrink-0 text-xs text-muted-foreground qg-num">
                   {formatClock(song.durationS)}
                 </span>
               </button>

@@ -76,7 +76,7 @@ export function CategoriesPage() {
               <ArrowLeft aria-hidden />
             </Link>
           </Button>
-          <h1 className="text-2xl font-semibold tracking-tight">Categorie</h1>
+          <h1 className="qg-display">Categorie</h1>
         </div>
         <Button onClick={() => setEditing('new')}>
           <Plus aria-hidden />

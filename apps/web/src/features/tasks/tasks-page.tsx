@@ -65,7 +65,7 @@ export function TasksPage() {
   return (
     <div className="space-y-5">
       <header className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-semibold tracking-tight">Attività</h1>
+        <h1 className="qg-display">Attività</h1>
         <div className="flex items-center gap-2">
           <Button asChild variant="outline" size="icon" aria-label="Apri il calendario">
             <Link to="/calendario">

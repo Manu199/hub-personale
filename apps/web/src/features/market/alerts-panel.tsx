@@ -84,7 +84,7 @@ export function AlertsPanel({ symbol }: { symbol?: string }) {
                       )}
                       {describe(alert)}
                     </span>
-                    <span className="block text-xs text-muted-foreground">
+                    <span className="qg-num block text-xs text-muted-foreground">
                       {alert.rearm ? 'Si ripete' : 'Una volta sola'}
                       {alert.lastTriggeredAt &&
                         ` · ultimo avviso ${formatDateTime(alert.lastTriggeredAt)}`}

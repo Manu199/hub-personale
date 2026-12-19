@@ -199,7 +199,7 @@ export function WeatherWidget() {
               <div className="flex items-center gap-3">
                 <Icon className="size-10 text-warning" aria-hidden />
                 <div>
-                  <p className="text-3xl font-semibold tabular-nums">
+                  <p className="text-3xl font-semibold qg-num">
                     {temperature(data.current.temperature)}
                   </p>
                   <p className="text-sm text-muted-foreground">
@@ -225,7 +225,7 @@ export function WeatherWidget() {
                             : formatCalendarDate(day.date).split(' ')[0]}
                       </p>
                       <DayIcon className="mx-auto my-1 size-5" aria-label={forecast.label} />
-                      <p className="tabular-nums">
+                      <p className="qg-num">
                         {temperature(day.min)} / {temperature(day.max)}
                       </p>
                       {day.precipitationProbability !== null &&
@@ -239,7 +239,7 @@ export function WeatherWidget() {
                 })}
               </ul>
               {data.stale && (
-                <p className="text-xs text-warning">
+                <p className="qg-num text-xs text-warning">
                   Il servizio meteo non risponde: dati delle {formatTime(new Date(data.updatedAt))}.
                 </p>
               )}
@@ -266,7 +266,7 @@ function AgendaList({ items, empty }: { items: AgendaItem[]; empty: string }) {
           )}
           style={{ borderLeftColor: item.color }}
         >
-          <span className="w-24 shrink-0 text-muted-foreground tabular-nums">{item.time}</span>
+          <span className="w-24 shrink-0 text-muted-foreground qg-num">{item.time}</span>
           <span className="min-w-0">
             <span className={cn('font-medium', item.kind === 'verifica' && 'font-bold')}>
               {item.title}
@@ -447,7 +447,7 @@ export function ReviewWidget({ home }: { home: HomeData }) {
             <p className="text-sm text-muted-foreground">Niente da ripassare oggi.</p>
           ) : (
             <>
-              <p className="text-2xl font-semibold tabular-nums">
+              <p className="text-2xl font-semibold qg-num">
                 {review.total} {review.total === 1 ? 'scheda' : 'schede'}
               </p>
               <p className="text-xs text-muted-foreground">
@@ -576,7 +576,7 @@ export function ExpensesWidget({ home }: { home: HomeData }) {
       <div className="flex items-center gap-3">
         <Wallet className="size-8 shrink-0 text-muted-foreground" aria-hidden />
         <div>
-          <p className="text-2xl font-semibold tabular-nums">
+          <p className="text-2xl font-semibold qg-num">
             <Sensitive>{formatEuro(totalCents)}</Sensitive>
           </p>
           <p className="text-sm text-muted-foreground">
@@ -621,7 +621,7 @@ export function WalletWidget() {
                 <div className="flex items-center gap-3">
                   <WalletCards className="size-8 shrink-0 text-muted-foreground" aria-hidden />
                   <div className="space-y-0.5">
-                    <p className="text-2xl font-semibold tabular-nums">
+                    <p className="text-2xl font-semibold qg-num">
                       <Sensitive>{formatEuro(data.totalEurCents)}</Sensitive>
                     </p>
                     <p className="text-sm text-muted-foreground">
@@ -640,7 +640,7 @@ export function WalletWidget() {
                   {data.accounts.slice(0, 4).map((account) => (
                     <li key={account.id} className="flex justify-between gap-2">
                       <span className="truncate text-muted-foreground">{account.name}</span>
-                      <span className="tabular-nums">
+                      <span className="qg-num">
                         <Sensitive>
                           {account.balanceEurCents === null
                             ? `${(account.balanceCents / 100).toFixed(2)} ${account.currency}`
@@ -651,7 +651,7 @@ export function WalletWidget() {
                   ))}
                 </ul>
                 {data.stale && (
-                  <p className="text-xs text-warning">
+                  <p className="qg-num text-xs text-warning">
                     Wallet non risponde: dati delle {formatTime(new Date(data.fetchedAt))}.
                   </p>
                 )}
@@ -690,7 +690,7 @@ export function WorkWidget() {
               <div className="flex items-center gap-3">
                 <BriefcaseBusiness className="size-8 shrink-0 text-muted-foreground" aria-hidden />
                 <div className="space-y-0.5">
-                  <p className="text-2xl font-semibold tabular-nums">
+                  <p className="text-2xl font-semibold qg-num">
                     <Sensitive>{formatWorkMinutes(data.totalMinutes)} h</Sensitive>
                   </p>
                   <p className="text-sm text-muted-foreground">
@@ -715,7 +715,7 @@ export function WorkWidget() {
                     </p>
                   )}
                   {data.stale && (
-                    <p className="text-xs text-warning">
+                    <p className="qg-num text-xs text-warning">
                       Google non risponde: dati delle {formatTime(new Date(data.fetchedAt))}.
                     </p>
                   )}

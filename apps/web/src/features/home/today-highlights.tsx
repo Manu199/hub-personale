@@ -41,7 +41,7 @@ export function TodayHighlights({ home }: { home: HomeData }) {
             </span>
             <span className="block text-lg leading-tight font-bold break-words">{item.title}</span>
           </span>
-          <span className="shrink-0 text-base font-semibold tabular-nums">{item.time}</span>
+          <span className="shrink-0 text-base font-semibold qg-num">{item.time}</span>
         </Link>
       ))}
 

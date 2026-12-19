@@ -259,9 +259,7 @@ function EntryForm({ categories, entry }: { categories: Category[]; entry?: Entr
               <ArrowLeft aria-hidden />
             </Link>
           </Button>
-          <h1 className="text-2xl font-semibold tracking-tight">
-            {entry ? 'Modifica voce' : 'Nuova voce'}
-          </h1>
+          <h1 className="qg-display">{entry ? 'Modifica voce' : 'Nuova voce'}</h1>
         </div>
         <Button type="submit" disabled={!canSave}>
           {/* Saving → saved (toast, then the entry opens) or failed (the mark shakes here). */}

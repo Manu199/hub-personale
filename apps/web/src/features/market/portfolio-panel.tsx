@@ -88,7 +88,7 @@ export function PortfolioPanel() {
                     className="min-w-0 flex-1 rounded-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                   >
                     <span className="block font-semibold">{position.symbol}</span>
-                    <span className="block text-xs text-muted-foreground">
+                    <span className="qg-num block text-xs text-muted-foreground">
                       <Sensitive>
                         {formatDecimal(position.quantity)} ×{' '}
                         {formatPrice(Number(position.avgPrice), position.currency)} medio
@@ -96,12 +96,12 @@ export function PortfolioPanel() {
                     </span>
                   </Link>
                   <span className="text-right">
-                    <span className="block font-semibold tabular-nums">
+                    <span className="block font-semibold qg-num">
                       <Sensitive>{formatEur(position.marketValueEur)}</Sensitive>
                     </span>
                     <span
                       className={cn(
-                        'block text-xs tabular-nums',
+                        'block text-xs qg-num',
                         changeClass(Number(position.totalPlEur)),
                       )}
                     >
@@ -163,7 +163,7 @@ function Total({ label, value, className }: { label: string; value: string; clas
   return (
     <div className="rounded-xl border bg-card p-3">
       <p className="text-xs text-muted-foreground">{label}</p>
-      <p className={cn('text-lg font-semibold tabular-nums', className)}>
+      <p className={cn('text-lg font-semibold qg-num', className)}>
         <Sensitive>{value}</Sensitive>
       </p>
     </div>

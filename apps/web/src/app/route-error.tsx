@@ -18,7 +18,7 @@ function ErrorView({ notFound }: { notFound: boolean }) {
   return (
     <div className="mx-auto flex max-w-md flex-col items-center gap-4 py-16 text-center">
       <QGSplash ready />
-      <p className="text-5xl font-semibold text-muted-foreground tabular-nums">
+      <p className="text-5xl font-semibold text-muted-foreground qg-num">
         {notFound ? '404' : 'Ops'}
       </p>
       <h1 className="text-xl font-semibold">

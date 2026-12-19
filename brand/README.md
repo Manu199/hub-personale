@@ -46,7 +46,7 @@ Usa la versione `light` su sfondi chiari e la `dark` su sfondi scuri. Lascia att
 
 Tutte le coppie testo/sfondo e i colori di stato (successo, errore, avviso, usati anche per le azioni su/giù) superano il contrasto WCAG AA (≥ 4.5:1) in entrambi i temi.
 
-Font: **Geist** (600 per titoli e logo, 500 per etichette e pulsanti, 400 per il testo); **Geist Mono** solo per codici e valori tecnici.
+Font: **Geist** (600 per titoli e logo, 500 per etichette e pulsanti, 400 per il testo); **Fraunces** solo per saluti e titoli grandi; **Geist Mono** solo per codici e valori tecnici. Dettagli nella sezione Tipografia.
 
 ## Istruzioni per Claude Code
 
@@ -85,3 +85,15 @@ Copia questa cartella nella radice del progetto come `brand/` e scrivi a Claude 
   --radius-qg: var(--qg-radius);
 }
 ```
+
+## Tipografia
+
+| Ruolo | Font | Dove |
+|---|---|---|
+| Saluti e titoli grandi | **Fraunces** (500, asse `opsz` automatico) | "Buonasera", "Buongiorno", titoli di pagina grandi. Solo frasi brevi, da 28 px in su |
+| Tutto il resto | **Geist** (400 testo, 500 etichette e pulsanti, 600 titoli piccoli) | Testo, impegni, diario, pulsanti, menu, logo |
+| Numeri e codici | **Geist** con `tabular-nums`; **Geist Mono** solo per codici e valori tecnici | Prezzi, percentuali, orari, date, contatori |
+
+Regole: testo base 16 px su mobile; Fraunces mai sotto i 24 px e mai per paragrafi, pulsanti o etichette; al massimo questi due font nell'app. Il logo usa Geist 600 (già convertito in tracciati nei file di `logo/`).
+
+Pacchetti: `@fontsource-variable/geist`, `@fontsource-variable/geist-mono`, `@fontsource-variable/fraunces`.

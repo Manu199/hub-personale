@@ -34,7 +34,7 @@ export function TrashPage() {
               <ArrowLeft aria-hidden />
             </Link>
           </Button>
-          <h1 className="text-2xl font-semibold tracking-tight">Cestino</h1>
+          <h1 className="qg-display">Cestino</h1>
         </div>
         {entries.length > 0 && (
           <AlertDialog>
@@ -86,7 +86,7 @@ export function TrashPage() {
                 <Link to={`/diario/${entry.id}`} className="font-medium hover:underline">
                   {entry.locked ? 'Voce privata' : (entry.title ?? 'Senza titolo')}
                 </Link>
-                <p className="text-xs text-muted-foreground">
+                <p className="qg-num text-xs text-muted-foreground">
                   Cestinata il {formatDateTime(entry.deletedAt ?? '')}
                 </p>
               </div>

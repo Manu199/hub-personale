@@ -50,17 +50,17 @@ function WeatherContent({ data }: { data: WeatherDetails }) {
     <>
       <section aria-label="Adesso" className="py-4 text-center">
         <p className="text-xl font-medium">{data.location}</p>
-        <p className="text-7xl font-extralight tracking-tight tabular-nums">
+        <p className="text-7xl font-extralight tracking-tight qg-num">
           {temperature(data.current.temperature)}
         </p>
         <p className="text-lg text-muted-foreground">{now.label}</p>
         {today && (
-          <p className="font-medium tabular-nums">
+          <p className="font-medium qg-num">
             Max {temperature(today.max)} · Min {temperature(today.min)}
           </p>
         )}
         {data.stale && (
-          <p className="mt-2 text-xs text-warning">
+          <p className="qg-num mt-2 text-xs text-warning">
             Il servizio meteo non risponde: dati delle {formatTime(new Date(data.updatedAt))}.
           </p>
         )}
@@ -120,10 +120,10 @@ function HoursCard({ hours }: { hours: WeatherDetails['hours'] }) {
                 className={cn('size-6', hour.isDay ? 'text-warning' : 'text-muted-foreground')}
                 aria-label={kind.label}
               />
-              <span className="h-4 text-xs text-primary tabular-nums">
+              <span className="h-4 text-xs text-primary qg-num">
                 {rain >= 20 ? `${String(rain)}%` : ''}
               </span>
-              <span className="font-medium tabular-nums">{temperature(hour.temperature)}</span>
+              <span className="font-medium qg-num">{temperature(hour.temperature)}</span>
             </li>
           );
         })}
@@ -155,9 +155,9 @@ function DaysCard({ days }: { days: WeatherDetails['days'] }) {
               </span>
               <span className="flex flex-col items-center">
                 <Icon className="size-5 text-warning" aria-label={kind.label} />
-                {rain >= 20 && <span className="text-xs text-primary tabular-nums">{rain}%</span>}
+                {rain >= 20 && <span className="text-xs text-primary qg-num">{rain}%</span>}
               </span>
-              <span className="text-right text-muted-foreground tabular-nums">
+              <span className="text-right text-muted-foreground qg-num">
                 {temperature(day.min)}
               </span>
               <span className="relative h-1.5 rounded-full bg-muted" aria-hidden>
@@ -166,7 +166,7 @@ function DaysCard({ days }: { days: WeatherDetails['days'] }) {
                   style={{ left: `${String(from)}%`, right: `${String(100 - to)}%` }}
                 />
               </span>
-              <span className="font-medium tabular-nums">{temperature(day.max)}</span>
+              <span className="font-medium qg-num">{temperature(day.max)}</span>
             </li>
           );
         })}
@@ -188,7 +188,7 @@ function Tile({
 }) {
   return (
     <SectionCard title={title} icon={icon} className="h-full">
-      <p className="text-2xl font-medium whitespace-nowrap tabular-nums">{value}</p>
+      <p className="text-2xl font-medium whitespace-nowrap qg-num">{value}</p>
       {children && <div className="mt-2 text-sm text-muted-foreground">{children}</div>}
     </SectionCard>
   );

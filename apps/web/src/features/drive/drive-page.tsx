@@ -119,7 +119,7 @@ export function DrivePage() {
       onDrop={ready ? onDrop : undefined}
     >
       <header className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-semibold tracking-tight">Drive</h1>
+        <h1 className="qg-display">Drive</h1>
         {ready && (
           <div className="flex items-center gap-2">
             <Button variant="outline" onClick={() => setDialog({ kind: 'new-folder' })}>

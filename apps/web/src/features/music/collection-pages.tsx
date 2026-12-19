@@ -35,7 +35,7 @@ export function AlbumPage() {
               <Cover coverArt={data.coverArt} size={600} className="w-48 shadow-sm sm:w-56" />
               <div className="min-w-0 space-y-3">
                 <div className="space-y-1">
-                  <h1 className="text-2xl font-semibold tracking-tight">{data.name}</h1>
+                  <h1 className="qg-h1">{data.name}</h1>
                   <p className="text-sm">
                     {data.artistId === null ? (
                       data.artist
@@ -85,7 +85,7 @@ export function ArtistPage() {
             <header className="flex items-center gap-4">
               <Cover coverArt={data.coverArt} size={300} className="size-20 rounded-full" />
               <div className="space-y-1">
-                <h1 className="text-2xl font-semibold tracking-tight">{data.name}</h1>
+                <h1 className="qg-h1">{data.name}</h1>
                 <p className="text-sm text-muted-foreground">
                   {data.albums.length === 1 ? '1 album' : `${String(data.albums.length)} album`}
                 </p>
@@ -110,7 +110,7 @@ export function PlaylistPage() {
           <>
             <header className="space-y-3">
               <div className="space-y-1">
-                <h1 className="text-2xl font-semibold tracking-tight">{data.name}</h1>
+                <h1 className="qg-h1">{data.name}</h1>
                 <p className="text-xs text-muted-foreground">
                   {songsLabel(data.songs.length, data.durationS)}
                 </p>

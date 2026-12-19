@@ -1,0 +1,36 @@
+/* =========================================================
+   QG · Tipografia
+   Import nel CSS globale (dopo qg-theme.css), con i font in self-hosting:
+     import "@fontsource-variable/geist";
+     import "@fontsource-variable/geist-mono";
+     import "@fontsource-variable/fraunces";
+   ========================================================= */
+
+html { -webkit-text-size-adjust: 100%; text-rendering: optimizeLegibility; -webkit-font-smoothing: antialiased; }
+body { font-family: var(--qg-font); font-size: 16px; line-height: 1.55; font-weight: 400; }
+
+/* Saluto e titoli grandi: Fraunces, solo testi brevi */
+.qg-greeting {
+  font-family: var(--qg-font-display);
+  font-weight: 500;
+  font-size: clamp(32px, 8vw, 44px);
+  line-height: 1.05;
+  letter-spacing: -0.01em;
+  font-optical-sizing: auto;
+  font-variation-settings: "SOFT" 50, "WONK" 0;
+}
+.qg-display { font-family: var(--qg-font-display); font-weight: 500; font-size: clamp(26px, 6vw, 34px); line-height: 1.1; font-optical-sizing: auto; }
+
+/* Scala per l'interfaccia (Geist) */
+.qg-h1 { font-size: 24px; line-height: 1.2; font-weight: 600; letter-spacing: -0.01em; }
+.qg-h2 { font-size: 19px; line-height: 1.3; font-weight: 600; }
+.qg-h3 { font-size: 16px; line-height: 1.4; font-weight: 600; }
+.qg-body { font-size: 16px; line-height: 1.55; }
+.qg-small { font-size: 14px; line-height: 1.45; color: var(--qg-text-muted); }
+.qg-label { font-size: 13px; line-height: 1.3; font-weight: 500; }
+button, .qg-button { font-family: var(--qg-font); font-weight: 500; }
+
+/* Numeri: prezzi, percentuali, orari, date, contatori */
+.qg-num, time, [data-num] { font-variant-numeric: tabular-nums lining-nums; }
+.qg-clock { font-size: clamp(28px, 7vw, 40px); font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+.qg-mono, code, kbd { font-family: var(--qg-font-mono); font-size: 0.92em; }

@@ -3,8 +3,12 @@
 @import 'shadcn/tailwind.css';
 @import '@fontsource-variable/geist';
 @import '@fontsource-variable/geist-mono';
+/* `full`: the optical size and SOFT axes used by .qg-greeting and .qg-display. */
+@import '@fontsource-variable/fraunces/full.css';
 /* The only source of colours: identity kit tokens (--qg-*), light and dark. */
 @import '../../../brand/code/qg-theme.css';
+/* In the base layer, so Tailwind utilities still win over its element rules. */
+@import '../../../brand/code/qg-typography.css' layer(base);
 @import '../../../brand/motion/qg-motion.css';
 @import '../../../brand/motion/navigation/qg-nav.css';
 
@@ -127,7 +131,6 @@
   }
   /* Numbers that are read in columns or change in place keep their width (prices, percentages,
      times, dates, counters); Geist Mono is only for codes and technical values (font-mono). */
-  time,
   td,
   th,
   kbd,
@@ -136,9 +139,8 @@
   input[type='date'],
   input[type='time'],
   input[type='datetime-local'],
-  .qg-calendar,
-  .tabular-nums {
-    font-variant-numeric: tabular-nums;
+  .qg-calendar {
+    font-variant-numeric: tabular-nums lining-nums;
   }
   /* Phones: typed text is at least 16 px (no Safari zoom on focus, readable base size). */
   @media (width < 48rem) {

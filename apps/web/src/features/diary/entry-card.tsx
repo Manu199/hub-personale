@@ -81,10 +81,7 @@ export function EntryCard({
           </Link>
         </h3>
         <EntryFlags entry={entry} />
-        <time
-          dateTime={entry.occurredAt}
-          className="shrink-0 text-xs text-muted-foreground tabular-nums"
-        >
+        <time dateTime={entry.occurredAt} className="shrink-0 text-xs text-muted-foreground qg-num">
           {showDate ? `${entry.localDate.split('-').reverse().join('/')} ` : ''}
           {time}
         </time>

@@ -79,7 +79,7 @@ export function DiaryPage() {
   return (
     <div className="space-y-5">
       <header className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-semibold tracking-tight">Diario</h1>
+        <h1 className="qg-display">Diario</h1>
         <div className="flex items-center gap-2">
           <VaultIndicator onOpen={() => setDialog('vault')} />
           <Button asChild className="hidden sm:inline-flex">
@@ -259,7 +259,7 @@ function FilterBar({
           <SlidersHorizontal aria-hidden />
           Filtri
           {activeFilters > 0 && (
-            <span className="rounded-full bg-primary px-1.5 text-xs text-primary-foreground tabular-nums">
+            <span className="rounded-full bg-primary px-1.5 text-xs text-primary-foreground qg-num">
               <span className="sr-only">attivi: </span>
               {activeFilters}
             </span>
@@ -598,7 +598,7 @@ function Timeline({
       ) : (
         groupByDay(entries).map(([day, dayEntries]) => (
           <div key={day} className="space-y-2">
-            <h2 className="sticky top-0 z-10 bg-background/90 py-1 text-sm font-medium text-muted-foreground backdrop-blur first-letter:uppercase">
+            <h2 className="qg-num sticky top-0 z-10 bg-background/90 py-1 text-sm font-medium text-muted-foreground backdrop-blur first-letter:uppercase">
               {formatLongDate(new Date(`${day}T12:00:00Z`))}
             </h2>
             {dayEntries.map((entry) => (

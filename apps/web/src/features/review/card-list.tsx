@@ -62,7 +62,7 @@ function CardRow({ card, showEntry }: { card: Card; showEntry: boolean }) {
             <Badge variant="secondary">{CARD_STATE_LABELS[card.state]}</Badge>
           )}
           {!card.suspended && card.state !== 'new' && (
-            <span>prossimo ripasso {formatDateTime(card.due)}</span>
+            <span className="qg-num">prossimo ripasso {formatDateTime(card.due)}</span>
           )}
           {showEntry && (
             <Link to={`/diario/${card.entryId}`} className="underline underline-offset-2">

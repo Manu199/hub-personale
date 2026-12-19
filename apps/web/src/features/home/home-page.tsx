@@ -40,13 +40,12 @@ export function HomePage() {
     <div className="space-y-6">
       <header className="flex flex-wrap items-end justify-between gap-2">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">{greetingFor(now)}</h1>
-          <p className="text-muted-foreground first-letter:uppercase">{formatLongDate(now)}</p>
+          <h1 className="qg-greeting">{greetingFor(now)}</h1>
+          <p className="qg-num mt-1 text-muted-foreground first-letter:uppercase">
+            {formatLongDate(now)}
+          </p>
         </div>
-        <p
-          className="text-3xl font-semibold tabular-nums"
-          aria-label={`Sono le ${formatTime(now)}`}
-        >
+        <p className="qg-clock" aria-label={`Sono le ${formatTime(now)}`}>
           {formatTime(now)}
         </p>
       </header>

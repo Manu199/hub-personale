@@ -87,7 +87,7 @@ export function SchoolEventDialog({ id, onClose }: { id: number; onClose: () => 
                 {event.description}
               </p>
             )}
-            <p className="text-xs text-muted-foreground">
+            <p className="qg-num text-xs text-muted-foreground">
               Visto la prima volta il {formatDateTime(event.firstSeenAt)}
               {event.updatedAt !== event.firstSeenAt &&
                 `, aggiornato il ${formatDateTime(event.updatedAt)}`}

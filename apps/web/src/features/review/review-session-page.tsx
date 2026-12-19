@@ -80,15 +80,15 @@ function Counts({ counts }: { counts: ReviewQueue['counts'] }) {
     <dl className="flex gap-3 text-sm" aria-label="Schede di oggi">
       <div className="flex gap-1">
         <dt className="text-muted-foreground">Nuove</dt>
-        <dd className="font-semibold text-primary tabular-nums">{counts.new}</dd>
+        <dd className="font-semibold text-primary qg-num">{counts.new}</dd>
       </div>
       <div className="flex gap-1">
         <dt className="text-muted-foreground">In apprendimento</dt>
-        <dd className="font-semibold text-destructive tabular-nums">{counts.learning}</dd>
+        <dd className="font-semibold text-destructive qg-num">{counts.learning}</dd>
       </div>
       <div className="flex gap-1">
         <dt className="text-muted-foreground">Da ripassare</dt>
-        <dd className="font-semibold text-success tabular-nums">{counts.review}</dd>
+        <dd className="font-semibold text-success qg-num">{counts.review}</dd>
       </div>
     </dl>
   );
@@ -139,7 +139,7 @@ function Session({ queue, onRefresh }: { queue: ReviewQueue; onRefresh: () => vo
         <h2 className="text-lg font-semibold">
           {queue.counts.total === 0 && done === 0 ? 'Niente da ripassare' : 'Hai finito per oggi'}
         </h2>
-        <p className="max-w-md text-sm text-muted-foreground">
+        <p className="qg-num max-w-md text-sm text-muted-foreground">
           {nextAt
             ? `Alcune schede in apprendimento tornano alle ${formatTime(new Date(nextAt))}: la pagina si aggiorna da sola.`
             : done > 0

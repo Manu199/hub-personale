@@ -144,7 +144,7 @@ function EntryView({ entry }: { entry: EntryDetail }) {
         </div>
 
         {inTrash && (
-          <p role="status" className="rounded-lg bg-muted px-3 py-2 text-sm">
+          <p role="status" className="qg-num rounded-lg bg-muted px-3 py-2 text-sm">
             Nel cestino dal {formatDateTime(entry.deletedAt ?? '')}: verrà eliminata dopo 30 giorni.
           </p>
         )}
@@ -164,7 +164,7 @@ function EntryView({ entry }: { entry: EntryDetail }) {
           </time>
           <EntryFlags entry={entry} />
         </div>
-        <h1 className="text-2xl font-semibold tracking-tight">
+        <h1 className="qg-h1">
           {entry.locked
             ? 'Voce privata'
             : (entry.title ?? <span className="text-muted-foreground">Senza titolo</span>)}
@@ -210,7 +210,7 @@ function EntryView({ entry }: { entry: EntryDetail }) {
           <LinkList title="Citata da" items={entry.backlinks} />
         </footer>
       )}
-      <p className="text-xs text-muted-foreground">
+      <p className="qg-num text-xs text-muted-foreground">
         Creata il {formatDateTime(entry.createdAt)} · ultima modifica{' '}
         {formatDateTime(entry.updatedAt)}
       </p>
@@ -232,7 +232,7 @@ function LinkList({ title, items }: { title: string; items: EntryDetail['backlin
             <Link to={`/diario/${item.id}`} className="text-sm hover:underline">
               {item.title ?? 'Senza titolo'}
             </Link>
-            <span className="ml-2 text-xs text-muted-foreground">
+            <span className="qg-num ml-2 text-xs text-muted-foreground">
               {formatDateTime(item.occurredAt)}
             </span>
           </li>

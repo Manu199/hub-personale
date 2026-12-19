@@ -43,7 +43,7 @@ export function WorkPage() {
     <div className="space-y-6">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div className="space-y-1">
-          <h1 className="text-2xl font-semibold tracking-tight">Lavoro</h1>
+          <h1 className="qg-display">Lavoro</h1>
           <p className="text-sm text-muted-foreground">
             Le ore del foglio «Work hours», come le scrive il bot Telegram.
           </p>
@@ -140,7 +140,7 @@ function MonthView({ work }: { work: WorkMonth }) {
   return (
     <div className="space-y-4">
       {work.stale && (
-        <p className="text-sm text-warning">
+        <p className="qg-num text-sm text-warning">
           Google non risponde: sono i dati salvati alle {formatTime(new Date(work.fetchedAt))} del{' '}
           {formatCalendarDate(work.fetchedAt.slice(0, 10))}.
         </p>
@@ -153,7 +153,7 @@ function MonthView({ work }: { work: WorkMonth }) {
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <p className="text-3xl font-semibold tabular-nums">
+            <p className="text-3xl font-semibold qg-num">
               <Sensitive>{formatWorkMinutes(work.totalMinutes)} h</Sensitive>
             </p>
             <p className="text-sm text-muted-foreground">
@@ -237,10 +237,10 @@ function MonthView({ work }: { work: WorkMonth }) {
                       <td className="py-1.5 first-letter:uppercase">
                         {formatCalendarDate(day.date)}
                       </td>
-                      <td className="py-1.5 tabular-nums">
+                      <td className="py-1.5 qg-num">
                         {day.start && day.end ? `${day.start}–${day.end}` : '—'}
                       </td>
-                      <td className="py-1.5 text-right tabular-nums">
+                      <td className="py-1.5 text-right qg-num">
                         <Sensitive>{formatWorkMinutes(day.minutes ?? 0)}</Sensitive>
                       </td>
                     </tr>
@@ -262,7 +262,7 @@ function MonthView({ work }: { work: WorkMonth }) {
                 {work.totals.map((total) => (
                   <div key={total.cell} className="flex justify-between gap-3 py-1.5">
                     <dt className="text-muted-foreground">{total.label}</dt>
-                    <dd className="text-right font-medium tabular-nums">
+                    <dd className="text-right font-medium qg-num">
                       <Sensitive>{total.value}</Sensitive>
                     </dd>
                   </div>

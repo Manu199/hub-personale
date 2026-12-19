@@ -85,7 +85,7 @@ export function BookmarksPage() {
   return (
     <div className="space-y-6">
       <header className="space-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight">Segnalibri</h1>
+        <h1 className="qg-display">Segnalibri</h1>
         <p className="text-sm text-muted-foreground">
           Link da leggere con calma: titolo e anteprima arrivano dalla pagina.
           {bookmarks.data && bookmarks.data.unread > 0
