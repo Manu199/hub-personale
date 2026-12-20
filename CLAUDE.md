@@ -268,8 +268,9 @@ sogi-agenda.json`); `school.spec.ts` fills it and leaves only a September event.
   system, light or dark, never sand); the `dark:` variant covers forced and system dark, «Sabbia» is a
   light scheme. Selectors share `app/theme-options.ts`; one `theme-color` meta per theme, switched by
   `media`. `public/theme-init.js` (before the first paint) and `app/theme.tsx` must do the same job. The start-up screen is static markup in `index.html`
-  (`#qg-splash`, outside `#root`); `QGSplash ready` makes it leave (slowed down in
-  `index.css` by the owner's choice: 3 s from the first paint, at every start of the installed app and
+  (`#qg-splash`, outside `#root`); `QGSplash ready` makes it leave. The
+  animation keeps the kit's speed (1.4 s), then the finished logo stays until 3 s from the first paint
+  (`SPLASH_MS`, owner's choice: never slow the animation itself), at every start of the installed app and
   at the first of a browser session). Every first screen (auth gate, login, route error) renders it.
 - **Brand motion** (`brand/motion/`, delivered kits, read their READMEs): `qg-motion.css` with React
   wrappers in `components/qg-motion.tsx` (`QGLoader`, `QGRefresh`, `QGPullRefresh`, `QGEmpty`,

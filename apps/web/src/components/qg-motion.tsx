@@ -188,7 +188,7 @@ export function QGSkeleton({ rows = 3 }: { rows?: number }) {
 
 const SPLASH_ID = 'qg-splash';
 const SPLASH_SEEN = 'qg.splash.seen';
-/** The slowed-down animation (`#qg-splash` in index.css: 2.5 s) plus a moment to look at it. */
+/** The kit's animation ends at about 1.4 s; the finished logo then stays until this moment. */
 const SPLASH_MS = 3000;
 
 /** How long the splash must still stay, counted from its first paint (a slow network delays it). */

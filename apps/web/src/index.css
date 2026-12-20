@@ -417,27 +417,6 @@
   }
 }
 
-/*
- * Start-up splash, slower than the kit on purpose: the three layers come in one at a time, then
- * the name. It ends at 2.5 s; QGSplash (SPLASH_MS) keeps the screen until 3 s.
- */
-#qg-splash rect {
-  animation-duration: 1.1s;
-}
-#qg-splash .qg-l-bot {
-  animation-delay: 0.1s;
-}
-#qg-splash .qg-l-mid {
-  animation-delay: 0.45s;
-}
-#qg-splash .qg-l-top {
-  animation-delay: 0.8s;
-}
-#qg-splash .qg-splash-name {
-  animation-duration: 0.8s;
-  animation-delay: 1.7s;
-}
-
 /* A ticked checkbox pops its tick. */
 @keyframes qg-pop {
   0% {
