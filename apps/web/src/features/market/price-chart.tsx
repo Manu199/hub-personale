@@ -1,5 +1,6 @@
 import {
   AreaSeries,
+  CandlestickSeries,
   ColorType,
   createChart,
   type IChartApi,
@@ -35,12 +36,36 @@ function themeColors(element: HTMLElement) {
   };
 }
 
-/** Area chart of a symbol's history, green or red with the period's direction. */
-export function PriceChart({ history, intraday }: { history: History; intraday: boolean }) {
+export type ChartKind = 'line' | 'candles';
+
+/** Whether every point carries open, high and low, so candles can be drawn. */
+function hasCandles(history: History): boolean {
+  return (
+    history.points.length > 0 &&
+    history.points.every(
+      (point) => point.open !== undefined && point.high !== undefined && point.low !== undefined,
+    )
+  );
+}
+
+/**
+ * A symbol's history: an area green or red with the period's direction, or candles (green when
+ * the session closed above its open). Without open/high/low the area is drawn.
+ */
+export function PriceChart({
+  history,
+  intraday,
+  kind = 'line',
+}: {
+  history: History;
+  intraday: boolean;
+  kind?: ChartKind;
+}) {
   const container = useRef<HTMLDivElement>(null);
   const chart = useRef<IChartApi | null>(null);
-  const series = useRef<ISeriesApi<'Area'> | null>(null);
+  const series = useRef<ISeriesApi<'Area'> | ISeriesApi<'Candlestick'> | null>(null);
   const { resolved } = useTheme();
+  const candles = kind === 'candles' && hasCandles(history);
 
   useEffect(() => {
     const element = container.current;
@@ -61,41 +86,70 @@ export function PriceChart({ history, intraday }: { history: History; intraday: 
       handleScroll: false,
     });
     chart.current = created;
-    series.current = created.addSeries(AreaSeries, { lineWidth: 2, priceLineVisible: false });
+    series.current = candles
+      ? created.addSeries(CandlestickSeries, {
+          upColor: colors.up,
+          downColor: colors.down,
+          wickUpColor: colors.up,
+          wickDownColor: colors.down,
+          borderVisible: false,
+          priceLineVisible: false,
+        })
+      : created.addSeries(AreaSeries, { lineWidth: 2, priceLineVisible: false });
     return () => {
       created.remove();
       chart.current = null;
       series.current = null;
     };
-  }, [resolved]);
+  }, [resolved, candles]);
 
   useEffect(() => {
     const current = series.current;
     if (!current || !chart.current || !container.current) return;
     const points = history.points;
-    const up = points.length < 2 || (points.at(-1)?.close ?? 0) >= (points[0]?.close ?? 0);
-    const colors = themeColors(container.current);
-    const line = up ? colors.up : colors.down;
-    current.applyOptions({
-      lineColor: line,
-      topColor: `${line}55`,
-      bottomColor: `${line}05`,
-      priceFormat: {
-        type: 'custom',
-        formatter: (value: number) => formatPrice(value, history.currency),
-        minMove: 0.0001,
-      },
-    });
+    const priceFormat = {
+      type: 'custom' as const,
+      formatter: (value: number) => formatPrice(value, history.currency),
+      minMove: 0.0001,
+    };
     chart.current.applyOptions({ timeScale: { timeVisible: intraday, secondsVisible: false } });
     // The library needs strictly increasing times.
     const seen = new Set<number>();
-    current.setData(
-      points
-        .map((point) => ({ time: romeSeconds(point.time), value: point.close }))
-        .filter((point) => (seen.has(point.time) ? false : (seen.add(point.time), true))),
-    );
+    const unique = points.filter((point) => {
+      const time = romeSeconds(point.time);
+      if (seen.has(time)) return false;
+      seen.add(time);
+      return true;
+    });
+    if (candles) {
+      const candleSeries = current as ISeriesApi<'Candlestick'>;
+      candleSeries.applyOptions({ priceFormat });
+      candleSeries.setData(
+        unique.map((point) => ({
+          time: romeSeconds(point.time),
+          open: point.open ?? point.close,
+          high: point.high ?? point.close,
+          low: point.low ?? point.close,
+          close: point.close,
+        })),
+      );
+    } else {
+      const up = points.length < 2 || (points.at(-1)?.close ?? 0) >= (points[0]?.close ?? 0);
+      const colors = themeColors(container.current);
+      const line = up ? colors.up : colors.down;
+      const areaSeries = current as ISeriesApi<'Area'>;
+      areaSeries.applyOptions({
+        lineColor: line,
+        topColor: `${line}55`,
+        bottomColor: `${line}05`,
+        priceFormat,
+      });
+      areaSeries.setData(
+        unique.map((point) => ({ time: romeSeconds(point.time), value: point.close })),
+      );
+    }
     chart.current.timeScale().fitContent();
-  }, [history, intraday, resolved]);
+  }, [history, intraday, resolved, candles]);
 
   return (
     <div

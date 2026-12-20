@@ -14,8 +14,13 @@ import { AlertsPanel } from './alerts-panel';
 import { useAddToWatchlist, useHistory, useQuote, useWatchlist } from './api';
 import { NewsSection } from './news-section';
 import { SymbolPatternsSection } from './patterns-panel';
-import { PriceChart } from './price-chart';
+import { PriceChart, type ChartKind } from './price-chart';
 import { Disclaimer, PriceChange, QuoteBadges, QuotePrice } from './quote-parts';
+
+const CHART_KINDS: { id: ChartKind; label: string }[] = [
+  { id: 'line', label: 'Linea' },
+  { id: 'candles', label: 'Candele' },
+];
 
 export function SymbolPage() {
   const symbol = (useParams().symbol ?? '').toUpperCase();
@@ -27,6 +32,9 @@ export function SymbolPage() {
     (HISTORY_RANGES as readonly unknown[]).includes(value),
   );
   const history = useHistory(symbol, range);
+  const [kind, setKind] = usePersistentState<ChartKind>('qg.market.chartKind', 'line', (value) =>
+    (['line', 'candles'] as unknown[]).includes(value),
+  );
   const item = watchlist.data?.find((entry) => entry.symbol === symbol);
 
   return (
@@ -86,23 +94,43 @@ export function SymbolPage() {
       </QueryState>
 
       <section aria-label="Grafico" className="space-y-3 rounded-xl border bg-card p-3">
-        <div role="group" aria-label="Periodo" className="flex gap-1">
-          {HISTORY_RANGES.map((value) => (
-            <button
-              key={value}
-              type="button"
-              aria-pressed={range === value}
-              onClick={() => setRange(value)}
-              className={cn(
-                'rounded-md px-3 py-1 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
-                range === value
-                  ? 'bg-primary text-primary-foreground'
-                  : 'text-muted-foreground hover:bg-accent',
-              )}
-            >
-              {HISTORY_RANGE_LABELS[value]}
-            </button>
-          ))}
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div role="group" aria-label="Periodo" className="flex gap-1">
+            {HISTORY_RANGES.map((value) => (
+              <button
+                key={value}
+                type="button"
+                aria-pressed={range === value}
+                onClick={() => setRange(value)}
+                className={cn(
+                  'rounded-md px-3 py-1 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
+                  range === value
+                    ? 'bg-primary text-primary-foreground'
+                    : 'text-muted-foreground hover:bg-accent',
+                )}
+              >
+                {HISTORY_RANGE_LABELS[value]}
+              </button>
+            ))}
+          </div>
+          <div role="group" aria-label="Tipo di grafico" className="flex gap-1">
+            {CHART_KINDS.map((option) => (
+              <button
+                key={option.id}
+                type="button"
+                aria-pressed={kind === option.id}
+                onClick={() => setKind(option.id)}
+                className={cn(
+                  'rounded-md px-3 py-1 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
+                  kind === option.id
+                    ? 'bg-primary text-primary-foreground'
+                    : 'text-muted-foreground hover:bg-accent',
+                )}
+              >
+                {option.label}
+              </button>
+            ))}
+          </div>
         </div>
         <QueryState
           query={history}
@@ -115,7 +143,7 @@ export function SymbolPage() {
                 Nessun dato per questo periodo.
               </p>
             ) : (
-              <PriceChart history={data} intraday={range === '1d' || range === '5d'} />
+              <PriceChart history={data} intraday={range === '1d' || range === '5d'} kind={kind} />
             )
           }
         </QueryState>

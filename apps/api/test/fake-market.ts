@@ -63,6 +63,9 @@ export class FakeMarketProvider implements MarketDataProvider {
       points: Array.from({ length: count }, (_, index) => ({
         time: 1_796_000_000 + index * 300,
         close: base + index / 10,
+        open: base + index / 10 - (index % 2 === 0 ? 0.3 : -0.3),
+        high: base + index / 10 + 0.5,
+        low: base + index / 10 - 0.5,
       })),
     });
   }

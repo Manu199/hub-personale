@@ -87,8 +87,16 @@ export const historySchema = z.object({
   symbol: z.string(),
   range: z.enum(HISTORY_RANGES),
   currency: z.string().nullable(),
-  /** UTC seconds and closing prices. */
-  points: z.array(z.object({ time: z.number().int(), close: z.number() })),
+  /** UTC seconds and closing prices; open, high and low when the source gives them (candles). */
+  points: z.array(
+    z.object({
+      time: z.number().int(),
+      close: z.number(),
+      open: z.number().optional(),
+      high: z.number().optional(),
+      low: z.number().optional(),
+    }),
+  ),
 });
 export type History = z.infer<typeof historySchema>;
 

@@ -122,13 +122,22 @@ export class YahooProvider implements MarketDataProvider {
       { validateResult: false },
     )) as {
       meta?: { currency?: string };
-      quotes?: { date?: Date | string; close?: number | null }[];
+      quotes?: {
+        date?: Date | string;
+        open?: number | null;
+        high?: number | null;
+        low?: number | null;
+        close?: number | null;
+      }[];
     };
-    let points = (result.quotes ?? []).flatMap((quote) =>
-      typeof quote.close === 'number' && quote.date !== undefined
-        ? [{ time: Math.floor(new Date(quote.date).getTime() / 1000), close: quote.close }]
-        : [],
-    );
+    let points: ProviderHistory['points'] = (result.quotes ?? []).flatMap((quote) => {
+      if (typeof quote.close !== 'number' || quote.date === undefined) return [];
+      const point = { time: Math.floor(new Date(quote.date).getTime() / 1000), close: quote.close };
+      const { open, high, low } = quote;
+      return typeof open === 'number' && typeof high === 'number' && typeof low === 'number'
+        ? [{ ...point, open, high, low }]
+        : [point];
+    });
     if (range === '1d' && points.length > 0) {
       // Keep only the last session: points within 16 hours of the last one.
       const last = points[points.length - 1]?.time ?? 0;

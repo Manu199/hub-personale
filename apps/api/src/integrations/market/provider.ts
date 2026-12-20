@@ -17,7 +17,7 @@ export interface ProviderQuote {
 export interface ProviderHistory {
   currency: string | null;
   /** UTC seconds, ascending. */
-  points: { time: number; close: number }[];
+  points: { time: number; close: number; open?: number; high?: number; low?: number }[];
 }
 
 /** Daily candles of closed sessions only (the one in progress is left out), oldest first. */
