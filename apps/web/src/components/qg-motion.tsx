@@ -188,33 +188,43 @@ export function QGSkeleton({ rows = 3 }: { rows?: number }) {
 
 const SPLASH_ID = 'qg-splash';
 const SPLASH_SEEN = 'qg.splash.seen';
+/** The slowed-down animation (`#qg-splash` in index.css: 2.5 s) plus a moment to look at it. */
+const SPLASH_MS = 3000;
+
+/** How long the splash must still stay, counted from its first paint (a slow network delays it). */
+function splashTimeLeft(): number {
+  let firstStart = false;
+  try {
+    firstStart = sessionStorage.getItem(SPLASH_SEEN) === null;
+    sessionStorage.setItem(SPLASH_SEEN, '1');
+  } catch {
+    // Storage refused (private mode): treat it as a later start.
+  }
+  const installed = window.matchMedia('(display-mode: standalone)').matches;
+  const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (still || (!firstStart && !installed)) return 0;
+  const firstPaint = performance.getEntriesByName('first-contentful-paint')[0]?.startTime ?? 0;
+  return Math.max(0, firstPaint + SPLASH_MS - performance.now());
+}
 
 /**
  * Start-up splash (kit «Avvio dell'app»). It is static markup in index.html (`#qg-splash`), so it
  * plays from the very first paint, before the JavaScript arrives, and never restarts; this
- * component only makes it leave once `ready`. The first start of a browser session waits for
- * the whole animation (~1.4 s from the first paint); later starts (reloads, the app reopened)
- * leave as soon as QG is ready.
+ * component only makes it leave once `ready`. The installed app always plays the whole animation
+ * (owner's choice), a browser tab only at the first start of its session; reloads of a tab and
+ * reduced motion leave as soon as QG is ready.
  */
 export function QGSplash({ ready }: { ready: boolean }) {
   useEffect(() => {
     if (!ready) return;
     const splash = document.getElementById(SPLASH_ID);
     if (!splash || splash.classList.contains('is-leaving')) return;
-    let firstStart = false;
-    try {
-      firstStart = sessionStorage.getItem(SPLASH_SEEN) === null;
-      sessionStorage.setItem(SPLASH_SEEN, '1');
-    } catch {
-      // Storage refused (private mode): treat it as a later start.
-    }
-    const wait = Math.max(0, (firstStart ? 1400 : 0) - performance.now());
     const leave = window.setTimeout(() => {
       splash.classList.add('is-leaving');
       window.setTimeout(() => {
         splash.remove();
       }, 450);
-    }, wait);
+    }, splashTimeLeft());
     return () => {
       window.clearTimeout(leave);
     };
