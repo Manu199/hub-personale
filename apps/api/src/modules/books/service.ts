@@ -1,0 +1,143 @@
+import { and, asc, eq } from 'drizzle-orm';
+import {
+  BOOKS_FOLDER,
+  parentOf,
+  type Book,
+  type BookBookmark,
+  type BookBookmarkInput,
+  type BookDetail,
+  type BookProgress,
+  type DriveEntry,
+} from '@qg/shared';
+import type { DatabaseHandle } from '../../db/client';
+import { bookBookmarks, bookProgress } from '../../db/schema';
+import { AppError } from '../../lib/errors';
+import type { DriveService } from '../drive/service';
+
+/** Every folder is one request to Nextcloud: enough for authors and series, not for a whole disk. */
+const MAX_FOLDERS = 60;
+
+type PdfEntry = DriveEntry & { fileId: number };
+
+function isPdf(entry: DriveEntry): entry is PdfEntry {
+  return entry.kind === 'file' && entry.fileId !== null && /\.pdf$/i.test(entry.name);
+}
+
+/** PDFs of the Nextcloud «Libri» folder, with the page reached and the bookmarks kept in QG. */
+export class BookService {
+  constructor(
+    private readonly deps: { database: DatabaseHandle; drive: DriveService; now: () => number },
+  ) {}
+
+  private get db() {
+    return this.deps.database.db;
+  }
+
+  private async files(): Promise<PdfEntry[]> {
+    const { client } = this.deps.drive;
+    const found: PdfEntry[] = [];
+    let folders = [BOOKS_FOLDER];
+    let visited = 0;
+    while (folders.length > 0 && visited < MAX_FOLDERS) {
+      const level = folders.slice(0, MAX_FOLDERS - visited);
+      visited += level.length;
+      const lists = await Promise.all(
+        level.map(async (folder) => {
+          try {
+            return (await client.list(folder)).entries;
+          } catch (error) {
+            // «Libri» is created by the first upload: until then there are simply no books.
+            if (error instanceof AppError && error.statusCode === 404) return [];
+            throw error;
+          }
+        }),
+      );
+      const entries = lists.flat();
+      found.push(...entries.filter(isPdf));
+      folders = entries.filter((entry) => entry.kind === 'folder').map((entry) => entry.path);
+    }
+    return found;
+  }
+
+  private toBook(file: PdfEntry, progress: typeof bookProgress.$inferSelect | undefined): Book {
+    const folder = parentOf(file.path).slice(BOOKS_FOLDER.length + 1);
+    return {
+      id: file.fileId,
+      title: file.name.replace(/\.pdf$/i, '').replace(/_/g, ' '),
+      folder: folder === '' ? null : folder,
+      path: file.path,
+      size: file.size,
+      page: progress?.page ?? null,
+      pages: progress?.pages ?? null,
+      lastReadAt: progress?.lastReadAt.toISOString() ?? null,
+    };
+  }
+
+  async list(): Promise<Book[]> {
+    const progress = new Map(
+      this.db
+        .select()
+        .from(bookProgress)
+        .all()
+        .map((row) => [row.fileId, row]),
+    );
+    const collator = new Intl.Collator('it', { numeric: true, sensitivity: 'base' });
+    return (await this.files())
+      .map((file) => this.toBook(file, progress.get(file.fileId)))
+      .sort(
+        (a, b) =>
+          (b.lastReadAt ?? '').localeCompare(a.lastReadAt ?? '') ||
+          collator.compare(a.title, b.title),
+      );
+  }
+
+  async detail(id: number): Promise<BookDetail> {
+    const book = (await this.list()).find((item) => item.id === id);
+    if (!book) throw new AppError(404, 'NOT_FOUND', 'Libro non trovato nella cartella Libri.');
+    return { ...book, bookmarks: this.bookmarks(id) };
+  }
+
+  /** Called at every page turn: no request to Nextcloud. */
+  saveProgress(id: number, { page, pages }: BookProgress): void {
+    const values = { page, pages, lastReadAt: new Date(this.deps.now()) };
+    this.db
+      .insert(bookProgress)
+      .values({ fileId: id, ...values })
+      .onConflictDoUpdate({ target: bookProgress.fileId, set: values })
+      .run();
+  }
+
+  bookmarks(id: number): BookBookmark[] {
+    return this.db
+      .select({ id: bookBookmarks.id, page: bookBookmarks.page, note: bookBookmarks.note })
+      .from(bookBookmarks)
+      .where(eq(bookBookmarks.fileId, id))
+      .orderBy(asc(bookBookmarks.page))
+      .all();
+  }
+
+  /** One bookmark per page: marking it again replaces the note. */
+  addBookmark(id: number, { page, note }: BookBookmarkInput): BookBookmark[] {
+    const here = and(eq(bookBookmarks.fileId, id), eq(bookBookmarks.page, page));
+    this.db.transaction((tx) => {
+      tx.delete(bookBookmarks).where(here).run();
+      tx.insert(bookBookmarks)
+        .values({
+          fileId: id,
+          page,
+          note: note === '' ? null : note,
+          createdAt: new Date(this.deps.now()),
+        })
+        .run();
+    });
+    return this.bookmarks(id);
+  }
+
+  deleteBookmark(id: number, bookmarkId: number): BookBookmark[] {
+    this.db
+      .delete(bookBookmarks)
+      .where(and(eq(bookBookmarks.fileId, id), eq(bookBookmarks.id, bookmarkId)))
+      .run();
+    return this.bookmarks(id);
+  }
+}

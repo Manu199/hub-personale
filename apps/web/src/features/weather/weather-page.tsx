@@ -3,6 +3,7 @@ import {
   Eye,
   Gauge,
   Navigation,
+  Settings2,
   Sun,
   Sunset,
   Thermometer,
@@ -10,22 +11,75 @@ import {
   Wind,
   type LucideIcon,
 } from 'lucide-react';
-import type { ReactNode } from 'react';
-import { describeWeather, uvLabel, windDirectionLabel, type WeatherDetails } from '@qg/shared';
+import { useState, type ReactNode } from 'react';
+import { useSearchParams } from 'react-router';
+import {
+  DEFAULT_WEATHER_PLACE,
+  describeWeather,
+  uvLabel,
+  windDirectionLabel,
+  type WeatherDetails,
+} from '@qg/shared';
 import { QueryState } from '@/components/query-state';
+import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { formatCalendarDate, formatTime } from '@/lib/format';
 import { cn } from '@/lib/utils';
-import { useWeatherDetails } from './api';
+import { useWeatherDetails, useWeatherPlaces } from './api';
+import { CitiesDialog } from './cities-dialog';
 import { temperature, weatherIcon } from './icons';
 
 /** «Meteo»: now, the next 24 hours, ten days and the details of the current hour. */
 export function WeatherPage() {
-  const weather = useWeatherDetails();
+  const [params, setParams] = useSearchParams();
+  const place = params.get('citta') ?? DEFAULT_WEATHER_PLACE;
+  const [editing, setEditing] = useState(false);
+  const places = useWeatherPlaces();
+  const weather = useWeatherDetails(place);
+  const choose = (id: string) =>
+    setParams(id === DEFAULT_WEATHER_PLACE ? {} : { citta: id }, { replace: true });
   return (
     <div className="space-y-6">
       <h1 className="sr-only">Meteo</h1>
+      <div className="flex items-center gap-2">
+        <ul
+          className="scrollbar-none -my-1 flex min-w-0 flex-1 gap-2 overflow-x-auto p-1"
+          aria-label="Città"
+          data-no-swipe
+        >
+          {(places.data ?? []).map((item) => (
+            <li key={item.id} className="shrink-0">
+              <button
+                type="button"
+                aria-pressed={item.id === place}
+                onClick={() => choose(item.id)}
+                className={cn(
+                  'min-h-9 rounded-full border px-3 text-sm transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
+                  item.id === place
+                    ? 'border-primary bg-primary text-primary-foreground'
+                    : 'bg-card text-muted-foreground hover:text-foreground',
+                )}
+              >
+                {item.name}
+              </button>
+            </li>
+          ))}
+        </ul>
+        <Button variant="outline" onClick={() => setEditing(true)}>
+          <Settings2 aria-hidden />
+          Gestisci
+        </Button>
+      </div>
+      {editing && (
+        <CitiesDialog
+          onClose={() => setEditing(false)}
+          onAdded={choose}
+          onRemoved={(id) => {
+            if (id === place) choose(DEFAULT_WEATHER_PLACE);
+          }}
+        />
+      )}
       <QueryState query={weather} label="il meteo" skeleton={<WeatherSkeleton />}>
         {(data) => <WeatherContent data={data} />}
       </QueryState>

@@ -127,6 +127,15 @@ const server = http.createServer((request, response) => {
         response.end(JSON.stringify(fakeForecast()));
         return;
       }
+      if (url.startsWith('/v1/search')) {
+        // Open-Meteo's geocoding: one city, whatever the name.
+        const city = { id: 3165524, name: 'Torino', latitude: 45.07, longitude: 7.69 };
+        response.writeHead(200, { 'Content-Type': 'application/json' });
+        response.end(
+          JSON.stringify({ results: [{ ...city, country: 'Italia', admin1: 'Piemonte' }] }),
+        );
+        return;
+      }
       if (nextcloud.offline) {
         // A dead server: the connection is dropped without an answer.
         request.socket.destroy();

@@ -12,6 +12,8 @@ export * from './schemas/habits';
 export * from './schemas/home';
 export * from './schemas/auth';
 export * from './schemas/bookmarks';
+export * from './schemas/books';
+export * from './schemas/curiosities';
 export * from './schemas/expenses';
 export * from './schemas/extras';
 export * from './schemas/homelab';

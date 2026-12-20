@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { APP_TIMEZONE, type Weather, type WeatherDetails } from '@qg/shared';
+import { APP_TIMEZONE, type Weather, type WeatherCity, type WeatherDetails } from '@qg/shared';
 import { AppError } from '../../lib/errors';
 
 const CACHE_MS = 15 * 60_000;
@@ -73,6 +73,52 @@ export interface WeatherPlace {
   longitude: number;
   /** https://api.open-meteo.com unless overridden (OPEN_METEO_URL). */
   baseUrl: string;
+  /** Zone of the hours in the answer ("auto" = the place's own); Italy's by default. */
+  timezone?: string;
+}
+
+const citiesSchema = z.object({
+  // Open-Meteo leaves `results` out when nothing matches.
+  results: z
+    .array(
+      z.object({
+        id: z.number(),
+        name: z.string(),
+        latitude: z.number(),
+        longitude: z.number(),
+        country: z.string().optional(),
+        admin1: z.string().optional(),
+      }),
+    )
+    .default([]),
+});
+
+/** Cities by name from Open-Meteo's geocoding (free, no key), on its own host. */
+export async function searchCities(
+  query: string,
+  baseUrl: string,
+  fetchImpl: typeof fetch,
+): Promise<WeatherCity[]> {
+  const url = new URL('/v1/search', baseUrl);
+  if (url.hostname === 'api.open-meteo.com') url.hostname = 'geocoding-api.open-meteo.com';
+  url.search = new URLSearchParams({ name: query, count: '8', language: 'it' }).toString();
+  try {
+    const response = await fetchImpl(url, { signal: AbortSignal.timeout(TIMEOUT_MS) });
+    if (!response.ok) throw new Error(`Open-Meteo ${String(response.status)}`);
+    return citiesSchema.parse(await response.json()).results.map((city) => ({
+      id: String(city.id),
+      name: city.name,
+      region: [city.admin1, city.country].filter(Boolean).join(', ') || null,
+      latitude: city.latitude,
+      longitude: city.longitude,
+    }));
+  } catch {
+    throw new AppError(
+      503,
+      'SERVICE_UNAVAILABLE',
+      'La ricerca delle città non risponde: riprova tra qualche minuto.',
+    );
+  }
 }
 
 /**
@@ -144,7 +190,7 @@ export class WeatherClient {
       latitude: String(this.place.latitude),
       longitude: String(this.place.longitude),
       ...params,
-      timezone: APP_TIMEZONE,
+      timezone: this.place.timezone ?? APP_TIMEZONE,
     }).toString();
     const response = await this.fetchImpl(url, { signal: AbortSignal.timeout(TIMEOUT_MS) });
     if (!response.ok) throw new Error(`Open-Meteo ${String(response.status)}`);

@@ -140,7 +140,12 @@ const WEATHER: Weather = {
 const homeApi = (extra: Parameters<typeof loggedInApi>[0] = {}) =>
   loggedInApi({
     'GET /api/home': jsonResponse(HOME),
-    'GET /api/home/weather': jsonResponse(WEATHER),
+    'GET /api/home/weather/home': jsonResponse({
+      places: [
+        { id: 'casa', name: 'Roma', weather: WEATHER },
+        { id: '3165524', name: 'Torino', weather: null },
+      ],
+    }),
     'GET /api/market/watchlist': jsonResponse({ items: [] }),
     ...extra,
   });
@@ -156,6 +161,11 @@ describe('home', () => {
     expect(screen.getByText('9 schede')).toBeInTheDocument();
     expect(screen.getByText('Gita al lago')).toBeInTheDocument();
     expect(await screen.findByText('7°')).toBeInTheDocument();
+    const cities = screen.getByRole('list', { name: 'Altre città' });
+    expect(within(cities).getByRole('link', { name: /Torino.*non disponibile/ })).toHaveAttribute(
+      'href',
+      '/meteo?citta=3165524',
+    );
     expect(screen.getByText('pioggia 80%')).toBeInTheDocument();
     expect(screen.getByText('La lista dei titoli è vuota.')).toBeInTheDocument();
     const quickLinks = screen.getByRole('list', { name: 'Link rapidi' });

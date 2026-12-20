@@ -2,8 +2,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   captureResultSchema,
   homeSchema,
+  homeWeatherSchema,
   homeWidgetsSchema,
-  weatherSchema,
   type HomeWidget,
 } from '@qg/shared';
 import { apiRequest } from '@/lib/api';
@@ -27,7 +27,7 @@ export function useHome() {
 export function useWeather(enabled: boolean) {
   return useQuery({
     queryKey: homeKeys.weather,
-    queryFn: ({ signal }) => apiRequest('/api/home/weather', weatherSchema, { signal }),
+    queryFn: ({ signal }) => apiRequest('/api/home/weather/home', homeWeatherSchema, { signal }),
     enabled,
     staleTime: 10 * 60_000,
     refetchInterval: 15 * 60_000,

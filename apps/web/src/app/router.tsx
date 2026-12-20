@@ -165,6 +165,29 @@ export const routes: RouteObject[] = [
             }),
           },
           {
+            path: 'curiosita',
+            lazy: async () => ({
+              Component: (await import('@/features/curiosities/curiosities-page')).CuriositiesPage,
+            }),
+          },
+          {
+            path: 'libri',
+            children: [
+              {
+                index: true,
+                lazy: async () => ({
+                  Component: (await import('@/features/books/books-page')).BooksPage,
+                }),
+              },
+              {
+                path: ':id',
+                lazy: async () => ({
+                  Component: (await import('@/features/books/reader-page')).ReaderPage,
+                }),
+              },
+            ],
+          },
+          {
             path: 'lavoro',
             lazy: async () => ({
               Component: (await import('@/features/work/work-page')).WorkPage,

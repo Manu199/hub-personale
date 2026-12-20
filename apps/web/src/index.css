@@ -31,6 +31,8 @@
   --font-sans: var(--qg-font);
   --font-mono: var(--qg-font-mono);
   --color-primary-hover: var(--qg-primary-hover);
+  /* Sheets of the book reader: PDFs are drawn on white in every theme. */
+  --color-paper: #fff;
   --color-primary-soft: var(--qg-primary-soft);
   --color-success: var(--qg-success);
   --color-warning: var(--qg-warning);

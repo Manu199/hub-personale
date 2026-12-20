@@ -320,3 +320,15 @@ sogi-agenda.json`); `school.spec.ts` fills it and leaves only a September event.
   `updated_at` did not change meanwhile; QG category → Wallet category by `categoryMap`, else
   the QG category goes in the note. Tests: `test/fake-wallet.ts` (also served by the e2e fake
   server under `/wallet/`).
+- **Weather cities**: `WeatherPlaceService` (`modules/home/weather-places.ts`, setting `weather.places`): «Casa» (from
+  `.env`, id `casa`) + up to 12 cities found with Open-Meteo's geocoding, each with its own `WeatherClient` and
+  `timezone: 'auto'`; the user chooses which ones the Home shows (first in full, the others as rows).
+- **Curiosità** (`modules/curiosities/`): `words.ts` (en, es, it, pa) and `facts.ts` are written by hand, one line per
+  item, 60 words per language and 70 facts; chosen by the date, so a day always gives the same ones. New lines go at
+  the end. Languages and topics in a setting; the future cannot be read.
+- **Libri** (`modules/books/`, `features/books/`): the PDFs of Nextcloud's `/Libri`, keyed by file id (progress and
+  bookmarks survive a move or rename), read through `/api/drive/file` with ranges. pdf.js «legacy» build,
+  `useWasm: false` (the CSP has no `wasm-unsafe-eval`): `pdfjsAssets` in `vite.config.ts` publishes its fonts, cmaps
+  and JavaScript decoders under `/pdfjs/`, outside the offline cache. Page turning is ours: `fold.ts` (pure geometry,
+  tested) + `open-book.tsx` (styles written directly per frame, React renders only at the start and at the end; one
+  canvas per page, moved between sheets). No CSS blur/drop-shadow on the moving sheet: it halves the frames in Safari.

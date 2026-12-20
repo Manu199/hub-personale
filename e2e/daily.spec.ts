@@ -11,7 +11,8 @@ test('home, habits and backup', async ({ page }) => {
 
   // Weather from the fake Open-Meteo served next to the fake Nextcloud.
   await expect(page.getByText(/Roma/)).toBeVisible();
-  await expect(page.getByText('7°', { exact: true })).toBeVisible();
+  // Other tests may add cities below the main one.
+  await expect(page.getByRole('link', { name: /^Meteo: 7°/ })).toBeVisible();
 
   // Quick capture: an event tomorrow evening.
   const capture = page.getByRole('textbox', { name: /Scrivi un appunto/ });

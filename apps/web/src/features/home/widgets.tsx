@@ -11,7 +11,7 @@ import {
   Wallet,
   WalletCards,
 } from 'lucide-react';
-import { useState } from 'react';
+import { createElement, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { toast } from 'sonner';
 import {
@@ -21,8 +21,10 @@ import {
   formatWorkMinutes,
   parseCapture,
   type HomeData,
+  type HomeWeather,
   type TaskOccurrence,
   type WatchlistItem,
+  type Weather,
 } from '@qg/shared';
 import { QueryState } from '@/components/query-state';
 import { Sensitive } from '@/components/sensitive';
@@ -187,67 +189,120 @@ export function WeatherWidget() {
   return (
     <WidgetCard title="Meteo" link={{ to: '/meteo', label: 'Dettagli' }}>
       <QueryState query={weather} label="il meteo" skeleton={<Skeleton className="h-24 w-full" />}>
-        {(data) => {
-          const now = describeWeather(data.current.code);
-          const Icon = weatherIcon(now.icon, data.current.isDay);
-          return (
-            <Link
-              to="/meteo"
-              aria-label={`Meteo: ${temperature(data.current.temperature)}, ${now.label}. Apri il meteo completo`}
-              className="block space-y-3 rounded-lg outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
-            >
-              <div className="flex items-center gap-3">
-                <Icon className="size-10 text-warning" aria-hidden />
-                <div>
-                  <p className="text-3xl font-semibold qg-num">
-                    {temperature(data.current.temperature)}
-                  </p>
-                  <p className="text-sm text-muted-foreground">
-                    {now.label} · percepita {temperature(data.current.apparentTemperature)} ·{' '}
-                    {data.location}
-                  </p>
-                </div>
-              </div>
-              <ul
-                className="grid grid-cols-3 gap-2 text-center text-sm"
-                aria-label="Prossimi giorni"
-              >
-                {data.days.map((day, index) => {
-                  const forecast = describeWeather(day.code);
-                  const DayIcon = weatherIcon(forecast.icon);
-                  return (
-                    <li key={day.date} className="rounded-lg bg-muted/60 px-2 py-1.5">
-                      <p className="text-xs text-muted-foreground">
-                        {index === 0
-                          ? 'Oggi'
-                          : index === 1
-                            ? 'Domani'
-                            : formatCalendarDate(day.date).split(' ')[0]}
-                      </p>
-                      <DayIcon className="mx-auto my-1 size-5" aria-label={forecast.label} />
-                      <p className="qg-num">
-                        {temperature(day.min)} / {temperature(day.max)}
-                      </p>
-                      {day.precipitationProbability !== null &&
-                        day.precipitationProbability > 0 && (
-                          <p className="text-xs text-primary">
-                            pioggia {day.precipitationProbability}%
-                          </p>
-                        )}
-                    </li>
-                  );
-                })}
-              </ul>
-              {data.stale && (
-                <p className="qg-num text-xs text-warning">
-                  Il servizio meteo non risponde: dati delle {formatTime(new Date(data.updatedAt))}.
-                </p>
+        {({ places: [first, ...others] }) =>
+          first ? (
+            <div className="space-y-3">
+              {first.weather ? (
+                <MainPlace id={first.id} data={first.weather} />
+              ) : (
+                <PlaceRow place={first} />
               )}
-            </Link>
-          );
-        }}
+              {others.length > 0 && (
+                <ul className="divide-y border-t" aria-label="Altre città">
+                  {others.map((place) => (
+                    <li key={place.id}>
+                      <PlaceRow place={place} />
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          ) : (
+            <Empty>Nessuna città scelta per la Home: spuntane una nella pagina Meteo.</Empty>
+          )
+        }
       </QueryState>
     </WidgetCard>
+  );
+}
+
+const placeLink = (id: string) => `/meteo?citta=${encodeURIComponent(id)}`;
+
+/** A city after the first one: a single line with minimum, maximum and the temperature now. */
+function PlaceRow({ place }: { place: HomeWeather['places'][number] }) {
+  const { weather } = place;
+  const now = weather && describeWeather(weather.current.code);
+  const today = weather?.days[0];
+  return (
+    <Link
+      to={placeLink(place.id)}
+      className="flex min-h-11 items-center gap-2 rounded-lg text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+    >
+      <span className="min-w-0 flex-1 truncate font-medium">{place.name}</span>
+      {weather && now ? (
+        <>
+          {today && (
+            <span className="text-xs text-muted-foreground qg-num">
+              {temperature(today.min)} / {temperature(today.max)}
+            </span>
+          )}
+          {createElement(weatherIcon(now.icon, weather.current.isDay), {
+            className: 'size-5 text-warning',
+            'aria-label': now.label,
+          })}
+          <span className="min-w-8 text-right font-semibold qg-num">
+            {temperature(weather.current.temperature)}
+          </span>
+        </>
+      ) : (
+        <span className="text-xs text-muted-foreground">non disponibile</span>
+      )}
+    </Link>
+  );
+}
+
+/** The first city: now and three days. */
+function MainPlace({ id, data }: { id: string; data: Weather }) {
+  const now = describeWeather(data.current.code);
+  return (
+    <Link
+      to={placeLink(id)}
+      aria-label={`Meteo: ${temperature(data.current.temperature)}, ${now.label}. Apri il meteo completo`}
+      className="block space-y-3 rounded-lg outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+    >
+      <div className="flex items-center gap-3">
+        {createElement(weatherIcon(now.icon, data.current.isDay), {
+          className: 'size-10 text-warning',
+          'aria-hidden': true,
+        })}
+        <div>
+          <p className="text-3xl font-semibold qg-num">{temperature(data.current.temperature)}</p>
+          <p className="text-sm text-muted-foreground">
+            {now.label} · percepita {temperature(data.current.apparentTemperature)} ·{' '}
+            {data.location}
+          </p>
+        </div>
+      </div>
+      <ul className="grid grid-cols-3 gap-2 text-center text-sm" aria-label="Prossimi giorni">
+        {data.days.map((day, index) => {
+          const forecast = describeWeather(day.code);
+          const DayIcon = weatherIcon(forecast.icon);
+          return (
+            <li key={day.date} className="rounded-lg bg-muted/60 px-2 py-1.5">
+              <p className="text-xs text-muted-foreground">
+                {index === 0
+                  ? 'Oggi'
+                  : index === 1
+                    ? 'Domani'
+                    : formatCalendarDate(day.date).split(' ')[0]}
+              </p>
+              <DayIcon className="mx-auto my-1 size-5" aria-label={forecast.label} />
+              <p className="qg-num">
+                {temperature(day.min)} / {temperature(day.max)}
+              </p>
+              {day.precipitationProbability !== null && day.precipitationProbability > 0 && (
+                <p className="text-xs text-primary">pioggia {day.precipitationProbability}%</p>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+      {data.stale && (
+        <p className="qg-num text-xs text-warning">
+          Il servizio meteo non risponde: dati delle {formatTime(new Date(data.updatedAt))}.
+        </p>
+      )}
+    </Link>
   );
 }
 

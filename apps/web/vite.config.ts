@@ -1,4 +1,6 @@
-import { readFileSync } from 'node:fs';
+import { createReadStream, existsSync, readdirSync, readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
@@ -33,9 +35,44 @@ const themeColorMeta: Plugin = {
       .replace('%QG_BG_DARK%', BACKGROUND.dark),
 };
 
+/**
+ * Files pdf.js (the book reader) asks for while reading some PDFs: fonts missing from the file,
+ * Asian character maps and the image decoders in plain JavaScript. Served under `/pdfjs/`.
+ */
+const PDFJS_ROOT = path.dirname(createRequire(import.meta.url).resolve('pdfjs-dist/package.json'));
+const pdfjsFiles = ['standard_fonts', 'cmaps', 'wasm'].flatMap((folder) =>
+  readdirSync(path.join(PDFJS_ROOT, folder))
+    .filter((file) => !file.endsWith('.wasm') && !file.startsWith('quickjs'))
+    .map((file) => `${folder}/${file}`),
+);
+const pdfjsAssets: Plugin = {
+  name: 'qg-pdfjs-assets',
+  generateBundle() {
+    for (const file of pdfjsFiles) {
+      this.emitFile({
+        type: 'asset',
+        fileName: `pdfjs/${file}`,
+        source: readFileSync(path.join(PDFJS_ROOT, file)),
+      });
+    }
+  },
+  configureServer(server) {
+    server.middlewares.use('/pdfjs', (request, response, next) => {
+      const file = (request.url ?? '').split('?')[0]?.slice(1) ?? '';
+      if (!pdfjsFiles.includes(file) || !existsSync(path.join(PDFJS_ROOT, file))) {
+        next();
+        return;
+      }
+      if (file.endsWith('.js')) response.setHeader('Content-Type', 'text/javascript');
+      createReadStream(path.join(PDFJS_ROOT, file)).pipe(response);
+    });
+  },
+};
+
 export default defineConfig({
   plugins: [
     themeColorMeta,
+    pdfjsAssets,
     react(),
     tailwindcss(),
     VitePWA({
@@ -48,8 +85,8 @@ export default defineConfig({
       injectManifest: {
         globPatterns: ['**/*.{js,css,html,woff2,svg,png,ico,webmanifest}'],
         // Not for the offline cache: source maps (debugging) and the Fraunces alphabets that the
-        // greeting and page titles never use.
-        globIgnores: ['**/*.map', '**/fraunces-{latin-ext,vietnamese}-*'],
+        // greeting and page titles never use; books need the network anyway.
+        globIgnores: ['**/*.map', '**/fraunces-{latin-ext,vietnamese}-*', 'pdfjs/**'],
       },
       manifest: {
         name: 'QG · Quartier Generale',

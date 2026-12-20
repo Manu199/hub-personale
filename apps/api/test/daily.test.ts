@@ -22,7 +22,10 @@ import {
   reviewQueueSchema,
   reviewStatsSchema,
   reviewUndoResultSchema,
+  homeWeatherSchema,
+  weatherCitiesSchema,
   weatherDetailsSchema,
+  weatherPlacesSchema,
   weatherSchema,
   type HabitInput,
 } from '@qg/shared';
@@ -54,7 +57,11 @@ async function setup(options: TestAppOptions = {}) {
   });
   contexts.push(ctx);
   const cookies = await login(ctx.app, { remember: true });
-  const call = (method: 'GET' | 'POST' | 'PUT' | 'DELETE', url: string, payload?: unknown) =>
+  const call = (
+    method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE',
+    url: string,
+    payload?: unknown,
+  ) =>
     ctx.app.inject({
       method,
       url,
@@ -594,6 +601,62 @@ describe('home', () => {
     expect(details.days[0]).toMatchObject({ precipitationSum: 8.4, sunset: '16:42' });
     expect(details.days[1]?.precipitationSum).toBeNull();
     expect(ctx.http.to('api.open-meteo.com')[0]?.url).toContain('forecast_days=10');
+  });
+
+  it('adds cities to the weather and shows on the Home the chosen ones', async () => {
+    const { ctx, call } = await setup();
+    const result = { id: 1850147, name: 'Tokyo', latitude: 35.69, longitude: 139.69 };
+    ctx.http.json('geocoding-api.open-meteo.com', {
+      results: [{ ...result, country: 'Giappone', admin1: 'Tokyo' }],
+    });
+    const search = await call('GET', '/api/home/weather/search?q=tokyo');
+    const [tokyo] = weatherCitiesSchema.parse(search.json()).cities;
+    expect(tokyo).toMatchObject({ id: '1850147', name: 'Tokyo', region: 'Tokyo, Giappone' });
+
+    expect((await call('POST', '/api/home/weather/places', tokyo)).statusCode).toBe(201);
+    expect((await call('POST', '/api/home/weather/places', tokyo)).statusCode).toBe(409);
+    const places = async () =>
+      weatherPlacesSchema
+        .parse((await call('GET', '/api/home/weather/places')).json())
+        .places.map((place) => [place.id, place.onHome]);
+    expect(await places()).toEqual([
+      ['casa', true],
+      ['1850147', false],
+    ]);
+
+    await call('PATCH', '/api/home/weather/places/1850147', { onHome: true });
+    await call('PATCH', '/api/home/weather/places/casa', { onHome: false });
+    ctx.http.json('api.open-meteo.com', {
+      current: {
+        temperature_2m: 12,
+        apparent_temperature: 11,
+        weather_code: 0,
+        is_day: 1,
+        wind_speed_10m: 5,
+        precipitation: 0,
+      },
+      daily: {
+        time: ['2026-12-02'],
+        weather_code: [0],
+        temperature_2m_max: [14],
+        temperature_2m_min: [6],
+        precipitation_probability_max: [0],
+        sunrise: ['2026-12-02T06:32'],
+        sunset: ['2026-12-02T16:28'],
+      },
+    });
+    const home = homeWeatherSchema.parse((await call('GET', '/api/home/weather/home')).json());
+    expect(home.places).toHaveLength(1);
+    expect(home.places[0]?.weather).toMatchObject({ location: 'Tokyo' });
+    const request = ctx.http.to('api.open-meteo.com')[0];
+    expect(request?.url).toContain('latitude=35.69');
+    expect(request?.url).toContain('timezone=auto');
+
+    // The place of .env stays; an unknown city is a 404.
+    expect((await call('DELETE', '/api/home/weather/places/casa')).statusCode).toBe(404);
+    expect((await call('DELETE', '/api/home/weather/places/1850147')).statusCode).toBe(200);
+    expect((await call('GET', '/api/home/weather/details?citta=1850147')).statusCode).toBe(404);
+    expect(await places()).toEqual([['casa', false]]);
   });
 
   it('says the weather is unavailable when it never answered', async () => {

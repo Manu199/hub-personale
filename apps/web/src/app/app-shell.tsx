@@ -300,7 +300,7 @@ function ThemeCycle() {
 
 function MobileHeader() {
   return (
-    <header className="relative z-20 shrink-0 border-b bg-background pt-[env(safe-area-inset-top)] md:hidden">
+    <header className="relative z-20 shrink-0 border-b bg-background pt-[calc(env(safe-area-inset-top)+0.5rem)] md:hidden">
       <div className="flex h-12 items-center justify-between px-4">
         <Logo />
         <div className="flex items-center gap-1">

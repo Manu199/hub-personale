@@ -17,9 +17,9 @@ import {
   type TaskOccurrence,
 } from '@qg/shared';
 import type { DatabaseHandle } from '../../db/client';
-import type { WeatherClient } from '../../integrations/weather/open-meteo';
 import { isoInRome, localDateOf } from '../../lib/time';
 import type { HomeService } from '../home/service';
+import type { WeatherPlaceService } from '../home/weather-places';
 import type { PortfolioService } from '../market/portfolio';
 import type { NotificationService } from '../notifications/service';
 import { getSetting, setSetting } from '../settings/repo';
@@ -34,7 +34,7 @@ export interface BriefingDeps {
   database: DatabaseHandle;
   notifications: NotificationService;
   home: HomeService;
-  weather: WeatherClient;
+  weather: WeatherPlaceService;
   work: WorkService;
   portfolio: PortfolioService;
   log: FastifyBaseLogger;

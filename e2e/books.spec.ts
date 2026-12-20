@@ -1,0 +1,84 @@
+import { expect, goToSection, login, test } from './fixtures';
+import { samplePdf } from './sample-pdf';
+
+/**
+ * «Libri»: a PDF uploaded from the page is read inside QG, opens again where it was left and
+ * keeps the bookmarks; «Curiosità» shows the chosen languages; «Meteo» takes more cities.
+ */
+test('books: upload a PDF, turn its pages, find the same page again', async ({ page }) => {
+  await login(page);
+  await goToSection(page, 'Libri');
+  await page.getByLabel('Scegli i libri da caricare').setInputFiles({
+    name: 'Viaggio_di_prova.pdf',
+    mimeType: 'application/pdf',
+    buffer: samplePdf(12),
+  });
+  const tile = page.getByRole('link', { name: /Viaggio di prova/ });
+  await expect(tile).toContainText('Da iniziare');
+  await tile.click();
+
+  await expect(page.getByText('Pagina 1 di 12')).toBeVisible();
+  const firstSheet = page.getByRole('img', { name: 'Pagina 1', exact: true });
+  await expect(firstSheet.locator('canvas')).toBeVisible();
+
+  // On a wide screen two pages are side by side: one turn goes from the cover to pages 2 and 3.
+  await page.getByRole('button', { name: 'Pagina successiva' }).click();
+  await expect(page.getByText(/^Pagina 2 di 12$/)).toBeVisible();
+  const slider = page.getByRole('slider', { name: 'Pagina' });
+  const before = Number(await slider.inputValue());
+  const sheet = page.getByRole('img', { name: /^Pagina \d+$/ }).last();
+  await expect(sheet.locator('canvas')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Metti un segnalibro' }).click();
+  await expect(page.getByRole('button', { name: 'Togli il segnalibro' })).toBeVisible();
+  const saved = page.waitForResponse((response) => response.url().endsWith('/progress'));
+  await page.getByRole('button', { name: 'Pagina successiva' }).click();
+  await expect.poll(async () => Number(await slider.inputValue())).toBeGreaterThan(before);
+  const reached = await slider.inputValue();
+  await saved;
+
+  // Closed and opened again: the same page.
+  await page.reload();
+  await expect(slider).toHaveValue(reached);
+  await page.getByRole('button', { name: 'I tuoi segnalibri' }).click();
+  await page.getByRole('button', { name: 'Pag. 2' }).click();
+  await expect(slider).toHaveValue('2');
+
+  await page.getByRole('button', { name: 'Ingrandisci la pagina' }).click();
+  await expect(
+    page.getByRole('img', { name: 'Pagina 2', exact: true }).locator('canvas'),
+  ).toBeVisible();
+  await page.getByRole('link', { name: 'Torna ai libri' }).click();
+  await expect(tile).toContainText(/Pagina \d+ di 12/);
+});
+
+test('curiosities: choose the languages and look at yesterday', async ({ page }) => {
+  await login(page);
+  await goToSection(page, 'Curiosità');
+  const words = page.getByRole('region', { name: 'Parole del giorno' });
+  await expect(words.getByRole('listitem')).toHaveCount(4);
+  await page.getByRole('button', { name: 'Scegli' }).click();
+  await page.getByRole('checkbox', { name: 'Spagnolo' }).click();
+  await page.getByRole('button', { name: 'Salva' }).click();
+  await expect(words.getByRole('listitem')).toHaveCount(3);
+  await page.getByRole('button', { name: 'Giorno prima' }).click();
+  await expect(page.getByRole('button', { name: 'Giorno dopo' })).toBeEnabled();
+});
+
+test('weather: add a city and show it on the Home', async ({ page }) => {
+  await login(page);
+  await goToSection(page, 'Meteo');
+  await page.getByRole('button', { name: 'Gestisci' }).click();
+  await page.getByLabel('Cerca una città').fill('torino');
+  await page.getByRole('button', { name: /Torino.*Piemonte/ }).click();
+  await page.getByRole('checkbox', { name: 'Mostra Torino nella Home' }).click();
+  await expect(page.getByRole('checkbox', { name: 'Mostra Torino nella Home' })).toBeChecked();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('button', { name: 'Torino' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await page.goto('/');
+  const others = page.getByRole('list', { name: 'Altre città' });
+  await expect(others.getByRole('link', { name: /Torino/ })).toBeVisible();
+});

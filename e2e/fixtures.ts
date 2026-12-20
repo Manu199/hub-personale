@@ -61,12 +61,15 @@ export async function login(page: Page, options: { remember?: boolean } = {}) {
 export async function goToSection(page: Page, name: string) {
   const link = page
     .getByRole('navigation', { name: 'Sezioni' })
-    .getByRole('link', { name })
+    .getByRole('link', { name, exact: true })
     .locator('visible=true')
     .first();
   if ((await link.count()) === 0) {
     await page.getByRole('button', { name: 'Altro' }).click();
-    await page.getByRole('dialog', { name: 'Altre sezioni' }).getByRole('link', { name }).click();
+    await page
+      .getByRole('dialog', { name: 'Altre sezioni' })
+      .getByRole('link', { name, exact: true })
+      .click();
     return;
   }
   await link.click();

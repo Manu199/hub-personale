@@ -8,3 +8,4 @@ export * from './market';
 export * from './daily';
 export * from './extras';
 export * from './school';
+export * from './books';

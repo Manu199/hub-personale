@@ -173,7 +173,7 @@ export type Weather = z.infer<typeof weatherSchema>;
 
 /** One hour of the detailed forecast. */
 export const weatherHourSchema = z.object({
-  /** Local Rome time, `YYYY-MM-DDTHH:00`. */
+  /** Local time of the place, `YYYY-MM-DDTHH:00`. */
   time: z.string(),
   temperature: z.number(),
   code: z.number().int(),
@@ -221,6 +221,40 @@ export const weatherDetailsSchema = z.object({
   stale: z.boolean(),
 });
 export type WeatherDetails = z.infer<typeof weatherDetailsSchema>;
+
+/** Id of the place set in `.env`: always present, it cannot be removed. */
+export const DEFAULT_WEATHER_PLACE = 'casa';
+export const WEATHER_CITIES_MAX = 12;
+
+/** A city found by name (Open-Meteo geocoding). */
+export const weatherCitySchema = z.object({
+  id: z.string().regex(/^\d{1,12}$/),
+  name: z.string().min(1).max(100),
+  /** «Lombardia, Italia»: tells apart cities with the same name. */
+  region: z.string().max(200).nullable(),
+  latitude: z.number().min(-90).max(90),
+  longitude: z.number().min(-180).max(180),
+});
+export type WeatherCity = z.infer<typeof weatherCitySchema>;
+export const weatherCitiesSchema = z.object({ cities: z.array(weatherCitySchema) });
+
+export const weatherPlaceSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  region: z.string().nullable(),
+  /** Shown in the Home weather widget. */
+  onHome: z.boolean(),
+});
+export const weatherPlacesSchema = z.object({ places: z.array(weatherPlaceSchema) });
+export type WeatherPlaces = z.infer<typeof weatherPlacesSchema>;
+
+/** The Home widget: the chosen places; `weather` is null when one did not answer. */
+export const homeWeatherSchema = z.object({
+  places: z.array(
+    z.object({ id: z.string(), name: z.string(), weather: weatherSchema.nullable() }),
+  ),
+});
+export type HomeWeather = z.infer<typeof homeWeatherSchema>;
 
 /** Compass point in Italian for a wind direction in degrees. */
 export function windDirectionLabel(degrees: number): string {

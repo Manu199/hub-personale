@@ -18,7 +18,6 @@ import { NewsClient } from './integrations/market/news';
 import { YahooProvider } from './integrations/market/yahoo';
 import { NextcloudClient } from './integrations/nextcloud/client';
 import { NavidromeClient } from './integrations/navidrome/client';
-import { WeatherClient } from './integrations/weather/open-meteo';
 import { WorkHoursClient } from './integrations/work-hours/client';
 import { WalletClient } from './integrations/wallet/client';
 import {
@@ -34,6 +33,10 @@ import { authRoutes } from './modules/auth/routes';
 import { BackupService, NIGHTLY_HOUR, NIGHTLY_MINUTE } from './modules/backup/service';
 import { briefingRoutes } from './modules/briefing/routes';
 import { BriefingService } from './modules/briefing/service';
+import { bookRoutes } from './modules/books/routes';
+import { BookService } from './modules/books/service';
+import { curiosityRoutes } from './modules/curiosities/routes';
+import { CuriosityService } from './modules/curiosities/service';
 import { bookmarkRoutes } from './modules/bookmarks/routes';
 import { BookmarkService } from './modules/bookmarks/service';
 import { captureRoutes } from './modules/capture/routes';
@@ -62,6 +65,7 @@ import { habitRoutes } from './modules/habits/routes';
 import { HabitService } from './modules/habits/service';
 import { homeRoutes } from './modules/home/routes';
 import { HomeService } from './modules/home/service';
+import { WeatherPlaceService } from './modules/home/weather-places';
 import { attachmentRoutes, driveRoutes } from './modules/drive/routes';
 import { DriveService } from './modules/drive/service';
 import { UploadService } from './modules/drive/uploads';
@@ -358,7 +362,12 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
     school,
     now,
   });
-  const weather = new WeatherClient(config.weather, outbound, now);
+  const weather = new WeatherPlaceService({
+    db: database.db,
+    defaultPlace: config.weather,
+    fetch: outbound,
+    now,
+  });
   const music = new MusicService(
     config.navidrome ? new NavidromeClient(config.navidrome, outbound) : null,
   );
@@ -377,6 +386,8 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
     log: app.log,
     now,
   });
+  const books = new BookService({ database, drive, now });
+  const curiosities = new CuriosityService(database.db, now);
   const backups = new BackupService({
     database,
     drive,
@@ -500,6 +511,8 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
   await app.register(habitRoutes, { prefix: '/api/habits', habits });
   await app.register(reviewRoutes, { prefix: '/api/review', review });
   await app.register(homeRoutes, { prefix: '/api/home', home, weather });
+  await app.register(bookRoutes, { prefix: '/api/books', books });
+  await app.register(curiosityRoutes, { prefix: '/api/curiosities', curiosities });
   await app.register(bookmarkRoutes, { prefix: '/api/bookmarks', bookmarks });
   await app.register(expenseRoutes, { prefix: '/api/expenses', expenses });
   await app.register(captureRoutes, { prefix: '/api/capture', tokens: captureTokens, home });
