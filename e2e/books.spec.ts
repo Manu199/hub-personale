@@ -103,3 +103,21 @@ test('weather: add a city and show it on the Home', async ({ page }) => {
   const others = page.getByRole('list', { name: 'Altre città' });
   await expect(others.getByRole('link', { name: /Torino/ })).toBeVisible();
 });
+
+test('home: asks for the name and greets with it', async ({ page }) => {
+  await login(page);
+  // The name is saved on the server: the first device to run this test is the one asked.
+  const ask = page.getByRole('textbox', { name: 'Il tuo nome' });
+  await expect(page.getByRole('heading', { name: 'Cattura rapida' }).first()).toBeVisible();
+  if (await ask.isVisible()) {
+    await ask.fill('Ada');
+    await page.getByRole('button', { name: 'Conferma' }).click();
+  } else {
+    await page.goto('/impostazioni/home');
+    await ask.fill('Ada');
+    const confirm = page.getByRole('button', { name: 'Conferma' });
+    if (await confirm.isEnabled()) await confirm.click();
+    await page.goto('/');
+  }
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(/^Buon.*, Ada$/);
+});

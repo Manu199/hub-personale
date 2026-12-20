@@ -68,7 +68,13 @@ export const onThisDayEntrySchema = z.object({
 });
 export type OnThisDayEntry = z.infer<typeof onThisDayEntrySchema>;
 
+export const USER_NAME_MAX = 40;
+/** An empty name means "do not greet me by name". */
+export const userNameSchema = z.object({ name: z.string().trim().max(USER_NAME_MAX) });
+
 export const homeSchema = z.object({
+  /** Name to greet with; null until the Home has asked for it, empty if declined. */
+  userName: z.string().nullable(),
   /** Today in Italy. */
   date: z.string(),
   agenda: z.object({

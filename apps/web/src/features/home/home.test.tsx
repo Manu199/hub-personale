@@ -37,6 +37,7 @@ function schoolEvent(
 }
 
 const HOME: HomeData = {
+  userName: '',
   date: today,
   agenda: {
     today: [
@@ -151,6 +152,19 @@ const homeApi = (extra: Parameters<typeof loggedInApi>[0] = {}) =>
   });
 
 describe('home', () => {
+  it('asks for the name once, then greets with it', async () => {
+    const fetchMock = homeApi({
+      'GET /api/home': jsonResponse({ ...HOME, userName: null }),
+      'PUT /api/home/name': jsonResponse({ name: 'Ada' }),
+    });
+    renderRoute('/');
+    await userEvent.type(await screen.findByLabelText('Il tuo nome'), 'Ada');
+    await userEvent.click(screen.getByRole('button', { name: 'Conferma' }));
+    expect(await screen.findByRole('heading', { level: 1, name: /^Buon.*, Ada$/ })).toBeVisible();
+    expect(screen.queryByText('Come ti chiami?')).not.toBeInTheDocument();
+    expect(findCall(fetchMock, 'PUT', '/api/home/name')?.body).toEqual({ name: 'Ada' });
+  });
+
   it('offers to go on with the started book, and shows nothing without one', async () => {
     const book = {
       id: 7,

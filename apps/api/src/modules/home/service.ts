@@ -32,6 +32,7 @@ import { getSetting, setSetting } from '../settings/repo';
 import { toTaskOccurrence, type TaskService } from '../tasks/service';
 
 const WIDGETS_KEY = 'home.widgets';
+const NAME_KEY = 'home.userName';
 /** Diary category of quick-capture entries (the first category if it was renamed). */
 const CAPTURE_CATEGORY = 'Appunti';
 
@@ -81,6 +82,15 @@ export class HomeService {
     return normalized;
   }
 
+  userName(): string | null {
+    return getSetting(this.deps.database.db, NAME_KEY, z.string().nullable(), null);
+  }
+
+  setUserName(name: string): string {
+    setSetting(this.deps.database.db, NAME_KEY, name, new Date(this.deps.now()));
+    return name;
+  }
+
   home(sessionId: string): HomeData {
     const today = this.today();
     const tomorrow = addDays(today, 1);
@@ -98,6 +108,7 @@ export class HomeService {
       tasks.dueBetween(from, to, { includeCompleted: false }).map(toTaskOccurrence);
 
     return {
+      userName: this.userName(),
       date: today,
       agenda: {
         today: agendaEvents.filter((event) =>

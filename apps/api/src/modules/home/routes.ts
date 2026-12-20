@@ -6,6 +6,7 @@ import {
   homeSchema,
   homeWeatherSchema,
   homeWidgetsSchema,
+  userNameSchema,
   weatherCitiesSchema,
   weatherCitySchema,
   weatherDetailsSchema,
@@ -81,6 +82,12 @@ export const homeRoutes: FastifyPluginAsyncZod<{
     '/widgets',
     { schema: { body: homeWidgetsSchema, response: { 200: homeWidgetsSchema } } },
     async (request) => ({ widgets: home.setWidgets(request.body.widgets) }),
+  );
+
+  app.put(
+    '/name',
+    { schema: { body: userNameSchema, response: { 200: userNameSchema } } },
+    async (request) => ({ name: home.setUserName(request.body.name) }),
   );
 
   app.post(

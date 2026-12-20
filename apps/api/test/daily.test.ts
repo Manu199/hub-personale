@@ -365,6 +365,17 @@ describe('review', () => {
 });
 
 describe('home', () => {
+  it('remembers the name to greet with, and that it was declined', async () => {
+    const { call } = await setup();
+    const name = async () => homeSchema.parse((await call('GET', '/api/home')).json()).userName;
+    expect(await name()).toBeNull();
+    await call('PUT', '/api/home/name', { name: '  Ada ' });
+    expect(await name()).toBe('Ada');
+    expect((await call('PUT', '/api/home/name', { name: 'x'.repeat(41) })).statusCode).toBe(400);
+    await call('PUT', '/api/home/name', { name: '' });
+    expect(await name()).toBe('');
+  });
+
   it('gathers today from every module', async () => {
     const { call, createEntry } = await setup();
     await call('POST', '/api/calendar/events', {

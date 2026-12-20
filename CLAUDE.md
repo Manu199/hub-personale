@@ -332,4 +332,7 @@ sogi-agenda.json`); `school.spec.ts` fills it and leaves only a September event.
   and JavaScript decoders under `/pdfjs/`, outside the offline cache. Page turning is ours: `fold.ts` (pure geometry,
   tested) + `open-book.tsx` (styles written directly per frame, React renders only at the start and at the end; one
   canvas per page, moved between sheets). `GET /api/books/current` (last read, not finished) feeds the Home tile
-  «Riprendi a leggere»; it asks Nextcloud only when a book is started. No CSS blur/drop-shadow on the moving sheet: it halves the frames in Safari.
+  «Riprendi a leggere»; it asks Nextcloud only when a book is started.
+  No CSS blur/drop-shadow on the moving sheet: it halves the frames in Safari.
+- **Greeting name**: setting `home.userName` (null = the Home still asks «Come ti chiami?», empty = declined), returned by
+  `/api/home`, changed in Impostazioni → Home. Never in tracked files.

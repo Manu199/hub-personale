@@ -4,6 +4,8 @@ import {
   homeSchema,
   homeWeatherSchema,
   homeWidgetsSchema,
+  userNameSchema,
+  type HomeData,
   type HomeWidget,
 } from '@qg/shared';
 import { apiRequest } from '@/lib/api';
@@ -51,6 +53,20 @@ export function useSaveHomeWidgets() {
     onSuccess: (data) => {
       queryClient.setQueryData(homeKeys.widgets, data);
       return queryClient.invalidateQueries({ queryKey: homeKeys.home, exact: true });
+    },
+  });
+}
+
+export function useSaveUserName() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (name: string) =>
+      apiRequest('/api/home/name', userNameSchema, { method: 'PUT', body: { name } }),
+    onSuccess: ({ name }) => {
+      queryClient.setQueryData<HomeData>(
+        homeKeys.home,
+        (home) => home && { ...home, userName: name },
+      );
     },
   });
 }
