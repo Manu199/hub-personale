@@ -1,7 +1,12 @@
 import type { FastifyBaseLogger } from 'fastify';
 import YahooFinance from 'yahoo-finance2';
 import type { HistoryRange, MarketState, SearchResult } from '@qg/shared';
-import type { MarketDataProvider, ProviderHistory, ProviderQuote } from './provider';
+import type {
+  MarketDataProvider,
+  ProviderCandles,
+  ProviderHistory,
+  ProviderQuote,
+} from './provider';
 
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -131,4 +136,74 @@ export class YahooProvider implements MarketDataProvider {
     }
     return { currency: result.meta?.currency?.toUpperCase() ?? null, points };
   }
+
+  async dailyCandles(symbol: string): Promise<ProviderCandles> {
+    const now = Date.now();
+    const result = (await this.client.chart(
+      symbol,
+      { period1: new Date(now - 21 * DAY), interval: '1d', return: 'array' },
+      { validateResult: false },
+    )) as YahooDailyChart;
+    return {
+      currency: result.meta?.currency?.toUpperCase() ?? null,
+      candles: closedSessions(result, now),
+    };
+  }
+}
+
+/** The parts of a daily chart answer used for candles. */
+export interface YahooDailyChart {
+  meta?: {
+    currency?: string;
+    exchangeTimezoneName?: string;
+    currentTradingPeriod?: { regular?: { start?: Date | string; end?: Date | string } };
+  };
+  quotes?: {
+    date?: Date | string;
+    open?: number | null;
+    high?: number | null;
+    low?: number | null;
+    close?: number | null;
+  }[];
+}
+
+/** Calendar day of an instant on the exchange's clock. */
+function exchangeDay(time: number, timeZone: string): string {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(time);
+}
+
+/**
+ * Complete daily candles, oldest first: rows with a missing price are skipped, and the session in
+ * progress (today's, before the regular close) is left out, since its candle is still changing.
+ */
+export function closedSessions(chart: YahooDailyChart, now: number): ProviderCandles['candles'] {
+  const timeZone = chart.meta?.exchangeTimezoneName ?? 'UTC';
+  const candles = (chart.quotes ?? []).flatMap((quote) => {
+    const { open, high, low, close, date } = quote;
+    if (
+      typeof open !== 'number' ||
+      typeof high !== 'number' ||
+      typeof low !== 'number' ||
+      typeof close !== 'number' ||
+      date === undefined
+    ) {
+      return [];
+    }
+    return [{ date: exchangeDay(new Date(date).getTime(), timeZone), open, high, low, close }];
+  });
+  const regular = chart.meta?.currentTradingPeriod?.regular;
+  const start = regular?.start === undefined ? NaN : new Date(regular.start).getTime();
+  const end = regular?.end === undefined ? NaN : new Date(regular.end).getTime();
+  const last = candles.at(-1);
+  if (last && Number.isFinite(start) && Number.isFinite(end) && now < end) {
+    if (last.date === exchangeDay(start, timeZone)) candles.pop();
+  }
+  // Yahoo may repeat the last day (live row and daily row): keep one row per day, the last one.
+  const byDay = new Map(candles.map((candle) => [candle.date, candle]));
+  return [...byDay.values()];
 }

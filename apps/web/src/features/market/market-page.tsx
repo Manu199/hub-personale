@@ -35,12 +35,14 @@ import {
   useSymbolSearch,
   useWatchlist,
 } from './api';
+import { PatternScanPanel } from './patterns-panel';
 import { PortfolioPanel } from './portfolio-panel';
 import { Disclaimer, PriceChange, QuoteBadges, QuotePrice, Sparkline } from './quote-parts';
 import { QGAnimatedMark } from '@/components/qg-motion';
 
 const TABS = [
   { id: 'lista', label: 'Lista' },
+  { id: 'segnali', label: 'Segnali' },
   { id: 'portafoglio', label: 'Portafoglio' },
   { id: 'avvisi', label: 'Avvisi' },
 ] as const;
@@ -93,6 +95,7 @@ export function MarketPage() {
         ))}
       </div>
       {tab === 'lista' && <Watchlist onAdd={() => setAdding(true)} />}
+      {tab === 'segnali' && <PatternScanPanel />}
       {tab === 'portafoglio' && <PortfolioPanel />}
       {tab === 'avvisi' && <AlertsPanel />}
       <Disclaimer />

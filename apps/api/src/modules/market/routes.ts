@@ -8,10 +8,12 @@ import {
   historySchema,
   marketStatusSchema,
   newsListSchema,
+  patternScanSchema,
   portfolioSchema,
   positionInputSchema,
   quoteSchema,
   searchResultsSchema,
+  symbolPatternsSchema,
   sparklinesSchema,
   symbolSchema,
   watchlistAddSchema,
@@ -124,6 +126,16 @@ export const marketRoutes: FastifyPluginAsyncZod<{
     '/news/:symbol',
     { schema: { params: symbolParams, response: { 200: newsListSchema } } },
     async (request) => ({ news: await market.news(request.params.symbol) }),
+  );
+
+  app.get(
+    '/patterns/:symbol',
+    { schema: { params: symbolParams, response: { 200: symbolPatternsSchema } } },
+    async (request) => market.patterns(request.params.symbol),
+  );
+
+  app.get('/patterns', { schema: { response: { 200: patternScanSchema } } }, async () =>
+    market.scanWatchlist(),
   );
 
   // --- Portfolio ----------------------------------------------------------------------------

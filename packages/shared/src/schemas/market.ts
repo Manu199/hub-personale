@@ -105,6 +105,42 @@ export const newsItemSchema = z.object({
 export type NewsItem = z.infer<typeof newsItemSchema>;
 export const newsListSchema = z.object({ news: z.array(newsItemSchema) });
 
+/** A candlestick pattern found on the last closed session, with the level to watch. */
+export const patternSignalSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  action: z.enum(['BUY', 'SELL']),
+  level: z.number(),
+});
+export type PatternSignalItem = z.infer<typeof patternSignalSchema>;
+
+export const sessionCandleSchema = z.object({
+  /** Exchange calendar day. */
+  date: z.iso.date(),
+  open: z.number(),
+  high: z.number(),
+  low: z.number(),
+  close: z.number(),
+});
+export type SessionCandle = z.infer<typeof sessionCandleSchema>;
+
+export const symbolPatternsSchema = z.object({
+  symbol: z.string(),
+  name: z.string().nullable(),
+  currency: z.string().nullable(),
+  /** The sessions read by the scanner, most recent first (empty without enough data). */
+  candles: z.array(sessionCandleSchema),
+  signals: z.array(patternSignalSchema),
+});
+export type SymbolPatterns = z.infer<typeof symbolPatternsSchema>;
+
+/** The scanner run on the whole list; `failed` are the symbols Yahoo did not answer for. */
+export const patternScanSchema = z.object({
+  items: z.array(symbolPatternsSchema),
+  failed: z.array(z.string()),
+});
+export type PatternScan = z.infer<typeof patternScanSchema>;
+
 /** Market status of an exchange, from the provider or the local calendar. */
 export const exchangeStatusSchema = z.object({
   exchange: z.string(),

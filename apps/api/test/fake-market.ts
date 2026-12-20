@@ -2,6 +2,7 @@ import type { HistoryRange, SearchResult } from '@qg/shared';
 import type { SocketLike } from '../src/integrations/market/finnhub';
 import type {
   MarketDataProvider,
+  ProviderCandles,
   ProviderHistory,
   ProviderQuote,
 } from '../src/integrations/market/provider';
@@ -63,6 +64,17 @@ export class FakeMarketProvider implements MarketDataProvider {
         time: 1_796_000_000 + index * 300,
         close: base + index / 10,
       })),
+    });
+  }
+
+  /** Candles set by the test, oldest first; otherwise none. */
+  readonly candles = new Map<string, ProviderCandles['candles']>();
+
+  dailyCandles(symbol: string): Promise<ProviderCandles> {
+    if (this.failing) return Promise.reject(new Error('down'));
+    return Promise.resolve({
+      currency: this.prices.get(symbol)?.currency ?? 'USD',
+      candles: this.candles.get(symbol) ?? [],
     });
   }
 }

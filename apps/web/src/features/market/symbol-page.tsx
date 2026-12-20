@@ -13,6 +13,7 @@ import { cn } from '@/lib/utils';
 import { AlertsPanel } from './alerts-panel';
 import { useAddToWatchlist, useHistory, useQuote, useWatchlist } from './api';
 import { NewsSection } from './news-section';
+import { SymbolPatternsSection } from './patterns-panel';
 import { PriceChart } from './price-chart';
 import { Disclaimer, PriceChange, QuoteBadges, QuotePrice } from './quote-parts';
 
@@ -125,6 +126,8 @@ export function SymbolPage() {
           </p>
         )}
       </section>
+
+      <SymbolPatternsSection symbol={symbol} />
 
       <NewsSection symbol={symbol} />
 

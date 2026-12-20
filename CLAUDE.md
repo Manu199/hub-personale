@@ -166,6 +166,11 @@ Maintenance CLI inside the container: `docker compose exec qg node dist/cli.js <
   Italian RSS feed by symbol; with fewer than 5 articles in the last 30 days it adds the English
   search (by symbol, then by company name, keeping only titles or tickers that match). 10 min cache in
   `MarketService`, stale fallback, 503 only without a copy. Headlines link out; no images or bodies.
+- **Candlestick patterns**: registry in shared `market/patterns.ts` (owner's formulas as functions, index 0 = last
+  closed session; new patterns go at the end of `CANDLE_PATTERNS`). Four pasted formulas were corrected with the
+  owner's OK (Top, dark cloud midpoint, 21-C bearish, Boomer both sides). Daily candles from Yahoo
+  (`dailyCandles`, `closedSessions` drops the session in progress by `currentTradingPeriod.regular`), 15 min cache;
+  `GET /api/market/patterns[/:symbol]`; web: «Segnali» tab in Mercati and «Pattern candele» on the symbol page.
 - Response schemas must not contain zod transforms (the serializer encodes): keep separate
   input schemas (e.g. `quickFoldersInputSchema`).
 - **Home/habits/review/backup (Phase 6)**: `/api/home` aggregates every module (widgets order in

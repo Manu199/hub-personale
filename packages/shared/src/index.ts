@@ -4,6 +4,7 @@ export * from './expenses/amount';
 export * from './home/capture';
 export * from './review/cloze';
 export * from './calendar/recurrence';
+export * from './market/patterns';
 export * from './diary/markdown';
 export * from './schemas/calendar';
 export * from './schemas/diary';

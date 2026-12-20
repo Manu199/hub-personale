@@ -5,12 +5,14 @@ import type {
   HistoryRange,
   MarketStatus,
   NewsItem,
+  PatternScan,
   ProviderName,
   Quote,
   SearchResult,
+  SymbolPatterns,
   WatchlistItem,
 } from '@qg/shared';
-import { commodityFor, searchCommodities } from '@qg/shared';
+import { PATTERN_CANDLES, commodityFor, scanCandlePatterns, searchCommodities } from '@qg/shared';
 import type { DatabaseHandle } from '../../db/client';
 import { AppError } from '../../lib/errors';
 import {
@@ -52,6 +54,10 @@ const FINNHUB_REST_EVERY_MS = 5 * 60_000;
 const SPARKLINE_TTL_MS = 5 * 60_000;
 const HISTORY_TTL_MS = 60_000;
 const NEWS_TTL_MS = 10 * 60_000;
+/** Closed sessions change once a day: the scan is cached for a quarter of an hour. */
+const PATTERNS_TTL_MS = 15 * 60_000;
+/** Symbols asked to Yahoo at the same time while scanning the list. */
+const SCAN_CONCURRENCY = 4;
 /** Real-time updates are grouped and pushed to the browsers at most once a second. */
 const EMIT_EVERY_MS = 1_000;
 /** While someone has a page open, delayed prices are fetched this often instead of every minute. */
@@ -79,6 +85,7 @@ export class MarketService {
   private readonly sparkCache = new Map<string, { at: number; points: number[] }>();
   private readonly historyCache = new Map<string, { at: number; history: History }>();
   private readonly newsCache = new Map<string, { at: number; news: NewsItem[] }>();
+  private readonly patternsCache = new Map<string, { at: number; patterns: SymbolPatterns }>();
   private emitTimer: ReturnType<typeof setTimeout> | null = null;
   /** Finnhub stream symbol → QG symbol ("OANDA:XAU_USD" → "GC=F"). */
   private liveSymbols = new Map<string, string>();
@@ -571,6 +578,59 @@ export class MarketService {
       if (cached) return cached.history;
       throw unavailable(error, this.deps.log);
     }
+  }
+
+  /**
+   * Candlestick patterns on the last closed sessions of a symbol (daily candles from Yahoo,
+   * cached; the last answer is kept if Yahoo fails).
+   */
+  async patterns(symbol: string): Promise<SymbolPatterns> {
+    const cached = this.patternsCache.get(symbol);
+    if (cached && this.deps.now() - cached.at < PATTERNS_TTL_MS) return cached.patterns;
+    try {
+      const result = await this.deps.yahoo.dailyCandles(symbol);
+      const candles = result.candles.slice(-PATTERN_CANDLES).reverse();
+      const patterns: SymbolPatterns = {
+        symbol,
+        name: await this.companyName(symbol),
+        currency: result.currency,
+        candles: candles.length < PATTERN_CANDLES ? [] : candles,
+        signals: scanCandlePatterns(candles),
+      };
+      this.patternsCache.set(symbol, { at: this.deps.now(), patterns });
+      return patterns;
+    } catch (error) {
+      if (cached) return cached.patterns;
+      throw unavailable(error, this.deps.log);
+    }
+  }
+
+  /** The scanner on every symbol of the list, a few at a time; failures are listed apart. */
+  async scanWatchlist(): Promise<PatternScan> {
+    const symbols = this.watchlist().map((item) => item.symbol);
+    const results = new Map<string, SymbolPatterns | null>();
+    let next = 0;
+    const worker = async () => {
+      while (next < symbols.length) {
+        const symbol = symbols[next];
+        next += 1;
+        if (symbol === undefined) break;
+        try {
+          results.set(symbol, await this.patterns(symbol));
+        } catch {
+          results.set(symbol, null);
+        }
+      }
+    };
+    await Promise.all(Array.from({ length: SCAN_CONCURRENCY }, worker));
+    const items: SymbolPatterns[] = [];
+    const failed: string[] = [];
+    for (const symbol of symbols) {
+      const patterns = results.get(symbol);
+      if (patterns) items.push(patterns);
+      else failed.push(symbol);
+    }
+    return { items, failed };
   }
 
   /** Latest headlines about a symbol (cached; the last ones are kept if Yahoo fails). */

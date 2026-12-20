@@ -3,6 +3,7 @@ import type { HistoryRange, MarketState, SearchResult } from '@qg/shared';
 import {
   UnknownSymbolError,
   type MarketDataProvider,
+  type ProviderCandles,
   type ProviderHistory,
   type ProviderQuote,
 } from './provider';
@@ -120,6 +121,10 @@ export class FinnhubProvider implements MarketDataProvider {
 
   history(_symbol: string, _range: HistoryRange): Promise<ProviderHistory> {
     return Promise.reject(new Error('History is not available on the Finnhub free plan'));
+  }
+
+  dailyCandles(_symbol: string): Promise<ProviderCandles> {
+    return Promise.reject(new Error('Candles are not available on the Finnhub free plan'));
   }
 }
 

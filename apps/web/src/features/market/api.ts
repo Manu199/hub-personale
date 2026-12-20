@@ -6,10 +6,12 @@ import {
   historySchema,
   marketStatusSchema,
   newsListSchema,
+  patternScanSchema,
   portfolioSchema,
   quoteSchema,
   searchResultsSchema,
   sparklinesSchema,
+  symbolPatternsSchema,
   watchlistSchema,
   type AlertInput,
   type HistoryRange,
@@ -28,6 +30,8 @@ export const marketKeys = {
   history: (symbol: string, range: HistoryRange) => ['market', 'history', symbol, range] as const,
   sparklines: (symbols: string) => ['market', 'sparklines', symbols] as const,
   news: (symbol: string) => ['market', 'news', symbol] as const,
+  patterns: (symbol: string) => ['market', 'patterns', symbol] as const,
+  patternScan: ['market', 'patterns', '*'] as const,
   portfolio: ['market', 'portfolio'] as const,
   alerts: (symbol?: string) => ['market', 'alerts', symbol ?? '*'] as const,
 };
@@ -102,6 +106,25 @@ export function useNews(symbol: string) {
     select: (data) => data.news,
     staleTime: 10 * 60_000,
     refetchInterval: 10 * 60_000,
+  });
+}
+
+/** Candlestick patterns on the last closed sessions of one symbol. */
+export function useSymbolPatterns(symbol: string) {
+  return useQuery({
+    queryKey: marketKeys.patterns(symbol),
+    queryFn: ({ signal }) =>
+      apiRequest(`/api/market/patterns/${enc(symbol)}`, symbolPatternsSchema, { signal }),
+    staleTime: 15 * 60_000,
+  });
+}
+
+/** The candlestick scanner on the whole list. */
+export function usePatternScan() {
+  return useQuery({
+    queryKey: marketKeys.patternScan,
+    queryFn: ({ signal }) => apiRequest('/api/market/patterns', patternScanSchema, { signal }),
+    staleTime: 15 * 60_000,
   });
 }
 
