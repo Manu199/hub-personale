@@ -160,7 +160,7 @@ describe('home', () => {
     renderRoute('/');
     await userEvent.type(await screen.findByLabelText('Il tuo nome'), 'Ada');
     await userEvent.click(screen.getByRole('button', { name: 'Conferma' }));
-    expect(await screen.findByRole('heading', { level: 1, name: /^Buon.*, Ada$/ })).toBeVisible();
+    expect(await screen.findByRole('heading', { level: 1, name: /^Buon.* Ada,$/ })).toBeVisible();
     expect(screen.queryByText('Come ti chiami?')).not.toBeInTheDocument();
     expect(findCall(fetchMock, 'PUT', '/api/home/name')?.body).toEqual({ name: 'Ada' });
   });

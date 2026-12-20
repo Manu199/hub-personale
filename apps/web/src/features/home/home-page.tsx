@@ -40,19 +40,23 @@ export function HomePage() {
 
   return (
     <div className="space-y-6">
-      {/* On phones the greeting has its own line: with a name it would push the clock down. */}
-      <header className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-x-4">
-        <h1 className="qg-greeting col-span-2 break-words md:col-span-1">
-          {greetingFor(now)}
-          {home.data?.userName && `, ${home.data.userName}`}
-        </h1>
-        <p className="qg-num mt-1 text-muted-foreground first-letter:uppercase md:row-start-2">
-          {formatLongDate(now)}
-        </p>
-        <p
-          className="qg-clock md:col-start-2 md:row-span-2 md:row-start-1"
-          aria-label={`Sono le ${formatTime(now)}`}
-        >
+      <header className="flex items-center justify-between gap-4">
+        <div className="min-w-0">
+          <h1 className="qg-greeting break-words">
+            {greetingFor(now)}
+            {home.data?.userName && (
+              <>
+                {' '}
+                {/* On phones the name has its own line. */}
+                <span className="block md:inline">{home.data.userName},</span>
+              </>
+            )}
+          </h1>
+          <p className="qg-num mt-1 text-sm text-muted-foreground md:text-base">
+            Oggi è {formatLongDate(now)}
+          </p>
+        </div>
+        <p className="qg-clock shrink-0" aria-label={`Sono le ${formatTime(now)}`}>
           {formatTime(now)}
         </p>
       </header>

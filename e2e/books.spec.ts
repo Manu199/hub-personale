@@ -119,5 +119,5 @@ test('home: asks for the name and greets with it', async ({ page }) => {
     if (await confirm.isEnabled()) await confirm.click();
     await page.goto('/');
   }
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText(/^Buon.*, Ada$/);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(/^Buon.* Ada,$/);
 });
