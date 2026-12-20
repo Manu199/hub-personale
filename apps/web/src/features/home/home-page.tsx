@@ -52,8 +52,8 @@ export function HomePage() {
               </>
             )}
           </h1>
-          <p className="qg-num mt-1 text-sm text-muted-foreground md:text-base">
-            Oggi è {formatLongDate(now)}
+          <p className="qg-num mt-1 text-muted-foreground first-letter:uppercase">
+            {formatLongDate(now)}
           </p>
         </div>
         <p className="qg-clock shrink-0" aria-label={`Sono le ${formatTime(now)}`}>
