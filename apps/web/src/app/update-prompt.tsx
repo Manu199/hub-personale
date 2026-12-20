@@ -26,6 +26,11 @@ export function UpdatePrompt() {
 
   useEffect(() => {
     if (!needRefresh) return;
+    if (window.location.pathname === '/schermo') {
+      // A wall screen has nobody to ask, and nothing to lose.
+      void updateServiceWorker(true);
+      return;
+    }
     toast('Nuova versione disponibile', {
       id: TOAST_ID,
       description: 'Aggiorna per usare l’ultima versione di QG · Quartier Generale.',

@@ -28,6 +28,7 @@ import type { HabitService } from '../habits/service';
 import type { ServiceMonitor } from '../homelab/monitor';
 import type { ReviewService } from '../review/service';
 import type { SchoolService } from '../school/service';
+import type { HomeProfileService } from './profiles';
 import { getSetting, setSetting } from '../settings/repo';
 import { toTaskOccurrence, type TaskService } from '../tasks/service';
 
@@ -56,6 +57,7 @@ export interface HomeDeps {
   expenses: ExpenseService;
   homelab: ServiceMonitor;
   school: SchoolService;
+  profiles: HomeProfileService;
   now: () => number;
 }
 
@@ -143,6 +145,7 @@ export class HomeService {
       homelab: this.deps.homelab.summary(),
       reading: this.deps.bookmarks.unread(READING_WIDGET_ITEMS),
       widgets: this.widgets(),
+      profiles: this.deps.profiles.list(),
     };
   }
 

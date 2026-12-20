@@ -64,6 +64,8 @@ import { AttachmentService } from './modules/drive/attachments';
 import { habitRoutes } from './modules/habits/routes';
 import { HabitService } from './modules/habits/service';
 import { homeRoutes } from './modules/home/routes';
+import { HomeProfileService } from './modules/home/profiles';
+import { screenRoutes, ScreenService } from './modules/home/screen';
 import { HomeService } from './modules/home/service';
 import { WeatherPlaceService } from './modules/home/weather-places';
 import { attachmentRoutes, driveRoutes } from './modules/drive/routes';
@@ -347,6 +349,7 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
     log: app.log,
     now,
   });
+  const homeProfiles = new HomeProfileService(database, now);
   const home = new HomeService({
     database,
     entries,
@@ -360,6 +363,7 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
     expenses,
     homelab,
     school,
+    profiles: homeProfiles,
     now,
   });
   const weather = new WeatherPlaceService({
@@ -510,7 +514,17 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
   });
   await app.register(habitRoutes, { prefix: '/api/habits', habits });
   await app.register(reviewRoutes, { prefix: '/api/review', review });
-  await app.register(homeRoutes, { prefix: '/api/home', home, weather });
+  await app.register(homeRoutes, { prefix: '/api/home', home, weather, profiles: homeProfiles });
+  const screen = new ScreenService({
+    home,
+    profiles: homeProfiles,
+    weather,
+    market,
+    work,
+    wallet,
+    now,
+  });
+  await app.register(screenRoutes, { prefix: '/api/screen', screen });
   await app.register(bookRoutes, { prefix: '/api/books', books });
   await app.register(curiosityRoutes, { prefix: '/api/curiosities', curiosities });
   await app.register(bookmarkRoutes, { prefix: '/api/bookmarks', bookmarks });

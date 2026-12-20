@@ -37,6 +37,7 @@ function schoolEvent(
 }
 
 const HOME: HomeData = {
+  profiles: [],
   userName: '',
   date: today,
   agenda: {

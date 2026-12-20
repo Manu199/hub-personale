@@ -3,6 +3,10 @@ import { z } from 'zod';
 import {
   captureInputSchema,
   captureResultSchema,
+  homeProfileLinkSchema,
+  homeProfileNameSchema,
+  homeProfilePatchSchema,
+  homeProfilesSchema,
   homeSchema,
   homeWeatherSchema,
   homeWidgetsSchema,
@@ -14,16 +18,19 @@ import {
   weatherSchema,
 } from '@qg/shared';
 import { requireSession } from '../../plugins/auth-guard';
+import type { HomeProfileService } from './profiles';
 import type { HomeService } from './service';
 import type { WeatherPlaceService } from './weather-places';
 
 const placeQuery = z.object({ citta: z.string().max(20).optional() });
+const profileParams = z.object({ id: z.string().max(40) });
 const placeParams = z.object({ id: z.string().max(20) });
 
 export const homeRoutes: FastifyPluginAsyncZod<{
   home: HomeService;
   weather: WeatherPlaceService;
-}> = async (app, { home, weather }) => {
+  profiles: HomeProfileService;
+}> = async (app, { home, weather, profiles }) => {
   app.get('/', { schema: { response: { 200: homeSchema } } }, async (request) =>
     home.home(requireSession(request).id),
   );
@@ -82,6 +89,44 @@ export const homeRoutes: FastifyPluginAsyncZod<{
     '/widgets',
     { schema: { body: homeWidgetsSchema, response: { 200: homeWidgetsSchema } } },
     async (request) => ({ widgets: home.setWidgets(request.body.widgets) }),
+  );
+
+  app.post(
+    '/profiles',
+    {
+      schema: {
+        body: z.object({ name: homeProfileNameSchema }),
+        response: { 201: homeProfilesSchema },
+      },
+    },
+    async (request, reply) =>
+      reply.code(201).send({ profiles: profiles.create(request.body.name, home.widgets()) }),
+  );
+  app.patch(
+    '/profiles/:id',
+    {
+      schema: {
+        params: profileParams,
+        body: homeProfilePatchSchema,
+        response: { 200: homeProfilesSchema },
+      },
+    },
+    async (request) => ({ profiles: profiles.update(request.params.id, request.body) }),
+  );
+  app.delete(
+    '/profiles/:id',
+    { schema: { params: profileParams, response: { 200: homeProfilesSchema } } },
+    async (request) => ({ profiles: profiles.remove(request.params.id) }),
+  );
+  app.post(
+    '/profiles/:id/link',
+    { schema: { params: profileParams, response: { 201: homeProfileLinkSchema } } },
+    async (request, reply) => reply.code(201).send(profiles.createLink(request.params.id)),
+  );
+  app.delete(
+    '/profiles/:id/link',
+    { schema: { params: profileParams, response: { 200: homeProfilesSchema } } },
+    async (request) => ({ profiles: profiles.revokeLink(request.params.id) }),
   );
 
   app.put(

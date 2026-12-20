@@ -3,6 +3,8 @@ import {
   captureResultSchema,
   homeSchema,
   homeWeatherSchema,
+  homeProfileLinkSchema,
+  homeProfilesSchema,
   homeWidgetsSchema,
   userNameSchema,
   type HomeData,
@@ -12,7 +14,6 @@ import { apiRequest } from '@/lib/api';
 
 export const homeKeys = {
   home: ['home'] as const,
-  widgets: ['home', 'widgets'] as const,
   /** Not under "home": invalidating the Home must not refetch the weather. */
   weather: ['weather'] as const,
 };
@@ -37,24 +38,75 @@ export function useWeather(enabled: boolean) {
   });
 }
 
-export function useHomeWidgets() {
-  return useQuery({
-    queryKey: homeKeys.widgets,
-    queryFn: ({ signal }) => apiRequest('/api/home/widgets', homeWidgetsSchema, { signal }),
-    select: (data) => data.widgets,
+/** Every change of layouts answers with the new ones: the Home on screen follows at once. */
+function useLayoutMutation<T, R extends Partial<Pick<HomeData, 'widgets' | 'profiles'>>>(
+  send: (input: T) => Promise<R>,
+) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: send,
+    onSuccess: ({ widgets, profiles }) => {
+      queryClient.setQueryData<HomeData>(
+        homeKeys.home,
+        (home) =>
+          home && {
+            ...home,
+            widgets: widgets ?? home.widgets,
+            profiles: profiles ?? home.profiles,
+          },
+      );
+    },
   });
 }
 
+const profileUrl = (id: string, rest = '') => `/api/home/profiles/${encodeURIComponent(id)}${rest}`;
+
 export function useSaveHomeWidgets() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (widgets: HomeWidget[]) =>
-      apiRequest('/api/home/widgets', homeWidgetsSchema, { method: 'PUT', body: { widgets } }),
-    onSuccess: (data) => {
-      queryClient.setQueryData(homeKeys.widgets, data);
-      return queryClient.invalidateQueries({ queryKey: homeKeys.home, exact: true });
-    },
-  });
+  return useLayoutMutation(
+    ({
+      profile,
+      widgets,
+    }: {
+      profile: string | null;
+      widgets: HomeWidget[];
+    }): Promise<Partial<Pick<HomeData, 'widgets' | 'profiles'>>> =>
+      profile === null
+        ? apiRequest('/api/home/widgets', homeWidgetsSchema, { method: 'PUT', body: { widgets } })
+        : apiRequest(profileUrl(profile), homeProfilesSchema, {
+            method: 'PATCH',
+            body: { widgets },
+          }),
+  );
+}
+
+export function useCreateProfile() {
+  return useLayoutMutation((name: string) =>
+    apiRequest('/api/home/profiles', homeProfilesSchema, { method: 'POST', body: { name } }),
+  );
+}
+
+export function useRenameProfile() {
+  return useLayoutMutation(({ id, name }: { id: string; name: string }) =>
+    apiRequest(profileUrl(id), homeProfilesSchema, { method: 'PATCH', body: { name } }),
+  );
+}
+
+export function useDeleteProfile() {
+  return useLayoutMutation((id: string) =>
+    apiRequest(profileUrl(id), homeProfilesSchema, { method: 'DELETE' }),
+  );
+}
+
+export function useCreateProfileLink() {
+  return useLayoutMutation((id: string) =>
+    apiRequest(profileUrl(id, '/link'), homeProfileLinkSchema, { method: 'POST' }),
+  );
+}
+
+export function useRevokeProfileLink() {
+  return useLayoutMutation((id: string) =>
+    apiRequest(profileUrl(id, '/link'), homeProfilesSchema, { method: 'DELETE' }),
+  );
 }
 
 export function useSaveUserName() {

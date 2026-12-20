@@ -1,0 +1,272 @@
+import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
+import {
+  addDays,
+  APP_TIMEZONE,
+  SCREEN_WIDGET_IDS,
+  formatEuro,
+  formatWorkMinutes,
+  screenSchema,
+  type HomeData,
+  type HomeWidgetId,
+  type Screen,
+  type ScreenCard,
+  type ScreenLine,
+} from '@qg/shared';
+import { AppError } from '../../lib/errors';
+import type { MarketService } from '../market/service';
+import type { WalletService } from '../wallet/service';
+import type { WorkService } from '../work/service';
+import type { HomeProfileService } from './profiles';
+import type { HomeService } from './service';
+import type { WeatherPlaceService } from './weather-places';
+
+const MAX_LINES = 5;
+
+const timeFormat = new Intl.DateTimeFormat('it-IT', {
+  hour: '2-digit',
+  minute: '2-digit',
+  timeZone: APP_TIMEZONE,
+});
+const dayFormat = new Intl.DateTimeFormat('it-IT', {
+  day: 'numeric',
+  month: 'short',
+  timeZone: APP_TIMEZONE,
+});
+const numberFormat = new Intl.NumberFormat('it-IT', {
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+});
+
+const line = (text: string, extra: Partial<ScreenLine> = {}): ScreenLine => ({
+  label: null,
+  text,
+  value: null,
+  tone: 'normal',
+  ...extra,
+});
+const nothing = (text: string) => [line(text, { tone: 'muted' })];
+
+export interface ScreenDeps {
+  home: HomeService;
+  profiles: HomeProfileService;
+  weather: WeatherPlaceService;
+  market: MarketService;
+  work: WorkService;
+  wallet: WalletService;
+  now: () => number;
+}
+
+/** Turns the boxes of a profile into plain lines of text for a screen nobody is logged in on. */
+export class ScreenService {
+  constructor(private readonly deps: ScreenDeps) {}
+
+  async screen(secret: string): Promise<Screen> {
+    const profile = this.deps.profiles.byLink(secret);
+    // Not a 401: the page would take it for an expired login.
+    if (!profile) throw new AppError(404, 'NOT_FOUND', 'Questo link non è valido o è stato tolto.');
+    const ids = profile.widgets
+      .filter((widget) => widget.visible && SCREEN_WIDGET_IDS.includes(widget.id))
+      .map((widget) => widget.id);
+    // No session: private diary entries stay locked (and the diary is never shown anyway).
+    const home = this.deps.home.home('');
+    const [weather, ...cards] = await Promise.all([
+      ids.includes('weather') ? this.deps.weather.home().catch(() => null) : null,
+      ...ids.filter((id) => id !== 'weather').map((id) => this.card(id, home)),
+    ]);
+    return { weather, cards: cards.filter((card) => card !== null) };
+  }
+
+  private async card(id: HomeWidgetId, home: HomeData): Promise<ScreenCard | null> {
+    const content = await this.content(id, home).catch(() => ({
+      title: TITLES[id] ?? '',
+      lines: nothing('Non disponibile in questo momento.'),
+    }));
+    if (!content) return null;
+    const { title, lines } = content;
+    const shown = lines.length > MAX_LINES ? lines.slice(0, MAX_LINES - 1) : lines;
+    return { id, title, lines: shown, more: lines.length - shown.length };
+  }
+
+  private async content(
+    id: HomeWidgetId,
+    home: HomeData,
+  ): Promise<{ title: string; lines: ScreenLine[] } | null> {
+    const title = TITLES[id];
+    if (title === undefined) return null;
+    switch (id) {
+      case 'agenda':
+        return { title, lines: this.agenda(home) };
+      case 'tasks': {
+        const { overdue, today, tomorrow } = home.tasks;
+        const lines = [
+          ...overdue.map((task) => line(task.title, { label: 'Scaduta', tone: 'bad' })),
+          ...today.map((task) =>
+            line(task.title, {
+              label: task.allDay ? 'Oggi' : timeFormat.format(new Date(task.start)),
+            }),
+          ),
+          ...tomorrow.map((task) => line(task.title, { label: 'Domani', tone: 'muted' })),
+        ];
+        return { title, lines: lines.length > 0 ? lines : nothing('Niente in scadenza.') };
+      }
+      case 'habits': {
+        const lines = home.habits.map((habit) => {
+          const done = habit.periodCount >= habit.target;
+          return line(habit.name, {
+            value: done ? 'fatto' : `${String(habit.periodCount)}/${String(habit.target)}`,
+            tone: done ? 'good' : 'normal',
+          });
+        });
+        return { title, lines: lines.length > 0 ? lines : nothing('Nessuna abitudine per oggi.') };
+      }
+      case 'review': {
+        const { total } = home.review;
+        return {
+          title,
+          lines:
+            total === 0
+              ? nothing('Tutto ripassato.')
+              : [line(total === 1 ? '1 scheda' : `${String(total)} schede`)],
+        };
+      }
+      case 'markets': {
+        const lines = this.deps.market.watchlist().map(({ name, quote, currency }) => {
+          const change = quote?.changePercent ?? null;
+          const price = quote?.price ?? null;
+          return line(name, {
+            label: price === null ? null : `${numberFormat.format(price)} ${currency}`,
+            value:
+              change === null ? '—' : `${change > 0 ? '+' : ''}${numberFormat.format(change)}%`,
+            tone: change === null || change === 0 ? 'normal' : change > 0 ? 'good' : 'bad',
+          });
+        });
+        return { title, lines: lines.length > 0 ? lines : nothing('La lista è vuota.') };
+      }
+      case 'work': {
+        if (!this.deps.work.status().configured) return null;
+        const data = await this.deps.work.summary();
+        const { minutes } = data.yesterday;
+        return {
+          title,
+          lines: [
+            line('Questo mese', { value: `${formatWorkMinutes(data.totalMinutes)} h` }),
+            line('Ieri', {
+              value: minutes === null ? 'riposo' : `${formatWorkMinutes(minutes)} h`,
+            }),
+          ],
+        };
+      }
+      case 'expenses':
+        return {
+          title,
+          lines: [line('Questo mese', { value: formatEuro(home.expenses.totalCents) })],
+        };
+      case 'wallet': {
+        if (!this.deps.wallet.status().configured) return null;
+        const data = await this.deps.wallet.summary();
+        return {
+          title,
+          lines: [
+            line('Totale', { value: formatEuro(data.totalEurCents) }),
+            line('Uscite del mese', { value: formatEuro(data.expenseCents) }),
+          ],
+        };
+      }
+      case 'homelab': {
+        const { total, up, down } = home.homelab;
+        return {
+          title,
+          lines: [
+            line('Servizi attivi', {
+              value: `${String(up)}/${String(total)}`,
+              tone: down.length > 0 ? 'normal' : 'good',
+            }),
+            ...down.map((name) => line(name, { value: 'fermo', tone: 'bad' })),
+          ],
+        };
+      }
+      case 'reading': {
+        const lines = home.reading.latest.map((item) => line(item.title));
+        return { title, lines: lines.length > 0 ? lines : nothing('Niente da leggere.') };
+      }
+      default:
+        return null;
+    }
+  }
+
+  /** Today's events still to come and tomorrow's, with the school register's ones. */
+  private agenda(home: HomeData): ScreenLine[] {
+    const now = this.deps.now();
+    const { today, tomorrow, schoolToday, schoolTomorrow } = home.agenda;
+    const day = (
+      items: { title: string; allDay: boolean; start: string; end: string }[],
+      name: string,
+    ) =>
+      items
+        .filter((item) => item.allDay || Date.parse(item.end) > now)
+        .sort(
+          (a, b) =>
+            (a.allDay ? 0 : Date.parse(a.start)) - (b.allDay ? 0 : Date.parse(b.start)) ||
+            a.title.localeCompare(b.title, 'it-IT'),
+        )
+        .map((item) => {
+          const time = item.allDay ? null : timeFormat.format(new Date(item.start));
+          return line(item.title, {
+            label: time === null ? name : `${name} ${time}`,
+            tone: name === 'Oggi' ? 'normal' : 'muted',
+          });
+        });
+    const school = (items: HomeData['agenda']['schoolToday']) =>
+      items.map((item) => ({
+        ...item,
+        title:
+          item.subject && !item.title.toLowerCase().includes(item.subject.toLowerCase())
+            ? `${item.subject} · ${item.title}`
+            : item.title,
+      }));
+    const lines = [
+      ...day([...today, ...school(schoolToday)], 'Oggi'),
+      ...day([...tomorrow, ...school(schoolTomorrow)], 'Domani'),
+    ];
+    const until = dayFormat.format(new Date(`${addDays(home.date, 1)}T12:00:00Z`));
+    return lines.length > 0 ? lines : nothing(`Nessun impegno fino al ${until}.`);
+  }
+}
+
+const TITLES: Partial<Record<HomeWidgetId, string>> = {
+  agenda: 'Impegni',
+  tasks: 'To-do',
+  habits: 'Abitudini',
+  review: 'Da ripassare',
+  markets: 'Mercati',
+  work: 'Ore di lavoro',
+  expenses: 'Spese',
+  wallet: 'Conti',
+  homelab: 'Homelab',
+  reading: 'Da leggere',
+};
+
+/**
+ * `GET /api/screen` with the link's secret in `Authorization: Bearer …`. The page keeps it in the
+ * address after `#`, which browsers never send, so it stays out of every log.
+ */
+export const screenRoutes: FastifyPluginAsyncZod<{ screen: ScreenService }> = async (
+  app,
+  { screen },
+) => {
+  app.get(
+    '/',
+    {
+      config: {
+        public: true,
+        bearerAuth: true,
+        rateLimit: { max: 60, timeWindow: '1 minute' },
+      },
+      schema: { response: { 200: screenSchema } },
+    },
+    async (request) => {
+      const secret = /^Bearer\s+(\S+)$/i.exec(request.headers.authorization ?? '')?.[1] ?? '';
+      return screen.screen(secret);
+    },
+  );
+};

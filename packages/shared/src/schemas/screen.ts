@@ -1,0 +1,47 @@
+import { z } from 'zod';
+import { HOME_WIDGET_IDS, homeWeatherSchema, type HomeWidgetId } from './home';
+
+/** Boxes a screen link can show. Never the diary, whatever the profile says. */
+export const SCREEN_WIDGET_IDS: readonly HomeWidgetId[] = [
+  'weather',
+  'agenda',
+  'tasks',
+  'habits',
+  'review',
+  'markets',
+  'work',
+  'expenses',
+  'wallet',
+  'homelab',
+  'reading',
+];
+
+/** Money and working hours: switched off when a profile gets its link, the owner may add them. */
+export const PRIVATE_WIDGET_IDS: readonly HomeWidgetId[] = ['work', 'expenses', 'wallet'];
+
+/** One line of a box, ready to show: the screen gets nothing more than what it displays. */
+export const screenLineSchema = z.object({
+  /** "Oggi 18:00", "Scaduta"; null without one. */
+  label: z.string().nullable(),
+  text: z.string(),
+  /** On the right: a price, an amount. */
+  value: z.string().nullable(),
+  tone: z.enum(['normal', 'good', 'bad', 'muted']),
+});
+export type ScreenLine = z.infer<typeof screenLineSchema>;
+
+export const screenCardSchema = z.object({
+  id: z.enum(HOME_WIDGET_IDS),
+  title: z.string(),
+  lines: z.array(screenLineSchema),
+  /** Lines left out because they do not fit. */
+  more: z.number().int(),
+});
+export type ScreenCard = z.infer<typeof screenCardSchema>;
+
+/** What a screen link shows: read-only, only the boxes chosen in its profile. */
+export const screenSchema = z.object({
+  weather: homeWeatherSchema.nullable(),
+  cards: z.array(screenCardSchema),
+});
+export type Screen = z.infer<typeof screenSchema>;

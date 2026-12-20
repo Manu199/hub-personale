@@ -15,6 +15,12 @@ export const routes: RouteObject[] = [
     lazy: async () => ({ Component: (await import('@/features/auth/login-page')).LoginPage }),
   },
   {
+    // Read-only screen opened with a secret link: no login, no app shell.
+    path: '/schermo',
+    errorElement: <RouteError />,
+    lazy: async () => ({ Component: (await import('@/features/screen/screen-page')).ScreenPage }),
+  },
+  {
     element: (
       <RequireAuth>
         <AppShell />

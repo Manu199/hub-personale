@@ -17,6 +17,7 @@ export * from './schemas/curiosities';
 export * from './schemas/expenses';
 export * from './schemas/extras';
 export * from './schemas/homelab';
+export * from './schemas/screen';
 export * from './schemas/errors';
 export * from './schemas/market';
 export * from './schemas/music';

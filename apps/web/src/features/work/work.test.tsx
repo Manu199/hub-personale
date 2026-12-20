@@ -175,6 +175,7 @@ describe('morning summary settings', () => {
 });
 
 const HOME_WITH_WORK_ONLY = {
+  profiles: [],
   userName: '',
   date: '2026-12-04',
   agenda: { today: [], tomorrow: [], schoolToday: [], schoolTomorrow: [], calendarColors: {} },

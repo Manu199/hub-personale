@@ -12,6 +12,7 @@ import { ResumeTile } from '@/features/books/resume-tile';
 import { useNow } from '@/lib/use-now';
 import { cn } from '@/lib/utils';
 import { useHome } from './api';
+import { profileWidgets, useDeviceProfile } from './device-profile';
 import { AskName } from './name-form';
 import {
   AgendaWidget,
@@ -111,7 +112,7 @@ export function HomePage() {
 const WIDE_WIDGETS = new Set<HomeWidgetId>(['capture', 'onThisDay']);
 
 function Widgets({ home }: { home: HomeData }) {
-  const visible = home.widgets.filter((widget) => widget.visible);
+  const visible = profileWidgets(home, useDeviceProfile()).filter((widget) => widget.visible);
   if (visible.length === 0) {
     return (
       <div className="space-y-4">

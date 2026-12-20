@@ -25,6 +25,8 @@ export interface ApiRequestOptions {
   /** Serialized as JSON. */
   body?: unknown;
   signal?: AbortSignal;
+  /** `Authorization: Bearer …`, for pages opened with a secret link instead of a login. */
+  bearer?: string;
 }
 
 /**
@@ -40,6 +42,8 @@ export async function apiRequest<T>(
   const headers: Record<string, string> = { Accept: 'application/json' };
   if (!SAFE_METHODS.has(method)) headers[CSRF_HEADER] = '1';
   if (options.body !== undefined) headers['Content-Type'] = 'application/json';
+
+  if (options.bearer !== undefined) headers.Authorization = `Bearer ${options.bearer}`;
 
   let response: Response;
   try {

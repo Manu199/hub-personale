@@ -334,5 +334,11 @@ sogi-agenda.json`); `school.spec.ts` fills it and leaves only a September event.
   canvas per page, moved between sheets). `GET /api/books/current` (last read, not finished) feeds the Home tile
   «Riprendi a leggere»; it asks Nextcloud only when a book is started.
   No CSS blur/drop-shadow on the moving sheet: it halves the frames in Safari.
+- **Home profiles** (`modules/home/profiles.ts`, setting `home.profiles`): other layouts next to the main one
+  (`home.widgets`); each device keeps the id it uses in `localStorage` (`features/home/device-profile.ts`). One
+  user only: never sub-users. A profile can have a read-only link `/schermo#<secret>` (after `#`: never sent, never
+  logged; SHA-256 stored) for a screensaver or a TV: `GET /api/screen` (Bearer, `modules/home/screen.ts`) returns plain
+  lines of the chosen `SCREEN_WIDGET_IDS`, never the diary; money and hours are switched off when the link is
+  created. An unknown link is a 404, because a 401 would log the web app out.
 - **Greeting name**: setting `home.userName` (null = the Home still asks «Come ti chiami?», empty = declined), returned by
   `/api/home`, changed in Impostazioni → Home. Never in tracked files.

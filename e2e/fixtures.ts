@@ -24,7 +24,7 @@ export const test = base.extend<{ consoleErrors: string[] }>({
         // and network errors while offline are expected in some tests.
         const expected = /status of (4\d\d|503)|ERR_INTERNET_DISCONNECTED/.test(message.text());
         if (message.type() === 'error' && !expected) {
-          errors.push(message.text());
+          errors.push(`${message.text()} ${message.location().url}`);
         }
       });
       page.on('pageerror', (error) => {

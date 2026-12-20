@@ -1,23 +1,74 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
-import { HOME_WIDGET_IDS, type Backup } from '@qg/shared';
+import { HOME_WIDGET_IDS, type Backup, type HomeData } from '@qg/shared';
+import { setDeviceProfile } from '@/features/home/device-profile';
 import { findCall, jsonResponse, loggedInApi, renderRoute } from '@/test/render';
 
+const WIDGETS = HOME_WIDGET_IDS.map((id) => ({ id, visible: true }));
+const PROFILE = { id: 'p1', name: 'Schermo', widgets: WIDGETS, hasLink: false };
+const HOME: HomeData = {
+  userName: '',
+  date: '2026-12-02',
+  agenda: { today: [], tomorrow: [], schoolToday: [], schoolTomorrow: [], calendarColors: {} },
+  tasks: { overdue: [], today: [], tomorrow: [] },
+  habits: [],
+  review: { new: 0, learning: 0, review: 0, total: 0 },
+  onThisDay: [],
+  expenses: { month: '2026-12', totalCents: 0, previousTotalCents: 0, categories: [] },
+  homelab: { total: 0, up: 0, down: [], links: [] },
+  reading: { unread: 0, latest: [] },
+  widgets: WIDGETS,
+  profiles: [PROFILE],
+};
+
 describe('home settings', () => {
-  it('hides a widget and moves another', async () => {
-    const widgets = HOME_WIDGET_IDS.map((id) => ({ id, visible: true }));
+  const body = (init?: RequestInit) => JSON.parse(init?.body as string) as object;
+
+  it('hides a widget of the main layout', async () => {
     const fetchMock = loggedInApi({
-      'GET /api/home/widgets': jsonResponse({ widgets }),
-      'PUT /api/home/widgets': (init) => jsonResponse(JSON.parse(init?.body as string) as unknown),
+      'GET /api/home': jsonResponse(HOME),
+      'PUT /api/home/widgets': (init) => jsonResponse(body(init)),
     });
     renderRoute('/impostazioni/home');
     await userEvent.click(await screen.findByRole('checkbox', { name: 'Meteo' }));
     await waitFor(() => {
-      const body = findCall(fetchMock, 'PUT', '/api/home/widgets')?.body as {
-        widgets: { id: string; visible: boolean }[];
-      };
-      expect(body.widgets.find((widget) => widget.id === 'weather')?.visible).toBe(false);
+      expect(screen.getByRole('checkbox', { name: 'Meteo' })).not.toBeChecked();
+    });
+    const sent = findCall(fetchMock, 'PUT', '/api/home/widgets')?.body as {
+      widgets: { id: string; visible: boolean }[];
+    };
+    expect(sent.widgets.find((widget) => widget.id === 'weather')?.visible).toBe(false);
+  });
+
+  it('edits a profile, uses it on this device and creates its link', async () => {
+    const fetchMock = loggedInApi({
+      'GET /api/home': jsonResponse(HOME),
+      'PATCH /api/home/profiles/p1': (init) =>
+        jsonResponse({ profiles: [{ ...PROFILE, ...body(init) }] }),
+      'POST /api/home/profiles/p1/link': jsonResponse({
+        profiles: [{ ...PROFILE, hasLink: true }],
+        secret: 'segreto',
+      }),
+    });
+    renderRoute('/impostazioni/home');
+    await userEvent.click(await screen.findByRole('button', { name: 'Schermo' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Usa su questo dispositivo' }));
+    expect(screen.getByText('In uso su questo dispositivo.')).toBeInTheDocument();
+    expect(localStorage.getItem('qg.home.profile')).toBe('p1');
+
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Mercati' }));
+    await waitFor(() => {
+      expect(screen.getByRole('checkbox', { name: 'Mercati' })).not.toBeChecked();
+    });
+    expect(findCall(fetchMock, 'PUT', '/api/home/widgets')).toBeUndefined();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Crea il link' }));
+    expect(await screen.findByLabelText(/Copialo adesso/)).toHaveValue(
+      `${window.location.origin}/schermo#segreto`,
+    );
+    act(() => {
+      setDeviceProfile(null);
     });
   });
 });

@@ -43,6 +43,32 @@ export const homeWidgetSchema = z.object({ id: z.enum(HOME_WIDGET_IDS), visible:
 export type HomeWidget = z.infer<typeof homeWidgetSchema>;
 export const homeWidgetsSchema = z.object({ widgets: z.array(homeWidgetSchema) });
 
+export const HOME_PROFILES_MAX = 10;
+export const homeProfileNameSchema = z
+  .string()
+  .trim()
+  .min(1, { error: 'Dai un nome al profilo.' })
+  .max(40);
+/** Another layout of the Home, for a device or a screen. */
+export const homeProfileSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  widgets: z.array(homeWidgetSchema),
+  /** It has a read-only link that opens without a login. */
+  hasLink: z.boolean(),
+});
+export type HomeProfile = z.infer<typeof homeProfileSchema>;
+export const homeProfilesSchema = z.object({ profiles: z.array(homeProfileSchema) });
+export const homeProfileLinkSchema = homeProfilesSchema.extend({
+  /** Shown once: only its hash is stored. */
+  secret: z.string(),
+});
+export const homeProfilePatchSchema = z.object({
+  name: homeProfileNameSchema.optional(),
+  widgets: z.array(homeWidgetSchema).optional(),
+});
+export type HomeProfilePatch = z.infer<typeof homeProfilePatchSchema>;
+
 /** Saved order with unknown ids dropped, duplicates removed and new widgets appended (visible). */
 export function normalizeHomeWidgets(widgets: readonly HomeWidget[]): HomeWidget[] {
   const seen = new Set<HomeWidgetId>();
@@ -122,7 +148,9 @@ export const homeSchema = z.object({
     unread: z.number().int(),
     latest: z.array(z.object({ id: z.number().int(), title: z.string(), url: z.string() })),
   }),
+  /** The main layout; devices with a profile use that one's instead. */
   widgets: z.array(homeWidgetSchema),
+  profiles: z.array(homeProfileSchema),
 });
 export type HomeData = z.infer<typeof homeSchema>;
 
