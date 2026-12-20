@@ -281,8 +281,8 @@ sogi-agenda.json`); `school.spec.ts` fills it and leaves only a September event.
 - **Navigation kit** (`brand/motion/navigation/`, `qg-nav.css`): pages scroll inside their own
   `.qg-page` (`lib/page-transition.tsx`, `AnimatePresence` popLayout keyed by section + reload count,
   outlet frozen with `useOutlet`), never the body; header, tab bar and sidebar stay outside. Phones:
-  slide by `TAB_ORDER` (`lib/tabs.ts`: Oggi, Diario, Calendario, Attività; «Altro» sections count as
-  after them), `QGTabIndicator`, horizontal swipe between tabs (not within 24 px of the edges, not on
+  slide by the tab order (`lib/tabs.ts`: «Oggi», up to three sections chosen in Impostazioni → Barra in
+  basso, kept in `localStorage` per device; «Altro» sections count as after them), `QGTabIndicator`, horizontal swipe between tabs (not within 24 px of the edges, not on
   `[data-no-swipe]` — put it on anything that pans or scrolls sideways: calendar, charts, editor,
   heatmaps, strips, `pre`), pull to refresh on Oggi/Diario/Calendario (`lib/pull-to-refresh.tsx`).
   `md`+: rise and fade. Reduced motion: short fades only. «Altro» is `components/qg-bottom-sheet.tsx`
@@ -331,4 +331,5 @@ sogi-agenda.json`); `school.spec.ts` fills it and leaves only a September event.
   `useWasm: false` (the CSP has no `wasm-unsafe-eval`): `pdfjsAssets` in `vite.config.ts` publishes its fonts, cmaps
   and JavaScript decoders under `/pdfjs/`, outside the offline cache. Page turning is ours: `fold.ts` (pure geometry,
   tested) + `open-book.tsx` (styles written directly per frame, React renders only at the start and at the end; one
-  canvas per page, moved between sheets). No CSS blur/drop-shadow on the moving sheet: it halves the frames in Safari.
+  canvas per page, moved between sheets). `GET /api/books/current` (last read, not finished) feeds the Home tile
+  «Riprendi a leggere»; it asks Nextcloud only when a book is started. No CSS blur/drop-shadow on the moving sheet: it halves the frames in Safari.

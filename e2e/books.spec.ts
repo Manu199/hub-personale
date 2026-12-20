@@ -50,6 +50,27 @@ test('books: upload a PDF, turn its pages, find the same page again', async ({ p
   ).toBeVisible();
   await page.getByRole('link', { name: 'Torna ai libri' }).click();
   await expect(tile).toContainText(/Pagina \d+ di 12/);
+
+  // A started book is one tap away from the Home.
+  await page.goto('/');
+  await page.getByRole('link', { name: /Riprendi a leggere.*Viaggio di prova/ }).click();
+  await expect(page.getByText(/^Pagina 2 di 12$/)).toBeVisible();
+});
+
+test('bottom bar: choose its sections on the phone', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'the bar is only on phones');
+  await login(page);
+  await page.getByRole('button', { name: 'Altro' }).click();
+  await page.getByRole('link', { name: 'Modifica la barra in basso' }).click();
+  await page.getByRole('checkbox', { name: 'Attività' }).click();
+  await page.getByRole('checkbox', { name: 'Libri', exact: true }).click();
+  await page.reload();
+  const bar = page
+    .getByRole('navigation', { name: 'Sezioni', exact: true })
+    .locator('visible=true');
+  await expect(bar.getByRole('link')).toHaveText(['Oggi', 'Diario', 'Calendario', 'Libri']);
+  await bar.getByRole('link', { name: 'Libri', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Libri', level: 1 })).toBeVisible();
 });
 
 test('curiosities: choose the languages and look at yesterday', async ({ page }) => {

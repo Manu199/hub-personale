@@ -6,6 +6,7 @@ import {
   bookDetailSchema,
   bookListSchema,
   bookProgressSchema,
+  currentBookSchema,
 } from '@qg/shared';
 import type { BookService } from './service';
 
@@ -16,6 +17,10 @@ const id = z.coerce.number().int().positive();
 export const bookRoutes: FastifyPluginAsyncZod<{ books: BookService }> = async (app, { books }) => {
   app.get('/', { schema: { response: { 200: bookListSchema } } }, async () => ({
     books: await books.list(),
+  }));
+
+  app.get('/current', { schema: { response: { 200: currentBookSchema } } }, async () => ({
+    book: await books.current(),
   }));
 
   app.get(

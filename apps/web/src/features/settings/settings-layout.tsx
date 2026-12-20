@@ -11,6 +11,7 @@ const SECTIONS = [
   { to: 'calendario', label: 'Feed calendario' },
   { to: 'cattura', label: 'Cattura esterna' },
   { to: 'home', label: 'Home' },
+  { to: 'barra', label: 'Barra in basso' },
   { to: 'ripasso', label: 'Ripasso' },
   { to: 'backup', label: 'Backup' },
   { to: 'privacy', label: 'Privacy' },

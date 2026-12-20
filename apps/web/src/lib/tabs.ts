@@ -1,18 +1,69 @@
 import { useEffect, useSyncExternalStore } from 'react';
+import { NAV_ITEMS } from '@/app/nav-items';
 
 /**
  * Phone tabs and pages, shared by the page transition, the swipe between tabs, pull to refresh
  * and the tap on the current tab (brand/motion/navigation).
  */
 
-/** Bottom bar tabs, in order: Oggi, Diario, Calendario, Attività. */
-export const TAB_ORDER = ['/', '/diario', '/calendario', '/attivita'] as const;
+/** The bar holds five buttons: «Oggi» and «Altro» are fixed, these are the user's choice. */
+export const CHOSEN_TABS_MAX = 3;
+const DEFAULT_TABS = ['/diario', '/calendario', '/attivita'];
+const KEY = 'qg.tabs';
+const listeners = new Set<() => void>();
+
+/** Known sections only, each once, at most three: the saved list may come from another version. */
+function toOrder(chosen: unknown): readonly string[] {
+  const known = Array.isArray(chosen)
+    ? NAV_ITEMS.filter((item) => item.to !== '/' && chosen.includes(item.to))
+        .map((item) => item.to)
+        .sort((a, b) => chosen.indexOf(a) - chosen.indexOf(b))
+    : DEFAULT_TABS;
+  return ['/', ...known.slice(0, CHOSEN_TABS_MAX)];
+}
+
+function read(): readonly string[] {
+  try {
+    return toOrder(JSON.parse(localStorage.getItem(KEY) ?? 'null'));
+  } catch {
+    return toOrder(null);
+  }
+}
+
+let order = read();
+
+/** Bottom bar tabs in order, «Oggi» first. */
+export function tabOrder(): readonly string[] {
+  return order;
+}
+
+/** The sections between «Oggi» and «Altro»; remembered on this device. */
+export function setChosenTabs(chosen: readonly string[]): void {
+  order = toOrder(chosen);
+  try {
+    localStorage.setItem(KEY, JSON.stringify(order.slice(1)));
+  } catch {
+    // Not remembered, still applied.
+  }
+  for (const listener of listeners) listener();
+}
+
+function subscribeOrder(listener: () => void) {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+}
+
+export function useTabOrder(): readonly string[] {
+  return useSyncExternalStore(subscribeOrder, tabOrder);
+}
 
 export function tabRank(pathname: string): number {
-  const index = TAB_ORDER.findIndex((path) =>
+  const index = order.findIndex((path) =>
     path === '/' ? pathname === '/' : pathname === path || pathname.startsWith(`${path}/`),
   );
-  return index === -1 ? TAB_ORDER.length : index;
+  return index === -1 ? order.length : index;
 }
 
 const MOBILE_QUERY = '(max-width: 767.98px)';
@@ -63,12 +114,12 @@ export function useSwipeTabs(enabled: boolean, pathname: string, navigate: (to: 
       startX = null;
       if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 2 || elapsed > 600) return;
       const rank = tabRank(pathname);
-      if (rank >= TAB_ORDER.length) {
+      if (rank >= order.length) {
         // A section of «Altro»: a swipe right goes back to the last tab.
-        if (dx > 0) navigate(TAB_ORDER[TAB_ORDER.length - 1] ?? '/');
+        if (dx > 0) navigate(order[order.length - 1] ?? '/');
         return;
       }
-      const next = TAB_ORDER[rank + (dx < 0 ? 1 : -1)];
+      const next = order[rank + (dx < 0 ? 1 : -1)];
       if (next) navigate(next);
     };
     const cancel = () => {

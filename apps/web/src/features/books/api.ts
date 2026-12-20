@@ -4,6 +4,7 @@ import {
   bookBookmarksSchema,
   bookDetailSchema,
   bookListSchema,
+  currentBookSchema,
   type BookBookmarkInput,
   type BookDetail,
   type BookProgress,
@@ -12,6 +13,8 @@ import { apiRequest } from '@/lib/api';
 
 export const bookKeys = {
   list: ['books'] as const,
+  /** Under "books": saving the page reached refreshes it too. */
+  current: ['books', 'current'] as const,
   detail: (id: string) => ['book', id] as const,
 };
 
@@ -22,6 +25,17 @@ export function useBooks() {
     queryKey: bookKeys.list,
     queryFn: ({ signal }) => apiRequest('/api/books', bookListSchema, { signal }),
     select: (data) => data.books,
+    retry: false,
+  });
+}
+
+/** The book to go on with, for the Home: null when none is started. */
+export function useCurrentBook() {
+  return useQuery({
+    queryKey: bookKeys.current,
+    queryFn: ({ signal }) => apiRequest('/api/books/current', currentBookSchema, { signal }),
+    select: (data) => data.book,
+    staleTime: 60_000,
     retry: false,
   });
 }

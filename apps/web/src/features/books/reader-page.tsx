@@ -183,8 +183,6 @@ function Reader({ detail }: { detail: BookDetail }) {
   const bookRef = useRef<OpenBookHandle>(null);
   const save = useSaveBookmark(detail.id);
   const remove = useDeleteBookmark(detail.id);
-  useSavedPosition(detail.id, page, book?.pages ?? null);
-
   const pages = book?.pages ?? detail.pages ?? null;
   const current = book ? Math.min(page, book.pages) : page;
   const layout = useMemo(() => {
@@ -193,6 +191,14 @@ function Reader({ detail }: { detail: BookDetail }) {
     book.resize(result.size);
     return result;
   }, [book, room]);
+  // With two facing pages the last one may be the right one: the book is finished all the same.
+  const reached =
+    layout?.spread && book && current % 2 === 0 ? Math.min(current + 1, book.pages) : current;
+  useSavedPosition(
+    detail.id,
+    reached === book?.pages ? reached : current,
+    book && layout ? book.pages : null,
+  );
   const marked = useMemo(
     () => new Set(detail.bookmarks.map((bookmark) => bookmark.page)),
     [detail.bookmarks],

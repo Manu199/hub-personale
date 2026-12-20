@@ -8,6 +8,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useSecurityStatus } from '@/features/auth/api';
 import { formatLongDate, formatTime, greetingFor } from '@/lib/format';
 import { StaggerItem } from '@/lib/motion';
+import { ResumeTile } from '@/features/books/resume-tile';
 import { useNow } from '@/lib/use-now';
 import { cn } from '@/lib/utils';
 import { useHome } from './api';
@@ -49,6 +50,8 @@ export function HomePage() {
           {formatTime(now)}
         </p>
       </header>
+
+      <ResumeTile />
 
       {security.data && !security.data.totpEnabled && (
         <Card className="border-warning/40 bg-warning/5">

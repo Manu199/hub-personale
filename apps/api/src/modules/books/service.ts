@@ -1,4 +1,4 @@
-import { and, asc, eq } from 'drizzle-orm';
+import { and, asc, eq, lt } from 'drizzle-orm';
 import {
   BOOKS_FOLDER,
   parentOf,
@@ -89,6 +89,23 @@ export class BookService {
           (b.lastReadAt ?? '').localeCompare(a.lastReadAt ?? '') ||
           collator.compare(a.title, b.title),
       );
+  }
+
+  /** The last book read and not finished, for the Home. */
+  async current(): Promise<Book | null> {
+    // Asked at every opening of the Home: without a started book Nextcloud is left alone.
+    const started = this.db
+      .select({ id: bookProgress.fileId })
+      .from(bookProgress)
+      .where(lt(bookProgress.page, bookProgress.pages))
+      .limit(1)
+      .get();
+    if (!started) return null;
+    return (
+      (await this.list()).find(
+        ({ page, pages }) => page !== null && pages !== null && page < pages,
+      ) ?? null
+    );
   }
 
   async detail(id: number): Promise<BookDetail> {

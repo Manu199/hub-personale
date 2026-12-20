@@ -281,6 +281,12 @@ export const routes: RouteObject[] = [
                 }),
               },
               {
+                path: 'barra',
+                lazy: async () => ({
+                  Component: (await import('@/features/settings/tab-bar-page')).TabBarPage,
+                }),
+              },
+              {
                 path: 'home',
                 lazy: async () => ({
                   Component: (await import('@/features/settings/home-widgets-page'))

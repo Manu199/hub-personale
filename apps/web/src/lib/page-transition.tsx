@@ -1,7 +1,7 @@
 import { AnimatePresence, useIsPresent, useReducedMotion, type Variants } from 'motion/react';
 import * as m from 'motion/react-m';
 import { useRef, type ReactNode } from 'react';
-import { currentPage, tabRank, TAB_ORDER, useIsMobile } from './tabs';
+import { currentPage, tabRank, useIsMobile, useTabOrder } from './tabs';
 import { useOutlet } from 'react-router';
 
 /**
@@ -109,8 +109,9 @@ export function QGPageTransition({
 
 /** Active tab indicator sliding under the bottom bar (hidden on «Altro» sections). */
 export function QGTabIndicator({ pathname }: { pathname: string }) {
+  const order = useTabOrder();
   const rank = tabRank(pathname);
-  const tabs = TAB_ORDER.length + 1; // + the «Altro» button
+  const tabs = order.length + 1; // + the «Altro» button
   return (
     <m.span
       className="qg-tab-indicator"
@@ -119,7 +120,7 @@ export function QGTabIndicator({ pathname }: { pathname: string }) {
       initial={false}
       animate={{
         x: `calc(${String(rank * 100)}% + ${String(rank * 28)}px)`,
-        opacity: rank < TAB_ORDER.length ? 1 : 0,
+        opacity: rank < order.length ? 1 : 0,
       }}
       transition={{ duration: 0.38, ease: IOS_EASE }}
     />

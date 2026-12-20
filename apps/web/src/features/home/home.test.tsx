@@ -151,6 +151,30 @@ const homeApi = (extra: Parameters<typeof loggedInApi>[0] = {}) =>
   });
 
 describe('home', () => {
+  it('offers to go on with the started book, and shows nothing without one', async () => {
+    const book = {
+      id: 7,
+      title: 'Ventimila leghe',
+      folder: null,
+      path: '/Libri/Ventimila leghe.pdf',
+      size: 1000,
+      page: 41,
+      pages: 300,
+      lastReadAt: '2026-12-02T09:00:00.000Z',
+    };
+    homeApi({ 'GET /api/books/current': jsonResponse({ book }) });
+    const { unmount } = renderRoute('/');
+    const tile = await screen.findByRole('link', { name: /Riprendi a leggere/ });
+    expect(tile).toHaveAttribute('href', '/libri/7');
+    expect(tile).toHaveTextContent('Pagina 41 di 300');
+    unmount();
+
+    homeApi({ 'GET /api/books/current': jsonResponse({ book: null }) });
+    renderRoute('/');
+    await screen.findByText('Pagare la bolletta');
+    expect(screen.queryByRole('link', { name: /Riprendi a leggere/ })).not.toBeInTheDocument();
+  });
+
   it('shows the day from every module', async () => {
     homeApi();
     renderRoute('/');

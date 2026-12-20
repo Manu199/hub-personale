@@ -27,25 +27,22 @@ export interface NavItem {
   shortcut: string;
   /** Match only the exact path (the Home would otherwise match everything). */
   end?: boolean;
-  /** Shown in the phone's bottom bar; the others are under "Altro". */
-  bottomBar?: boolean;
   /** First of a group: the sidebar shows this heading above it. */
   group?: string;
 }
 
 /** Main sections. Each module adds its entry here when it ships. */
 export const NAV_ITEMS: NavItem[] = [
-  { to: '/', label: 'Oggi', icon: Home, shortcut: 'o', end: true, bottomBar: true },
+  { to: '/', label: 'Oggi', icon: Home, shortcut: 'o', end: true },
   {
     to: '/diario',
     label: 'Diario',
     icon: NotebookPen,
     shortcut: 'd',
-    bottomBar: true,
     group: 'Organizza',
   },
-  { to: '/calendario', label: 'Calendario', icon: CalendarDays, shortcut: 'c', bottomBar: true },
-  { to: '/attivita', label: 'Attività', icon: ListChecks, shortcut: 't', bottomBar: true },
+  { to: '/calendario', label: 'Calendario', icon: CalendarDays, shortcut: 'c' },
+  { to: '/attivita', label: 'Attività', icon: ListChecks, shortcut: 't' },
   { to: '/abitudini', label: 'Abitudini', icon: Repeat, shortcut: 'a' },
   { to: '/ripasso', label: 'Ripasso', icon: GraduationCap, shortcut: 'r' },
   {

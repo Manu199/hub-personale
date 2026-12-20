@@ -20,6 +20,8 @@ export const bookSchema = z.object({
 export type Book = z.infer<typeof bookSchema>;
 /** Last read first, then the ones never opened by title. */
 export const bookListSchema = z.object({ books: z.array(bookSchema) });
+/** The last book read and not finished. */
+export const currentBookSchema = z.object({ book: bookSchema.nullable() });
 
 export const bookBookmarkSchema = z.object({
   id: z.number().int(),

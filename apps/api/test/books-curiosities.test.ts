@@ -3,6 +3,7 @@ import {
   bookBookmarksSchema,
   bookDetailSchema,
   bookListSchema,
+  currentBookSchema,
   curiositiesSchema,
   WORD_LANGUAGES,
 } from '@qg/shared';
@@ -75,6 +76,31 @@ describe('books', () => {
     const left = await call('DELETE', `${url}/bookmarks/${String(first?.id)}`);
     expect(bookBookmarksSchema.parse(left.json()).bookmarks).toHaveLength(1);
     expect((await call('GET', '/api/books/999999')).statusCode).toBe(404);
+  });
+});
+
+describe('book to go on with', () => {
+  it('is the last one read and not finished, if it is still in the cloud', async () => {
+    const { ctx, call } = await setup();
+    const nc = ctx.http.nextcloud;
+    nc.addFile('/Libri/A.pdf', '%PDF-1.4');
+    nc.addFile('/Libri/B.pdf', '%PDF-1.4');
+    const current = async () =>
+      currentBookSchema.parse((await call('GET', '/api/books/current')).json()).book;
+    const [a, b] = bookListSchema.parse((await call('GET', '/api/books')).json()).books;
+    if (!a || !b) throw new Error('missing books');
+    const read = (id: number, page: number) => {
+      ctx.clock.advance(60_000);
+      return call('PUT', `/api/books/${String(id)}/progress`, { page, pages: 10 });
+    };
+    expect(await current()).toBeNull();
+    await read(a.id, 3);
+    await read(b.id, 5);
+    expect(await current()).toMatchObject({ title: 'B', page: 5, pages: 10 });
+    await read(b.id, 10);
+    expect(await current()).toMatchObject({ title: 'A', page: 3 });
+    await read(a.id, 10);
+    expect(await current()).toBeNull();
   });
 });
 

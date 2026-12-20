@@ -1,6 +1,13 @@
-import { LayoutGrid, LogOut, PanelLeftClose, PanelLeftOpen, Search } from 'lucide-react';
+import {
+  LayoutGrid,
+  LogOut,
+  PanelLeftClose,
+  PanelLeftOpen,
+  Search,
+  SlidersHorizontal,
+} from 'lucide-react';
 import { useCallback, useState } from 'react';
-import { NavLink, useLocation, useNavigate, useNavigation } from 'react-router';
+import { Link, NavLink, useLocation, useNavigate, useNavigation } from 'react-router';
 import { APP_NAME } from '@qg/shared';
 import { QGLogo, QGMark } from '@/components/qg-logo';
 import { Button } from '@/components/ui/button';
@@ -16,7 +23,7 @@ import { useLiveConnection } from '@/lib/live';
 import { QGTopProgress } from '@/components/qg-motion';
 import { IconSwap, MotionProvider, SelectionIndicator } from '@/lib/motion';
 import { QGPageTransition, QGTabIndicator } from '@/lib/page-transition';
-import { useIsMobile, useSwipeTabs } from '@/lib/tabs';
+import { useIsMobile, useSwipeTabs, useTabOrder } from '@/lib/tabs';
 import { PullToRefresh } from '@/lib/pull-to-refresh';
 import { usePageReloads, useReloadOnReselect } from '@/lib/page-reload';
 import { toggleSidebar, useSidebarCollapsed } from '@/lib/sidebar';
@@ -318,8 +325,10 @@ function BottomNav() {
   const location = useLocation();
   const [moreOpen, setMoreOpen] = useState(false);
   const reloadOnReselect = useReloadOnReselect();
-  const others = NAV_ITEMS.filter((item) => !item.bottomBar);
+  const order = useTabOrder();
+  const others = NAV_ITEMS.filter((item) => !order.includes(item.to));
   const otherActive = others.some((item) => location.pathname.startsWith(item.to));
+  const tabs = order.flatMap((to) => NAV_ITEMS.find((item) => item.to === to) ?? []);
   const itemClass = (active: boolean) =>
     cn(
       'relative isolate flex min-h-14 w-full flex-col items-center justify-center gap-0.5 text-xs font-medium transition-colors',
@@ -333,7 +342,7 @@ function BottomNav() {
     >
       <QGTabIndicator pathname={location.pathname} />
       <ul className="flex">
-        {NAV_ITEMS.filter((item) => item.bottomBar).map(({ to, label, icon: Icon, end }) => (
+        {tabs.map(({ to, label, icon: Icon, end }) => (
           <li key={to} className="flex-1">
             <NavLink
               to={to}
@@ -380,7 +389,8 @@ function MoreSheet({
 }) {
   const logout = useLogout();
   const { pathname } = useLocation();
-  const others = NAV_ITEMS.filter((item) => !item.bottomBar);
+  const order = useTabOrder();
+  const others = NAV_ITEMS.filter((item) => !order.includes(item.to));
   const close = useCallback(() => {
     onOpenChange(false);
   }, [onOpenChange]);
@@ -392,6 +402,11 @@ function MoreSheet({
       footer={
         <>
           <ThemeToggle />
+          <Button variant="outline" size="icon" asChild>
+            <Link to="/impostazioni/barra" aria-label="Modifica la barra in basso" onClick={close}>
+              <SlidersHorizontal aria-hidden />
+            </Link>
+          </Button>
           <Button
             variant="outline"
             onClick={() => {
