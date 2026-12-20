@@ -183,8 +183,9 @@ describe('player', () => {
     audio().dispatchEvent(new Event('ended'));
     await waitFor(() => {
       expect(within(bar).getByText('Vento')).toBeInTheDocument();
+      // Set by an effect, just after the title is on screen.
+      expect(audio().getAttribute('src')).toBe('/api/music/stream/song2?quality=high');
     });
-    expect(audio().getAttribute('src')).toBe('/api/music/stream/song2?quality=high');
 
     await userEvent.click(within(bar).getByRole('button', { name: 'Pausa' }));
     expect(within(bar).getByRole('button', { name: 'Riproduci' })).toBeInTheDocument();
