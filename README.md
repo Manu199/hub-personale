@@ -22,8 +22,12 @@ PWA + SQLite).
 ```powershell
 pnpm install
 Copy-Item .env.example .env
+pnpm generate-secret
 pnpm dev
 ```
+
+`pnpm generate-secret` stampa la riga `QG_SECRET_KEY=…` da copiare nel `.env` prima di avviare. Al
+primo avvio il codice per creare l'account compare nel terminale di `pnpm dev`.
 
 - Web app: <http://localhost:5173> (Vite, con ricaricamento automatico)
 - API: <http://localhost:3000> (Vite le inoltra le chiamate a `/api`)
@@ -39,7 +43,12 @@ Altri comandi utili: `pnpm test`, `pnpm lint`, `pnpm typecheck`, `pnpm build`, `
    Copy-Item .env.example .env
    ```
 
-   Per una prova sul PC lascia `PUBLIC_URL=http://localhost:3000`.
+   Per una prova sul PC lascia `PUBLIC_URL=http://localhost:3000`. L'unico valore da riempire è
+   `QG_SECRET_KEY`: questo comando lo genera, poi copia la riga nel `.env`.
+
+   ```powershell
+   docker compose run --rm qg node dist/cli.js generate-secret
+   ```
 
 2. Costruisci e avvia:
 
@@ -47,7 +56,16 @@ Altri comandi utili: `pnpm test`, `pnpm lint`, `pnpm typecheck`, `pnpm build`, `
    docker compose up -d --build
    ```
 
-3. Apri <http://localhost:3000>: vedrai la pagina **Stato del sistema**. Lo stato del container:
+3. Apri <http://localhost:3000>: al primo avvio compare **Crea il tuo account**. Scegli la
+   password e inserisci il codice di configurazione, che il server scrive nei suoi log (così
+   nessun altro può creare l'account al posto tuo):
+
+   ```powershell
+   docker compose logs qg
+   ```
+
+   Il codice cambia a ogni riavvio e non serve più dopo aver creato l'account. Lo stato del
+   container:
 
    ```powershell
    docker compose ps

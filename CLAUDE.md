@@ -340,5 +340,9 @@ sogi-agenda.json`); `school.spec.ts` fills it and leaves only a September event.
   logged; SHA-256 stored) for a screensaver or a TV: `GET /api/screen` (Bearer, `modules/home/screen.ts`) returns plain
   lines of the chosen `SCREEN_WIDGET_IDS`, never the diary; money and hours are switched off when the link is
   created. An unknown link is a 404, because a 401 would log the web app out.
+- **First start**: without `QG_PASSWORD_HASH` nor a password in the DB, QG starts anyway and `/login` shows «Crea il
+  tuo account» (`features/auth/setup-form.tsx`, `POST /api/auth/setup`). It needs the setup code that `main.ts` prints on
+  the console (new at every start, in memory only), so a stranger who reaches the site first cannot claim it; wrong codes
+  count for the lockout. `QG_SECRET_KEY` stays required. `e2e/setup.spec.ts` starts its own empty server.
 - **Greeting name**: setting `home.userName` (null = the Home still asks «Come ti chiami?», empty = declined), returned by
   `/api/home`, changed in Impostazioni → Home. Never in tracked files.

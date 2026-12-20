@@ -28,6 +28,7 @@ const OUTCOMES: Record<
   bad_password: { label: 'Password errata', variant: 'destructive' },
   bad_totp: { label: 'Codice errato', variant: 'destructive' },
   bad_recovery_code: { label: 'Codice di recupero errato', variant: 'destructive' },
+  bad_setup_code: { label: 'Codice di configurazione errato', variant: 'destructive' },
   locked: { label: 'Bloccato (troppi tentativi)', variant: 'destructive' },
 };
 

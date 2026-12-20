@@ -12,6 +12,7 @@ import {
   type SecondFactorRequest,
   type SecurityPreferences,
   type SecurityStatus,
+  type SetupRequest,
   type SessionSummary,
   type TotpConfirmRequest,
   type TotpSetupResponse,
@@ -83,17 +84,6 @@ interface PendingTotpSetup {
   attempts: number;
 }
 
-export class PasswordNotConfiguredError extends Error {
-  constructor() {
-    super(
-      'Nessuna password configurata: imposta QG_PASSWORD_HASH nel file .env ' +
-        '(genera il valore con `pnpm hash-password`, oppure nel container con ' +
-        '`docker compose run --rm qg node dist/cli.js hash-password`).',
-    );
-    this.name = 'PasswordNotConfiguredError';
-  }
-}
-
 /**
  * Everything about who may use the app: password, sessions, 2FA, lockout and the login log.
  * Single-user by design: there is exactly one set of credentials.
@@ -102,6 +92,11 @@ export class AuthService {
   private readonly challenges = new Map<string, LoginChallenge>();
   private readonly pendingTotp = new Map<string, PendingTotpSetup>();
   private lastBrakeWarningAt = 0;
+  /**
+   * Proof that whoever creates the account runs the server: printed in its log at every start
+   * until the account exists, so a stranger who finds the site first cannot claim it.
+   */
+  setupCode: string | null = null;
 
   constructor(private readonly deps: AuthServiceDeps) {}
 
@@ -110,13 +105,13 @@ export class AuthService {
   }
 
   /**
-   * Must run once at startup. Refuses to continue without a password, and revokes every session
-   * if the active password hash changed outside the app (e.g. a new QG_PASSWORD_HASH in .env).
+   * Must run once at startup. Without a password it prepares the setup code, and it revokes
+   * every session if the active password hash changed outside the app (e.g. a new QG_PASSWORD_HASH in .env).
    */
   initialize(): void {
     const hash = this.activePasswordHash();
-    if (hash === null) throw new PasswordNotConfiguredError();
-    const fingerprint = sha256Hex(hash);
+    if (hash === null) this.setupCode = generateRecoveryCodes(1)[0] ?? null;
+    const fingerprint = hash === null ? null : sha256Hex(hash);
     const state = repo.getAuthState(this.db);
     if (state.passwordFingerprint === fingerprint) return;
     if (state.passwordFingerprint !== null) {
@@ -124,6 +119,41 @@ export class AuthService {
       this.deps.log.warn({ revoked }, 'password changed outside the app: all sessions revoked');
     }
     repo.updateAuthState(this.db, { passwordFingerprint: fingerprint });
+  }
+
+  // --- First start --------------------------------------------------------------------------
+
+  setupRequired(): boolean {
+    return this.activePasswordHash() === null;
+  }
+
+  /** Creates the account (its password) and logs in. Works once. */
+  async completeSetup(input: SetupRequest, client: ClientContext): Promise<LoginResult> {
+    await this.applyGlobalBrake();
+    this.assertNotLocked(client);
+    this.assertSetupRequired();
+    if (
+      this.setupCode === null ||
+      hashRecoveryCode(input.code) !== hashRecoveryCode(this.setupCode)
+    ) {
+      this.fail(client, 'bad_setup_code', 'Codice di configurazione non corretto.');
+    }
+    const hash = await hashPassword(input.password);
+    // Hashing takes a moment: another request may have created the account meanwhile.
+    this.assertSetupRequired();
+    repo.updateAuthState(this.db, {
+      passwordHash: hash,
+      passwordChangedAt: new Date(this.deps.now()),
+      passwordFingerprint: sha256Hex(hash),
+    });
+    this.setupCode = null;
+    this.deps.log.info('account created');
+    return this.completeLogin(false, client);
+  }
+
+  private assertSetupRequired(): void {
+    if (this.setupRequired()) return;
+    throw new AppError(409, 'CONFLICT', 'L’account esiste già: ricarica la pagina e accedi.');
   }
 
   // --- Login --------------------------------------------------------------------------------
@@ -465,7 +495,9 @@ export class AuthService {
 
   private requirePasswordHash(): string {
     const hash = this.activePasswordHash();
-    if (hash === null) throw new PasswordNotConfiguredError();
+    if (hash === null) {
+      throw new AppError(409, 'CONFLICT', 'Prima crea il tuo account: ricarica la pagina.');
+    }
     return hash;
   }
 

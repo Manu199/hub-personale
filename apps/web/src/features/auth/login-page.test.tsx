@@ -204,3 +204,32 @@ describe('LoginPage', () => {
     ).toBeInTheDocument();
   });
 });
+
+describe('first start', () => {
+  it('creates the account, saves the name and opens the Home', async () => {
+    let created = false;
+    const fetchMock = mockApi({
+      'GET /api/auth/session': () =>
+        jsonResponse(created ? AUTHENTICATED : { authenticated: false, setupRequired: true }),
+      'POST /api/auth/setup': () => {
+        created = true;
+        return jsonResponse({ status: 'authenticated' });
+      },
+      'PUT /api/home/name': jsonResponse({ name: 'Prova' }),
+    });
+    const { router } = renderRoute('/login');
+    await userEvent.type(await screen.findByLabelText(/Il tuo nome/), 'Prova');
+    await userEvent.type(screen.getByLabelText('Password'), 'una frase lunga');
+    await userEvent.type(screen.getByLabelText('Ripeti la password'), 'una frase lunga');
+    await userEvent.type(screen.getByLabelText('Codice di configurazione'), '7K3M-Q9XA-2HTD');
+    await userEvent.click(screen.getByRole('button', { name: "Crea l'account" }));
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe('/');
+    });
+    expect(findCall(fetchMock, 'POST', '/api/auth/setup')?.body).toEqual({
+      code: '7K3M-Q9XA-2HTD',
+      password: 'una frase lunga',
+    });
+    expect(findCall(fetchMock, 'PUT', '/api/home/name')?.body).toEqual({ name: 'Prova' });
+  });
+});

@@ -140,7 +140,13 @@ export function deleteStaleThrottles(db: DrizzleDb, olderThan: Date): number {
 
 // --- Login log ------------------------------------------------------------------------------
 
-export const FAILED_OUTCOMES = ['bad_password', 'bad_totp', 'bad_recovery_code', 'locked'] as const;
+export const FAILED_OUTCOMES = [
+  'bad_password',
+  'bad_totp',
+  'bad_recovery_code',
+  'bad_setup_code',
+  'locked',
+] as const;
 
 export function insertLoginLog(
   db: DrizzleDb,

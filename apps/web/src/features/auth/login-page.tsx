@@ -17,6 +17,7 @@ import { Label } from '@/components/ui/label';
 import { ApiError } from '@/lib/api';
 import { safeNextPath } from '@/lib/safe-next';
 import { formatCountdown, useCountdown } from '@/lib/use-countdown';
+import { SetupForm } from './setup-form';
 import { authQueryKeys, useLogin, useSecondFactor, useSessionState } from './api';
 import { QGSaving, QGSplash } from '@/components/qg-motion';
 
@@ -44,7 +45,9 @@ export function LoginPage() {
         <h1 className="flex justify-center">
           <QGLogo size={32} />
         </h1>
-        {step === 'password' ? (
+        {session.data?.setupRequired ? (
+          <SetupForm />
+        ) : step === 'password' ? (
           <PasswordStep
             notice={notice}
             onSecondFactor={() => {

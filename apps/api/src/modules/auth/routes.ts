@@ -13,6 +13,7 @@ import {
   securityStatusSchema,
   sessionListSchema,
   sessionStateSchema,
+  setupRequestSchema,
   totpConfirmRequestSchema,
   totpEnableRequestSchema,
   totpSetupRequestSchema,
@@ -99,6 +100,20 @@ export const authRoutes: FastifyPluginAsyncZod<AuthRoutesOptions> = async (
   );
 
   app.post(
+    '/setup',
+    {
+      config: { public: true, ...credentialRateLimit },
+      schema: { body: setupRequestSchema, response: { 200: loginResponseSchema } },
+    },
+    async (request, reply) =>
+      respondToLogin(
+        request,
+        reply,
+        await auth.completeSetup(request.body, clientContext(request)),
+      ),
+  );
+
+  app.post(
     '/second-factor',
     {
       config: { public: true, ...credentialRateLimit },
@@ -138,7 +153,12 @@ export const authRoutes: FastifyPluginAsyncZod<AuthRoutesOptions> = async (
     { config: { public: true }, schema: { response: { 200: sessionStateSchema } } },
     async (request) => {
       const session = request.session;
-      if (!session) return { authenticated: false as const };
+      if (!session) {
+        return {
+          authenticated: false as const,
+          ...(auth.setupRequired() ? { setupRequired: true } : {}),
+        };
+      }
       return {
         authenticated: true as const,
         sessionId: session.id,

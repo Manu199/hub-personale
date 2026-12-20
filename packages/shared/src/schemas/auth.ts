@@ -49,10 +49,25 @@ export const secondFactorRequestSchema = z.union([
 ]);
 export type SecondFactorRequest = z.infer<typeof secondFactorRequestSchema>;
 
+/** First start without a password: whoever can read the server's log creates the account. */
+export const setupRequestSchema = z.object({
+  code: z
+    .string()
+    .trim()
+    .min(1, { error: 'Inserisci il codice di configurazione.' })
+    .max(32, { error: 'Codice di configurazione non valido.' }),
+  password: newPasswordSchema,
+});
+export type SetupRequest = z.infer<typeof setupRequestSchema>;
+
 // --- Current session ------------------------------------------------------------------------
 
 export const sessionStateSchema = z.discriminatedUnion('authenticated', [
-  z.object({ authenticated: z.literal(false) }),
+  z.object({
+    authenticated: z.literal(false),
+    /** No account yet: the login page creates it. */
+    setupRequired: z.boolean().optional(),
+  }),
   z.object({
     authenticated: z.literal(true),
     sessionId: z.string(),
@@ -134,6 +149,7 @@ export const LOGIN_OUTCOMES = [
   'bad_password',
   'bad_totp',
   'bad_recovery_code',
+  'bad_setup_code',
   'locked',
   'totp_required',
 ] as const;

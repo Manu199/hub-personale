@@ -2,7 +2,6 @@ import { buildApp } from './app';
 import { ConfigError, loadConfig } from './config/env';
 import { openDatabase } from './db/client';
 import { runMigrations } from './db/migrate';
-import { PasswordNotConfiguredError } from './modules/auth/service';
 
 const SHUTDOWN_TIMEOUT_MS = 10_000;
 
@@ -37,10 +36,19 @@ async function main(): Promise<void> {
   process.once('SIGINT', () => void shutdown('SIGINT'));
 
   await app.listen({ host: config.host, port: config.port });
+
+  const { setupCode } = app.qg.auth;
+  if (setupCode !== null) {
+    // Not through the logger: it must show whatever LOG_LEVEL is, and be easy to copy.
+    process.stdout.write(
+      `\nPrimo avvio: apri QG nel browser e crea il tuo account.\n` +
+        `Codice di configurazione: ${setupCode}\n`,
+    );
+  }
 }
 
 main().catch((error: unknown) => {
-  if (error instanceof ConfigError || error instanceof PasswordNotConfiguredError) {
+  if (error instanceof ConfigError) {
     console.error(error.message);
   } else {
     console.error('Avvio fallito:', error);

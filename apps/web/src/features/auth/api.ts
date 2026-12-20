@@ -19,6 +19,7 @@ import {
   type SecondFactorRequest,
   type SecurityPreferences,
   type SessionState,
+  type SetupRequest,
   type TotpConfirmRequest,
 } from '@qg/shared';
 import { apiRequest } from '@/lib/api';
@@ -74,6 +75,14 @@ export function useLogin() {
   return useMutation({
     mutationFn: (body: LoginRequest) =>
       apiRequest('/api/auth/login', loginResponseSchema, { method: 'POST', body }),
+  });
+}
+
+/** First start: creates the account and logs in. */
+export function useSetup() {
+  return useMutation({
+    mutationFn: (body: SetupRequest) =>
+      apiRequest('/api/auth/setup', loginResponseSchema, { method: 'POST', body }),
   });
 }
 
