@@ -109,6 +109,11 @@ Le scelte già valide:
 - **Nginx Proxy Manager:** proxy host verso `http://<host>:3000`, certificato Let's Encrypt,
   "Force SSL" attivo, supporto WebSocket attivo; poi imposta `PUBLIC_URL=https://…` nel `.env`.
 
+## Installare QG sui dispositivi
+
+Una guida per ciascuno (iPhone, Android, Windows, Mac, Fire TV Stick, altre TV) in
+[docs/installazione](docs/installazione/README.md).
+
 ## Calendario, notifiche e feed `.ics`
 
 - **Notifiche push del browser:** Impostazioni → Notifiche → «Attiva le notifiche», su ogni
