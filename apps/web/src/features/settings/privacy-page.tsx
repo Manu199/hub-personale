@@ -1,4 +1,5 @@
 import { useId, useState } from 'react';
+import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
@@ -43,6 +44,8 @@ function ShakeCard({ enabled }: { enabled: boolean }) {
   const status = useMotionStatus();
   const [asking, setAsking] = useState(false);
   const usable = support === 'available' || support === 'needs-permission';
+  // iOS forgets the permission when the app is closed; it is asked again only from this button.
+  const paused = enabled && support === 'needs-permission' && status === 'unknown';
 
   const onChange = (checked: boolean) => {
     if (!checked) {
@@ -81,6 +84,17 @@ function ShakeCard({ enabled }: { enabled: boolean }) {
         <p className="text-sm text-muted-foreground" aria-live="polite">
           {describe(support, status, enabled)}
         </p>
+        {paused && (
+          <Button
+            variant="outline"
+            disabled={asking}
+            onClick={() => {
+              onChange(true);
+            }}
+          >
+            Riattiva
+          </Button>
+        )}
       </CardContent>
     </Card>
   );
@@ -106,7 +120,10 @@ function describe(
       : 'Disattivato.';
   }
   if (status === 'receiving') return 'Attivo: il sensore di movimento risponde.';
-  return support === 'needs-permission'
-    ? 'Attivo. Dopo la riapertura dell’app, il primo tocco sullo schermo riattiva il sensore.'
-    : 'Attivo. Se scuotendo non succede nulla, questo dispositivo non ha un sensore di movimento.';
+  if (support === 'needs-permission') {
+    return status === 'unknown'
+      ? 'In pausa: iPhone dimentica il permesso ogni volta che chiudi QG. Se ti serve ora, riattivalo; altrimenti usa l’occhio in alto.'
+      : 'Attivo finché non chiudi QG.';
+  }
+  return 'Attivo. Se scuotendo non succede nulla, questo dispositivo non ha un sensore di movimento.';
 }

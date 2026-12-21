@@ -307,6 +307,9 @@ sogi-agenda.json`); `school.spec.ts` fills it and leaves only a September event.
   their place). Entrance, drag shift and wiggle are three nested elements, each owning its `transform`. While dragging,
   `lib/drag.ts` (`useHoldToDragSensors`, `dragStarted`/`dragEnded`: `lockGestures` stops the tab swipe and the pull to refresh, the click after a drop is swallowed). The Mercati list uses the same hold to drag (`verticalListSortingStrategy`, order saved at once). Dashboard motion: `CountUp` (figures roll up, text written
   into the node; off in tests, Playwright and reduced motion), `ProgressRing`, `.qg-draw` on sparklines.
+- **Dragged copy** always through `components/drag-layer.tsx` (portal to the body): `.qg-page` has `will-change: transform`,
+  which offsets fixed elements inside it. **Shake to hide**: iOS forgets the motion permission at every start of the installed
+  app; never ask for it automatically, only from «Riattiva» in Impostazioni → Privacy (owner's request).
 - **Icons**: copies of `brand/icons/` in `apps/web/public/icons/`; the manifest uses the light set
   (manifests have no dark variant). Logo: `components/qg-logo.tsx`.
 - **Type** (`brand/code/qg-typography.css`, imported in `layer(base)` after `qg-theme.css` so Tailwind

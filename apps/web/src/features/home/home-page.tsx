@@ -1,6 +1,5 @@
 import {
   DndContext,
-  DragOverlay,
   closestCenter,
   pointerWithin,
   type CollisionDetection,
@@ -25,6 +24,7 @@ import { errorMessage } from '@/lib/api';
 import { formatLongDate, formatTime, greetingFor } from '@/lib/format';
 import { StaggerItem } from '@/lib/motion';
 import { ResumeTile } from '@/features/books/resume-tile';
+import { DragLayer } from '@/components/drag-layer';
 import { dragEnded, dragStarted, useHoldToDragSensors } from '@/lib/drag';
 import { useNow } from '@/lib/use-now';
 import { cn } from '@/lib/utils';
@@ -269,7 +269,7 @@ function Widgets({ home }: { home: HomeData }) {
             ))}
           </div>
         </SortableContext>
-        <DragOverlay dropAnimation={dropAnimation}>
+        <DragLayer dropAnimation={dropAnimation}>
           {active && (
             <m.div
               initial={{ scale: 1 }}
@@ -281,7 +281,7 @@ function Widgets({ home }: { home: HomeData }) {
               {render[active]()}
             </m.div>
           )}
-        </DragOverlay>
+        </DragLayer>
       </DndContext>
       <p className="text-center text-xs text-muted-foreground">
         Tieni premuto un riquadro e trascinalo per cambiare l&apos;ordine.

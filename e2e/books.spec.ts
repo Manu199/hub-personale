@@ -61,7 +61,7 @@ test('bottom bar: choose its sections on the phone', async ({ page, isMobile }) 
   test.skip(!isMobile, 'the bar is only on phones');
   await login(page);
   await page.getByRole('button', { name: 'Altro' }).click();
-  await page.getByRole('link', { name: 'Modifica la barra in basso' }).click();
+  await page.getByRole('link', { name: 'Personalizza la barra' }).click();
   await page.getByRole('checkbox', { name: 'Attività' }).click();
   await page.getByRole('checkbox', { name: 'Libri', exact: true }).click();
   await page.reload();

@@ -158,6 +158,21 @@ describe('privacy mode in the app', () => {
 });
 
 describe('privacy settings', () => {
+  it('never asks iOS for the sensor on its own after a restart, only from «Riattiva»', async () => {
+    const requestPermission = vi.fn(() => Promise.resolve('granted' as const));
+    fakeMotionSensor(requestPermission);
+    localStorage.setItem(SHAKE_STORAGE_KEY, '1');
+    loadPrivacyState();
+    loggedInApi();
+    renderRoute('/impostazioni/privacy');
+    await userEvent.click(await screen.findByText(/In pausa/));
+    expect(requestPermission).not.toHaveBeenCalled();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Riattiva' }));
+    expect(requestPermission).toHaveBeenCalledOnce();
+    expect(await screen.findByText(/Attivo finché non chiudi QG/)).toBeInTheDocument();
+  });
+
   it('says when the browser has no motion sensor', async () => {
     loggedInApi();
     renderRoute('/impostazioni/privacy');

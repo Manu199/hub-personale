@@ -1,8 +1,10 @@
 import {
+  ChevronRight,
   LayoutGrid,
   LogOut,
   PanelLeftClose,
   PanelLeftOpen,
+  Palette,
   Search,
   SlidersHorizontal,
 } from 'lucide-react';
@@ -375,6 +377,9 @@ function BottomNav() {
   );
 }
 
+const SHEET_ROW =
+  'flex min-h-12 w-full items-center gap-3 px-4 text-left focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset';
+
 /**
  * "Altro" on phones: every other section as a tile, plus theme and logout (no sidebar there),
  * in the navigation kit's bottom sheet. Tapping a section closes the sheet and navigates at
@@ -400,24 +405,30 @@ function MoreSheet({
       onClose={close}
       title="Altre sezioni"
       footer={
-        <>
-          <ThemeToggle />
-          <Button variant="outline" size="icon" asChild>
-            <Link to="/impostazioni/barra" aria-label="Modifica la barra in basso" onClick={close}>
-              <SlidersHorizontal aria-hidden />
-            </Link>
-          </Button>
-          <Button
-            variant="outline"
+        // One grouped list, like the phone's settings: icon, name, control.
+        <div className="w-full divide-y overflow-hidden rounded-[14px] bg-muted/50 text-sm">
+          <div className={cn(SHEET_ROW, 'py-1.5')}>
+            <Palette className="size-5 text-muted-foreground" aria-hidden />
+            <span className="flex-1">Tema</span>
+            <ThemeToggle />
+          </div>
+          <Link to="/impostazioni/barra" className={SHEET_ROW} onClick={close}>
+            <SlidersHorizontal className="size-5 text-muted-foreground" aria-hidden />
+            <span className="flex-1">Personalizza la barra</span>
+            <ChevronRight className="size-4 text-muted-foreground" aria-hidden />
+          </Link>
+          <button
+            type="button"
+            className={cn(SHEET_ROW, 'text-destructive')}
             onClick={() => {
               logout.mutate();
             }}
             disabled={logout.isPending}
           >
-            {logout.isPending ? <QGSaving /> : <LogOut aria-hidden />}
+            {logout.isPending ? <QGSaving /> : <LogOut className="size-5" aria-hidden />}
             Esci
-          </Button>
-        </>
+          </button>
+        </div>
       }
     >
       <QGSheetGrid label="Sezioni">

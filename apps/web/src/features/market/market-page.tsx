@@ -1,4 +1,4 @@
-import { DndContext, DragOverlay, closestCenter, type DragEndEvent } from '@dnd-kit/core';
+import { DndContext, closestCenter, type DragEndEvent } from '@dnd-kit/core';
 import {
   SortableContext,
   arrayMove,
@@ -29,6 +29,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
 import { errorMessage } from '@/lib/api';
+import { DragLayer } from '@/components/drag-layer';
 import { dragEnded, dragStarted, useHoldToDragSensors } from '@/lib/drag';
 import { useLiveQuote } from '@/lib/live';
 import { useDebounced } from '@/lib/use-debounced';
@@ -199,7 +200,7 @@ function Watchlist({ onAdd }: { onAdd: () => void }) {
                   </AnimatedList>
                 </ul>
               </SortableContext>
-              <DragOverlay
+              <DragLayer
                 dropAnimation={{ duration: 220, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }}
               >
                 {activeItem && (
@@ -210,7 +211,7 @@ function Watchlist({ onAdd }: { onAdd: () => void }) {
                     </div>
                   </div>
                 )}
-              </DragOverlay>
+              </DragLayer>
             </DndContext>
             {items.length > 1 && (
               <p className="text-center text-xs text-muted-foreground">

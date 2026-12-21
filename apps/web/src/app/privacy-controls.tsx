@@ -3,14 +3,7 @@ import { useEffect } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { getPrivacyState, togglePrivacy, usePrivacy } from '@/lib/privacy';
-import {
-  createShakeDetector,
-  getMotionStatus,
-  readMotion,
-  requestMotionPermission,
-  setMotionStatus,
-  shakeSupport,
-} from '@/lib/shake';
+import { createShakeDetector, readMotion, setMotionStatus, shakeSupport } from '@/lib/shake';
 import { cn } from '@/lib/utils';
 import { IconSwap } from '@/lib/motion';
 
@@ -61,19 +54,12 @@ export function ShakeToHide() {
       });
       if ('vibrate' in navigator) navigator.vibrate(hidden ? 40 : [20, 60, 20]);
     };
+    // iOS forgets the permission every time the installed app is reopened. It is never asked for
+    // here (a question at every start is worse than no shaking): «Riattiva» in the settings does.
     window.addEventListener('devicemotion', onMotion);
-
-    // iOS asks again for the sensor after the app is reopened, and only from a tap: the first
-    // tap anywhere asks (silently, if it was already allowed).
-    const onFirstTap = () => {
-      if (getMotionStatus() === 'unknown') void requestMotionPermission();
-    };
-    if (support === 'needs-permission')
-      document.addEventListener('click', onFirstTap, { once: true });
 
     return () => {
       window.removeEventListener('devicemotion', onMotion);
-      document.removeEventListener('click', onFirstTap);
     };
   }, [shake]);
 
