@@ -134,6 +134,8 @@ Maintenance CLI inside the container: `docker compose exec qg node dist/cli.js <
   with `EventService.replaceSeries` (drops the old generated exclusions, keeps the user's own); removed lessons go to the
   trash. «Leggi dal PDF» reads the school calendar's text in the browser (pdf.js, `pdf-text.ts`) and shared
   `findSchoolBreaks` proposes ranges/days for the owner to check; scanned PDFs have no text.
+  Calendars drawn as a table (months across, days down) go through `readSchoolGrid` (text positions; the weekday in each
+  cell must match the date): also first/last day, and words that are not days off (FAD, exams) offered as buttons.
 - **Reminders**: `reminder_queue` planned 2 days ahead (unique on source/occurrence/offset/fire
   time), re-planned on every change through `ChangeBus`; croner jobs send every 15 s; >1 h late =
   `missed`. All-day reminders count from 09:00. Web Push requests are built with `web-push`

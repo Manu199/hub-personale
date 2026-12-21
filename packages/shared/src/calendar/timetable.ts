@@ -281,3 +281,144 @@ export function findSchoolBreaks(
   }
   return [...found.values()].sort((a, b) => a.from.localeCompare(b.from));
 }
+
+// --- School calendars drawn as a table (months across, days down) --------------------------------
+
+/** A piece of text of a PDF page with its position (points, y grows upwards). */
+export interface TextPiece {
+  x: number;
+  y: number;
+  text: string;
+}
+
+export interface SchoolGrid {
+  /** Days marked «Inizio» and «Fine», when present. */
+  startDate: string | null;
+  endDate: string | null;
+  breaks: FoundBreak[];
+  /** Other words in the table (distance learning, exams…): not days off unless the owner says so. */
+  others: { label: string; days: number; periods: FoundBreak[] }[];
+}
+
+const WEEKDAY_NAMES_IT = [
+  'domenica',
+  'lunedì',
+  'martedì',
+  'mercoledì',
+  'giovedì',
+  'venerdì',
+  'sabato',
+];
+const DAY_OFF =
+  /vacanz|natal|pasqu|carneval|patron|\bfest|\bponte\b|\bsanti\b|\bsan(to|ta)?\s|immacolat|epifani|capodann|liberazion|lavorator|repubblic|sospension|chiusur|ferragosto/iu;
+
+function isWeekend(date: string): boolean {
+  const weekday = weekdayCode(date);
+  return weekday === 'SA' || weekday === 'SU';
+}
+
+/** Days with the same label become periods; a weekend in between does not split them. */
+function toPeriods(name: string, dates: readonly string[]): FoundBreak[] {
+  const periods: FoundBreak[] = [];
+  for (const date of [...dates].sort()) {
+    const last = periods.at(-1);
+    let next = last ? addDaysTo(last.to, 1) : date;
+    while (next < date && isWeekend(next)) next = addDaysTo(next, 1);
+    if (last && next === date) last.to = date;
+    else periods.push({ name, from: date, to: date });
+  }
+  // A lone Saturday or Sunday takes no lesson away.
+  return periods.filter((period) => {
+    for (let date = period.from; date <= period.to; date = addDaysTo(date, 1)) {
+      if (!isWeekend(date)) return true;
+    }
+    return false;
+  });
+}
+
+/**
+ * Reads a school calendar drawn as a table: a row with the names of the months, the day numbers
+ * on the left, and in each cell the weekday and maybe a label («ma Immacolata»). The weekday
+ * must match the date, so a table of another year or of another kind gives null.
+ */
+export function readSchoolGrid(
+  pieces: readonly TextPiece[],
+  period: { startDate: string },
+): SchoolGrid | null {
+  const months = pieces
+    .map((piece) => ({ ...piece, month: MONTHS[piece.text.trim().toLowerCase()] }))
+    .filter((piece): piece is TextPiece & { month: number } => piece.month !== undefined);
+  const header = months
+    .map((piece) => months.filter((other) => Math.abs(other.y - piece.y) < 2))
+    .reduce<typeof months>((best, row) => (row.length > best.length ? row : best), [])
+    .sort((a, b) => a.x - b.x);
+  const first = header[0];
+  if (!first || header.length < 3) return null;
+
+  const rows = pieces
+    .filter(
+      (piece) => piece.y < first.y && piece.x < first.x && /^\d{1,2}$/u.test(piece.text.trim()),
+    )
+    .map((piece) => ({ day: Number(piece.text), y: piece.y }));
+  if (rows.length < 28) return null;
+  const rowHeight = (Math.max(...rows.map((r) => r.y)) - Math.min(...rows.map((r) => r.y))) / 30;
+
+  const title = /\b(20\d{2})\s*[-–/]\s*(?:20)?\d{2}\b/u.exec(pieces.map((p) => p.text).join(' '));
+  const year = Number(title?.[1] ?? period.startDate.slice(0, 4));
+
+  const cells = new Map<string, TextPiece[]>();
+  for (const piece of pieces) {
+    if (piece.y >= first.y || piece.text.trim() === '') continue;
+    const column = header.findLast((month) => month.x <= piece.x + 2);
+    const row = rows.find((item) => Math.abs(item.y - piece.y) <= rowHeight / 2);
+    if (!column || !row) continue;
+    const date = validDate(column.month >= 8 ? year : year + 1, column.month, row.day);
+    if (date) cells.set(date, [...(cells.get(date) ?? []), piece]);
+  }
+
+  let right = 0;
+  let wrong = 0;
+  const labels = new Map<string, { label: string; dates: string[] }>();
+  for (const [date, cell] of cells) {
+    const text = cell
+      .sort((a, b) => a.x - b.x)
+      .map((piece) => piece.text.trim())
+      .join(' ');
+    const [word = '', ...rest] = text.split(/\s+/u);
+    const written = word.toLowerCase();
+    if (!WEEKDAY_NAMES_IT.some((name) => name.startsWith(written))) continue;
+    if (WEEKDAY_NAMES_IT[toDate(date).getUTCDay()]?.startsWith(written) !== true) {
+      wrong += 1;
+      continue;
+    }
+    right += 1;
+    // «Mobilità 2», «Mobilità 3»: the same label.
+    const label = rest
+      .join(' ')
+      .replace(/\s*\d+$/u, '')
+      .slice(0, 80);
+    if (label === '') continue;
+    const known = labels.get(label.toLowerCase()) ?? { label, dates: [] };
+    known.dates.push(date);
+    labels.set(label.toLowerCase(), known);
+  }
+  if (right < 28 || wrong * 10 > right) return null;
+
+  const grid: SchoolGrid = { startDate: null, endDate: null, breaks: [], others: [] };
+  for (const { label, dates } of labels.values()) {
+    dates.sort();
+    if (/^(inizio|avvio)\b/iu.test(label)) grid.startDate = dates[0] ?? null;
+    else if (/^(fine|termine)\b/iu.test(label)) grid.endDate = dates.at(-1) ?? null;
+    else {
+      const periods = toPeriods(label, dates);
+      if (periods.length === 0) continue;
+      if (DAY_OFF.test(label)) grid.breaks.push(...periods);
+      else {
+        const days = dates.filter((date) => !isWeekend(date)).length;
+        grid.others.push({ label, days, periods });
+      }
+    }
+  }
+  grid.breaks.sort((a, b) => a.from.localeCompare(b.from));
+  return grid;
+}

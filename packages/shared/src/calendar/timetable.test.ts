@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { timetableInputSchema } from '../schemas/timetable';
-import { easterDate, excludedSchoolDays, findSchoolBreaks, italianHolidays } from './timetable';
+import {
+  addDaysTo,
+  easterDate,
+  excludedSchoolDays,
+  findSchoolBreaks,
+  italianHolidays,
+  readSchoolGrid,
+  type TextPiece,
+} from './timetable';
 
 const period = { startDate: '2026-09-14', endDate: '2027-06-09' };
 
@@ -67,6 +75,72 @@ describe('findSchoolBreaks', () => {
 
   it('ignores dates outside the school year and impossible dates', () => {
     expect(findSchoolBreaks('Esami 15 luglio 2027\nErrore 31/02/2027', period)).toEqual([]);
+  });
+});
+
+/** A school calendar drawn as a table, September to June, like the PDFs schools publish. */
+function gridPieces(labels: Record<string, string>, title = 'CALENDARIO a.s. 2026-2027') {
+  const names = 'settembre ottobre novembre dicembre gennaio febbraio marzo aprile maggio giugno';
+  const short = ['do', 'lu', 'ma', 'me', 'gio', 've', 'sa'];
+  const pieces: TextPiece[] = [{ x: 300, y: 425, text: title }];
+  names.split(' ').forEach((text, i) => pieces.push({ x: 15 + i * 60, y: 418, text }));
+  for (let day = 1; day <= 31; day += 1) {
+    pieces.push({ x: 7, y: 418 - day * 8, text: String(day) });
+  }
+  for (let date = '2026-09-01'; date <= '2027-06-30'; date = addDaysTo(date, 1)) {
+    const [, month = 0, day = 0] = date.split('-').map(Number);
+    const x = 15 + ((month + 3) % 12) * 60;
+    const y = 418 - day * 8;
+    pieces.push({ x, y, text: short[new Date(date).getUTCDay()] ?? '' });
+    const label = labels[date];
+    if (label) pieces.push({ x: x + 14, y, text: label });
+  }
+  return pieces;
+}
+
+describe('readSchoolGrid', () => {
+  const labels: Record<string, string> = {
+    '2026-09-14': 'Inizio',
+    '2026-11-01': 'Tutti i Santi',
+    '2026-11-04': 'FAD',
+    '2026-12-07': 'VACANZA',
+    '2026-12-08': 'Immacolata',
+    '2027-03-08': "MOBILITA' 2",
+    '2027-03-09': "MOBILITA' 3",
+    '2027-06-08': 'Fine',
+  };
+  for (let date = '2026-12-23'; date <= '2027-01-06'; date = addDaysTo(date, 1)) {
+    // Sundays have no label in the table.
+    if (new Date(date).getUTCDay() !== 0) labels[date] = 'Natale';
+  }
+
+  it('reads days off, first and last day, and keeps the other words apart', () => {
+    expect(readSchoolGrid(gridPieces(labels), period)).toEqual({
+      startDate: '2026-09-14',
+      endDate: '2027-06-08',
+      breaks: [
+        { name: 'VACANZA', from: '2026-12-07', to: '2026-12-07' },
+        { name: 'Immacolata', from: '2026-12-08', to: '2026-12-08' },
+        { name: 'Natale', from: '2026-12-23', to: '2027-01-06' },
+      ],
+      others: [
+        {
+          label: 'FAD',
+          days: 1,
+          periods: [{ name: 'FAD', from: '2026-11-04', to: '2026-11-04' }],
+        },
+        {
+          label: "MOBILITA'",
+          days: 2,
+          periods: [{ name: "MOBILITA'", from: '2027-03-08', to: '2027-03-09' }],
+        },
+      ],
+    });
+  });
+
+  it('refuses a table whose weekdays do not match the year, and plain text', () => {
+    expect(readSchoolGrid(gridPieces(labels, 'a.s. 2025-2026'), period)).toBeNull();
+    expect(readSchoolGrid([{ x: 0, y: 0, text: 'Natale' }], period)).toBeNull();
   });
 });
 

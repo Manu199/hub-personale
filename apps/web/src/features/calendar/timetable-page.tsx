@@ -6,8 +6,11 @@ import {
   TIMETABLE_WEEKDAYS,
   excludedSchoolDays,
   findSchoolBreaks,
+  readSchoolGrid,
   weekdaysInPeriod,
   type Calendar,
+  type FoundBreak,
+  type SchoolGrid,
   type Timetable,
   type TimetableWeekday,
 } from '@qg/shared';
@@ -132,6 +135,8 @@ function initialDraft(saved: Timetable | null, calendars: Calendar[]): Draft {
 function TimetableForm({ saved, calendars }: { saved: Timetable | null; calendars: Calendar[] }) {
   const [draft, setDraft] = useState<Draft>(() => initialDraft(saved, calendars));
   const [reading, setReading] = useState(false);
+  // Words of the PDF's table that may or may not be days off: the owner decides.
+  const [others, setOthers] = useState<SchoolGrid['others']>([]);
   const file = useRef<HTMLInputElement>(null);
   const save = useSaveTimetable();
   const remove = useDeleteTimetable();
@@ -178,6 +183,22 @@ function TimetableForm({ saved, calendars }: { saved: Timetable | null; calendar
     });
   };
 
+  const addPeriods = (periods: readonly FoundBreak[], dates: Partial<Draft> = {}) => {
+    setDraft((current) => ({
+      ...current,
+      ...dates,
+      breaks: [
+        ...current.breaks,
+        ...periods
+          .filter(
+            (item) =>
+              !current.breaks.some((known) => known.from === item.from && known.to === item.to),
+          )
+          .map((item) => ({ ...item, key: newKey() })),
+      ].sort((a, b) => a.from.localeCompare(b.from)),
+    }));
+  };
+
   const readPdf = async (chosen: File) => {
     if (!periodValid) {
       toast.error('Prima scegli inizio e fine dell’anno scolastico.');
@@ -185,26 +206,27 @@ function TimetableForm({ saved, calendars }: { saved: Timetable | null; calendar
     }
     setReading(true);
     try {
-      const text = await pdfText(chosen);
+      const { text, pages } = await pdfText(chosen);
       if (text.trim() === '') {
         toast.error(
           'Il PDF non contiene testo (forse è una scansione): aggiungi le vacanze a mano.',
         );
         return;
       }
-      const found = findSchoolBreaks(text, draft).filter(
+      const grid = pages.map((page) => readSchoolGrid(page, draft)).find((item) => item !== null);
+      setOthers(grid?.others ?? []);
+      const dates = {
+        ...(grid?.startDate ? { startDate: grid.startDate } : {}),
+        ...(grid?.endDate ? { endDate: grid.endDate } : {}),
+      };
+      const found = (grid?.breaks ?? findSchoolBreaks(text, draft)).filter(
         (item) => !draft.breaks.some((known) => known.from === item.from && known.to === item.to),
       );
-      if (found.length === 0) {
+      if (found.length === 0 && !grid) {
         toast.info('Nel PDF non ho trovato date nuove dentro l’anno scolastico.');
         return;
       }
-      setDraft((current) => ({
-        ...current,
-        breaks: [...current.breaks, ...found.map((item) => ({ ...item, key: newKey() }))].sort(
-          (a, b) => a.from.localeCompare(b.from),
-        ),
-      }));
+      addPeriods(found, dates);
       toast.success(
         found.length === 1
           ? 'Trovato 1 periodo: controllalo prima di salvare.'
@@ -393,6 +415,31 @@ function TimetableForm({ saved, calendars }: { saved: Timetable | null; calendar
                 </li>
               ))}
             </ul>
+          )}
+          {others.length > 0 && (
+            <div className="space-y-2 rounded-lg border bg-card p-3 text-sm">
+              <p>
+                Nel PDF ci sono anche queste scritte. Le lezioni restano: tocca quelle in cui non
+                vuoi lezioni.
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {others.map((item) => (
+                  <Button
+                    key={item.label}
+                    variant="outline"
+                    size="sm"
+                    aria-label={`Escludi ${item.label}`}
+                    onClick={() => {
+                      addPeriods(item.periods);
+                      setOthers(others.filter((other) => other !== item));
+                    }}
+                  >
+                    <Plus aria-hidden />
+                    {item.label} · {item.days} {item.days === 1 ? 'giorno' : 'giorni'}
+                  </Button>
+                ))}
+              </div>
+            </div>
           )}
           {periodValid && (
             <details className="rounded-lg border bg-card p-3 text-sm">
