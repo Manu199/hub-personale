@@ -136,6 +136,12 @@ Maintenance CLI inside the container: `docker compose exec qg node dist/cli.js <
   `findSchoolBreaks` proposes ranges/days for the owner to check; scanned PDFs have no text.
   Calendars drawn as a table (months across, days down) go through `readSchoolGrid` (text positions; the weekday in each
   cell must match the date): also first/last day, and words that are not days off (FAD, exams) offered as buttons.
+  Hours come from «Inizio delle lezioni» and «Durata» (`lesson-hours.ts`, `retimeLessons` keeps free hours); «Incolla
+  l’orario» reads one line per day. The owner's own timetable never goes in tracked files.
+- **Dialogs on phones**: `.qg-dialog-fit` (`index.css`) keeps every dialog between the status bar and the keyboard
+  (`lib/visible-area.ts` writes `--qg-view-top/height`: iOS does not shrink the page) and scrolls inside, with a sticky X.
+  Never put `max-h-*`/`overflow-*` on a `DialogContent`. Date and time inputs have `appearance: none`, or iOS draws them
+  wider than their box.
 - **Reminders**: `reminder_queue` planned 2 days ahead (unique on source/occurrence/offset/fire
   time), re-planned on every change through `ChangeBus`; croner jobs send every 15 s; >1 h late =
   `missed`. All-day reminders count from 09:00. Web Push requests are built with `web-push`

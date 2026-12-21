@@ -101,7 +101,7 @@ export function EventDialog({
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-h-[92dvh] overflow-y-auto sm:max-w-lg">
+      <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>{target.kind === 'new' ? 'Nuovo evento' : 'Modifica evento'}</DialogTitle>
           <DialogDescription className="sr-only">
@@ -304,7 +304,7 @@ function EventForm({
         </Label>
       </div>
 
-      <div className="grid grid-cols-[1fr_auto] gap-2">
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2">
         <Field id="event-start-date" label="Inizio">
           <Input
             id="event-start-date"
@@ -322,6 +322,7 @@ function EventForm({
             <Input
               id="event-start-time"
               type="time"
+              className="min-w-28"
               value={values.startTime}
               onChange={(event) => {
                 if (event.target.value)
@@ -348,6 +349,7 @@ function EventForm({
             <Input
               id="event-end-time"
               type="time"
+              className="min-w-28"
               value={values.endTime}
               onChange={(event) => {
                 if (event.target.value) set({ endTime: event.target.value });

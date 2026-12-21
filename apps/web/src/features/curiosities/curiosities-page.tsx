@@ -159,7 +159,7 @@ function ChoiceDialog({ saved, onClose }: { saved: CuriositySettings; onClose: (
     list.includes(value) ? list.filter((item) => item !== value) : [...list, value];
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-h-[90dvh] overflow-y-auto">
+      <DialogContent>
         <DialogHeader>
           <DialogTitle>Che cosa vuoi imparare</DialogTitle>
           <DialogDescription>

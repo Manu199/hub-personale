@@ -179,7 +179,7 @@ function CategoryDialog({
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-h-[90dvh] overflow-y-auto">
+      <DialogContent>
         <DialogHeader>
           <DialogTitle>{category ? 'Modifica categoria' : 'Nuova categoria'}</DialogTitle>
           <DialogDescription>

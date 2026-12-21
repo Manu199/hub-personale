@@ -5,9 +5,11 @@ import { configureItalianZodMessages } from '@qg/shared';
 import { AppProviders } from './app/providers';
 import { createAppRouter } from './app/router';
 import { UpdatePrompt } from './app/update-prompt';
+import { watchVisibleArea } from './lib/visible-area';
 import './index.css';
 
 configureItalianZodMessages();
+watchVisibleArea();
 
 const container = document.getElementById('root');
 if (!container) throw new Error('Missing #root element in index.html');

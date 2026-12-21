@@ -80,7 +80,7 @@ export function TwoFactorCard({ status }: { status: SecurityStatus }) {
       </CardContent>
 
       <Dialog open={dialog !== null} onOpenChange={(open) => !open && setDialog(null)}>
-        <DialogContent className="max-h-[90dvh] overflow-y-auto">
+        <DialogContent>
           {dialog === 'enable' && <EnableFlow onClose={() => setDialog(null)} />}
           {dialog === 'regenerate' && <RegenerateFlow onClose={() => setDialog(null)} />}
           {dialog === 'disable' && <DisableFlow onClose={() => setDialog(null)} />}

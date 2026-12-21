@@ -39,7 +39,7 @@ export function VaultDialog({
   const close = () => onOpenChange(false);
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90dvh] overflow-y-auto">
+      <DialogContent>
         {status.isPending ? (
           <Skeleton className="h-40 w-full" />
         ) : !status.data?.configured ? (

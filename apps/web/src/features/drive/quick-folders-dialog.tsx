@@ -37,7 +37,7 @@ export function QuickFoldersDialog({ current, onClose }: { current: string; onCl
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-lg">
+      <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>Cartelle rapide</DialogTitle>
           <DialogDescription>

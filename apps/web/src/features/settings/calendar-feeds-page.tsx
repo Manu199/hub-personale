@@ -204,7 +204,7 @@ function FeedDialog({
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-md">
+      <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>{feed ? 'Modifica feed' : 'Nuovo feed'}</DialogTitle>
           <DialogDescription>Scegli cosa pubblicare a questo indirizzo.</DialogDescription>

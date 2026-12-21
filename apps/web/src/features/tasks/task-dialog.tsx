@@ -131,7 +131,7 @@ export function TaskDialog({
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-h-[92dvh] overflow-y-auto sm:max-w-lg">
+      <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>
             {uid ? 'Modifica attività' : parentUid ? 'Nuova sottoattività' : 'Nuova attività'}
@@ -245,7 +245,7 @@ function TaskForm({
       </div>
 
       {values.dueMode !== 'none' && (
-        <div className="grid grid-cols-[1fr_auto] gap-2">
+        <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2">
           <Input
             type="date"
             aria-label="Giorno di scadenza"
@@ -258,6 +258,7 @@ function TaskForm({
           {values.dueMode === 'datetime' && (
             <Input
               type="time"
+              className="min-w-28"
               aria-label="Ora di scadenza"
               value={values.dueTime}
               onChange={(event) => {

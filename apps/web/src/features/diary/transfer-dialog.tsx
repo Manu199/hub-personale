@@ -68,7 +68,7 @@ export function TransferDialog({
         onOpenChange(next);
       }}
     >
-      <DialogContent className="max-h-[90dvh] overflow-y-auto">
+      <DialogContent>
         <DialogHeader>
           <DialogTitle>Esporta e importa</DialogTitle>
           <DialogDescription>

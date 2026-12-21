@@ -144,12 +144,52 @@
   .qg-calendar {
     font-variant-numeric: tabular-nums lining-nums;
   }
+  /* iOS draws date and time fields its own way: wider than their box (they ran over the field
+     beside them and out of the dialog), taller and centred. Plain fields everywhere instead. */
+  input:is([type='date'], [type='time'], [type='datetime-local'], [type='month']) {
+    -webkit-appearance: none;
+    appearance: none;
+    box-sizing: border-box;
+    min-inline-size: 0;
+    max-inline-size: 100%;
+  }
+  input::-webkit-date-and-time-value {
+    margin: 0;
+    text-align: start;
+  }
   /* Phones: typed text is at least 16 px (no Safari zoom on focus, readable base size). */
   @media (width < 48rem) {
     textarea,
     .cm-content {
       font-size: 1rem;
     }
+  }
+}
+
+/* --- Dialogs: always inside the visible area ------------------------------------------------ */
+:root {
+  --qg-safe-top: env(safe-area-inset-top, 0px);
+  --qg-safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+:root[data-keyboard='open'] {
+  --qg-safe-bottom: 0px;
+}
+@layer components {
+  /* Centred between the status bar and the home bar (or the keyboard, see lib/visible-area.ts),
+     never taller than that space: what does not fit scrolls inside. */
+  .qg-dialog-fit {
+    --fit: calc(var(--qg-view-height, 100dvh) - var(--qg-safe-top) - var(--qg-safe-bottom));
+    top: calc(var(--qg-view-top, 0px) + var(--qg-safe-top) + var(--fit) / 2);
+    max-height: calc(var(--fit) - 1.5rem);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  /* The «Altro» sheet on a small phone: title and X stay while the tiles scroll. */
+  .qg-sheet-grab {
+    position: sticky;
+    top: -8px;
+    z-index: 1;
+    background: var(--qg-surface);
   }
 }
 

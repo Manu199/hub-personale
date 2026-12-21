@@ -384,7 +384,7 @@ function SyncSettingsButton({ qgCategories }: { qgCategories: string[] }) {
         Copia su Wallet{status.data?.sync.enabled ? ': attiva' : ''}
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="max-h-[90dvh] overflow-y-auto">
+        <DialogContent>
           {open && status.data && (
             <SyncSettingsForm
               initial={status.data.sync}

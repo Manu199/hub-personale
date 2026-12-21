@@ -216,7 +216,7 @@ export function ShareDialog({ entry, onClose }: { entry: DriveEntry; onClose: ()
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-lg">
+      <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>Condividi «{entry.name}»</DialogTitle>
           <DialogDescription>
@@ -359,7 +359,7 @@ export function PreviewDialog({ entry, onClose }: { entry: DriveEntry; onClose: 
   const src = fileUrl(entry.path, true);
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-h-[95dvh] sm:max-w-4xl">
+      <DialogContent className="sm:max-w-4xl">
         <DialogHeader>
           <DialogTitle className="truncate pr-8">{baseName(entry.path)}</DialogTitle>
           <DialogDescription className="sr-only">Anteprima del file</DialogDescription>
@@ -370,10 +370,10 @@ export function PreviewDialog({ entry, onClose }: { entry: DriveEntry; onClose: 
           )}
         >
           {kind === 'image' && (
-            <img src={src} alt={entry.name} className="max-h-[70dvh] max-w-full object-contain" />
+            <img src={src} alt={entry.name} className="max-h-[60dvh] max-w-full object-contain" />
           )}
           {kind === 'video' && (
-            <video src={src} controls className="max-h-[70dvh] max-w-full">
+            <video src={src} controls className="max-h-[60dvh] max-w-full">
               <track kind="captions" />
             </video>
           )}
@@ -387,7 +387,7 @@ export function PreviewDialog({ entry, onClose }: { entry: DriveEntry; onClose: 
               title={entry.name}
               src={src}
               sandbox=""
-              className="h-[70dvh] w-full rounded-lg bg-background"
+              className="h-[60dvh] w-full rounded-lg bg-background"
             />
           )}
         </div>

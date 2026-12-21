@@ -413,7 +413,7 @@ function BookmarksDialog({
   const remove = useDeleteBookmark(detail.id);
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-h-[90dvh] overflow-y-auto">
+      <DialogContent>
         <DialogHeader>
           <DialogTitle>Segnalibri</DialogTitle>
           <DialogDescription>

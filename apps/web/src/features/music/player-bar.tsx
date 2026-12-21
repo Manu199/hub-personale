@@ -178,7 +178,7 @@ function QueueDialog({
     player.streamingQuality !== 'original';
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[85dvh] overflow-y-auto">
+      <DialogContent>
         <DialogHeader>
           <DialogTitle>Coda</DialogTitle>
           <DialogDescription>
