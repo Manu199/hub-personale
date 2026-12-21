@@ -379,18 +379,24 @@ export class EventService {
     return seriesSpan(series, overrides);
   }
 
-  create(input: EventInputData, uid = uuidv7(this.now())): EventDetail {
+  /** `exdates`: occurrences left out from the start (the school timetable's days off). */
+  create(
+    input: EventInputData,
+    uid = uuidv7(this.now()),
+    exdates: readonly string[] = [],
+  ): EventDetail {
     this.calendars.get(input.calendarId);
     const timeZone = APP_TIMEZONE;
     const { timing, rrule } = this.prepareSeries(inputTiming(input), input.rrule, timeZone);
-    const span = this.span({ timing, timeZone, rrule, exdates: [] });
+    const excluded = rrule === null ? [] : [...new Set(exdates)].sort();
+    const span = this.span({ timing, timeZone, rrule, exdates: excluded });
     const now = this.now();
     const columns = timingColumns(timing);
     this.sqlite
       .prepare(
         `INSERT INTO events (uid, calendar_id, title, description, location, all_day, start_at, end_at, start_date, end_date,
            time_zone, rrule, exdates, reminders, sequence, span_start, span_end, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '[]', ?, 0, ?, ?, ?, ?)`,
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?)`,
       )
       .run(
         uid,
@@ -405,6 +411,7 @@ export class EventService {
         columns.end_date,
         timeZone,
         rrule,
+        JSON.stringify(excluded),
         JSON.stringify(input.reminders),
         span.start,
         span.end,
@@ -518,6 +525,43 @@ export class EventService {
     return row.uid;
   }
 
+  /**
+   * Rewrites a whole series from outside the event form (the school timetable). Exceptions the
+   * user made stay, moved with the series; the excluded days `drop` are forgotten and `add` are
+   * left out. False when the event no longer exists or is in the trash.
+   */
+  replaceSeries(
+    uid: string,
+    input: EventInputData,
+    exclusions: { drop: readonly string[]; add: readonly string[] },
+  ): boolean {
+    const row = this.findRow(uid);
+    if (row?.deleted_at !== null) return false;
+    this.calendars.get(input.calendarId);
+    const current = rowSeries(row);
+    const before: Series = {
+      ...current,
+      exdates: current.exdates.filter((id) => !exclusions.drop.includes(id)),
+    };
+    const prepared = this.prepareSeries(inputTiming(input), input.rrule, row.time_zone);
+    const after: Series = {
+      timing: prepared.timing,
+      timeZone: row.time_zone,
+      rrule: prepared.rrule,
+      exdates: [],
+    };
+    const overrides = this.overridesOf(row.id);
+    const remapped = remapExceptions(before, after, overrides.map(overrideTiming));
+    after.exdates =
+      after.rrule === null ? [] : [...new Set([...remapped.exdates, ...exclusions.add])].sort();
+    this.sqlite.transaction(() => {
+      this.rewriteOverrides(row.id, overrides, remapped.overrides);
+      this.writeSeries(row.id, input, after);
+    })();
+    this.bus.emit({ type: 'event', uid });
+    return true;
+  }
+
   /** "This and the following": ends the old series before the occurrence, starts a new one. */
   private splitAt(row: EventRow, recurrenceId: string, input: EventUpdateData): string | null {
     const before = rowSeries(row);
@@ -627,7 +671,11 @@ export class EventService {
     }
   }
 
-  private writeSeries(eventId: number, input: EventUpdateData, series: Series): void {
+  private writeSeries(
+    eventId: number,
+    input: Pick<EventInputData, 'calendarId' | 'title' | 'description' | 'location' | 'reminders'>,
+    series: Series,
+  ): void {
     const span = this.span(series, eventId);
     const columns = timingColumns(series.timing);
     this.sqlite

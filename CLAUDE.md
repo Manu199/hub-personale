@@ -128,6 +128,12 @@ Maintenance CLI inside the container: `docker compose exec qg node dist/cli.js <
   series edits remap exceptions to the same day. `span_start/span_end` prefilter range queries.
   The UI edits a subset of RRULE (`packages/shared/src/calendar/recurrence.ts`); others stay
   "custom" and untouched.
+- **School timetable** (`/calendario/orario`, `modules/calendar/timetable.ts`, setting `calendar.timetable`): one weekly
+  series per lesson (weekday + hours, `UNTIL` = last school day) in the chosen calendar; days off are written as EXDATE
+  (national holidays from shared `italianHolidays`, Easter computed, plus the breaks). Saving again rewrites the same events
+  with `EventService.replaceSeries` (drops the old generated exclusions, keeps the user's own); removed lessons go to the
+  trash. «Leggi dal PDF» reads the school calendar's text in the browser (pdf.js, `pdf-text.ts`) and shared
+  `findSchoolBreaks` proposes ranges/days for the owner to check; scanned PDFs have no text.
 - **Reminders**: `reminder_queue` planned 2 days ahead (unique on source/occurrence/offset/fire
   time), re-planned on every change through `ChangeBus`; croner jobs send every 15 s; >1 h late =
   `missed`. All-day reminders count from 09:00. Web Push requests are built with `web-push`

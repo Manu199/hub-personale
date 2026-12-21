@@ -9,11 +9,13 @@ import {
   icsFeedListSchema,
   icsFeedSchema,
   occurrenceListSchema,
+  timetableResponseSchema,
   type CalendarInput,
   type EditScope,
   type EventInput,
   type EventUpdate,
   type IcsFeedInput,
+  type TimetableInput,
 } from '@qg/shared';
 import { apiRequest } from '@/lib/api';
 
@@ -27,6 +29,7 @@ export const calendarKeys = {
     ['calendar', 'event', uid, recurrenceId] as const,
   trash: ['calendar', 'trash'] as const,
   feeds: ['calendar', 'feeds'] as const,
+  timetable: ['calendar', 'timetable'] as const,
 };
 
 /** Calendar data also feeds the to-do pages (dated to-do) and vice versa. */
@@ -259,5 +262,36 @@ export function useRevokeFeed() {
     mutationFn: (id: number) =>
       apiRequest(`/api/calendar/feeds/${String(id)}`, ok, { method: 'DELETE' }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: calendarKeys.feeds }),
+  });
+}
+
+// --- School timetable -----------------------------------------------------------------------
+
+export function useTimetable() {
+  return useQuery({
+    queryKey: calendarKeys.timetable,
+    queryFn: ({ signal }) =>
+      apiRequest('/api/calendar/timetable', timetableResponseSchema, { signal }),
+    select: (data) => data.timetable,
+  });
+}
+
+export function useSaveTimetable() {
+  const invalidate = useInvalidateCalendar();
+  return useMutation({
+    mutationFn: (input: TimetableInput) =>
+      apiRequest('/api/calendar/timetable', timetableResponseSchema, {
+        method: 'PUT',
+        body: input,
+      }),
+    onSuccess: invalidate,
+  });
+}
+
+export function useDeleteTimetable() {
+  const invalidate = useInvalidateCalendar();
+  return useMutation({
+    mutationFn: () => apiRequest('/api/calendar/timetable', ok, { method: 'DELETE' }),
+    onSuccess: invalidate,
   });
 }

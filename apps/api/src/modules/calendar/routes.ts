@@ -16,17 +16,21 @@ import {
   icsFeedSchema,
   occurrenceListSchema,
   occurrenceQuerySchema,
+  timetableInputSchema,
+  timetableResponseSchema,
 } from '@qg/shared';
 import type { TaskService } from '../tasks/service';
 import type { CalendarService } from './calendars';
 import type { EventService } from './events';
 import type { IcsFeedService } from './feeds';
+import type { TimetableService } from './timetable';
 
 export interface CalendarRoutesOptions {
   calendars: CalendarService;
   events: EventService;
   tasks: TaskService;
   feeds: IcsFeedService;
+  timetable: TimetableService;
 }
 
 const ok = z.object({ ok: z.literal(true) });
@@ -35,8 +39,23 @@ const idParams = z.object({ id: z.coerce.number().int().positive() });
 
 export const calendarRoutes: FastifyPluginAsyncZod<CalendarRoutesOptions> = async (
   app,
-  { calendars, events, tasks, feeds },
+  { calendars, events, tasks, feeds, timetable },
 ) => {
+  // --- School timetable ---------------------------------------------------------------------
+
+  app.get('/timetable', { schema: { response: { 200: timetableResponseSchema } } }, async () => ({
+    timetable: timetable.get(),
+  }));
+  app.put(
+    '/timetable',
+    { schema: { body: timetableInputSchema, response: { 200: timetableResponseSchema } } },
+    async (request) => ({ timetable: timetable.save(request.body) }),
+  );
+  app.delete('/timetable', { schema: { response: { 200: ok } } }, async () => {
+    timetable.remove();
+    return { ok: true as const };
+  });
+
   // --- Calendars ----------------------------------------------------------------------------
 
   app.get('/calendars', { schema: { response: { 200: calendarListSchema } } }, async () => ({

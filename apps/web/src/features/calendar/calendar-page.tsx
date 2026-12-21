@@ -20,6 +20,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Filter,
+  GraduationCap,
   ListChecks,
   MoreHorizontal,
   Palette,
@@ -365,6 +366,12 @@ export function CalendarPage() {
                 <Link to="/attivita">
                   <ListChecks aria-hidden />
                   Attività
+                </Link>
+              </DropdownMenuItem>
+              <DropdownMenuItem asChild>
+                <Link to="/calendario/orario">
+                  <GraduationCap aria-hidden />
+                  Orario scuola
                 </Link>
               </DropdownMenuItem>
               <DropdownMenuItem asChild>

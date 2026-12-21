@@ -88,6 +88,12 @@ export const routes: RouteObject[] = [
                   Component: (await import('@/features/calendar/trash-page')).CalendarTrashPage,
                 }),
               },
+              {
+                path: 'orario',
+                lazy: async () => ({
+                  Component: (await import('@/features/calendar/timetable-page')).TimetablePage,
+                }),
+              },
             ],
           },
           {

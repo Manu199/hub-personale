@@ -53,6 +53,7 @@ import { SearchService } from './modules/search/service';
 import { AuthService } from './modules/auth/service';
 import { CalendarService } from './modules/calendar/calendars';
 import { EventService } from './modules/calendar/events';
+import { TimetableService } from './modules/calendar/timetable';
 import { IcsFeedService } from './modules/calendar/feeds';
 import { calendarRoutes, icsRoutes } from './modules/calendar/routes';
 import { CategoryService } from './modules/diary/categories';
@@ -235,6 +236,7 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
   });
   const calendars = new CalendarService(database, now);
   const events = new EventService(database, calendars, bus, now);
+  const timetable = new TimetableService(database, events, now);
   const tasks = new TaskService(database, bus, now);
   const feeds = new IcsFeedService({
     database,
@@ -501,7 +503,14 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
 
   await app.register(authRoutes, { prefix: '/api/auth', config, auth, alerts });
   await app.register(diaryRoutes, { prefix: '/api/diary', categories, entries, vault, transfer });
-  await app.register(calendarRoutes, { prefix: '/api/calendar', calendars, events, tasks, feeds });
+  await app.register(calendarRoutes, {
+    prefix: '/api/calendar',
+    calendars,
+    events,
+    tasks,
+    feeds,
+    timetable,
+  });
   await app.register(taskRoutes, { prefix: '/api/tasks', tasks });
   await app.register(notificationRoutes, { prefix: '/api/notifications', notifications });
   await app.register(driveRoutes, { prefix: '/api/drive', drive, uploads, entries });
