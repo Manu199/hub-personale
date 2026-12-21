@@ -1,12 +1,16 @@
 import { useMemo, useRef, useState } from 'react';
-import { ArrowLeft, FileText, Plus, Trash2, X } from 'lucide-react';
+import { ArrowLeft, ClipboardPaste, FileText, Plus, Trash2, X } from 'lucide-react';
 import { Link } from 'react-router';
 import { toast } from 'sonner';
 import {
   TIMETABLE_WEEKDAYS,
   excludedSchoolDays,
   findSchoolBreaks,
+  lessonHour,
+  lessonPattern,
+  parseTimetableText,
   readSchoolGrid,
+  retimeLessons,
   weekdaysInPeriod,
   type Calendar,
   type FoundBreak,
@@ -30,6 +34,14 @@ import {
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import {
@@ -75,11 +87,8 @@ function defaultPeriod(today: Date): { startDate: string; endDate: string } {
   return { startDate: `${String(year)}-09-15`, endDate: `${String(year + 1)}-06-10` };
 }
 
-function addMinutes(time: string, minutes: number): string {
-  const [hour = 0, minute = 0] = time.split(':').map(Number);
-  const total = Math.min(hour * 60 + minute + minutes, 23 * 60 + 59);
-  return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
-}
+const LESSON_MINUTES = { min: 20, max: 180 };
+const TOO_LATE = 'Con questi orari le lezioni finirebbero dopo mezzanotte.';
 
 const dayLabel = (date: string) =>
   new Date(`${date}T12:00:00Z`).toLocaleDateString('it-IT', {
@@ -137,6 +146,12 @@ function TimetableForm({ saved, calendars }: { saved: Timetable | null; calendar
   const [reading, setReading] = useState(false);
   // Words of the PDF's table that may or may not be days off: the owner decides.
   const [others, setOthers] = useState<SchoolGrid['others']>([]);
+  // When lessons begin and how long one lasts: they work out the hours of every lesson.
+  const [hours, setHours] = useState(() => {
+    const pattern = lessonPattern(draft.slots);
+    return { start: pattern?.start ?? '08:00', minutes: String(pattern?.minutes ?? 60) };
+  });
+  const [pasting, setPasting] = useState(false);
   const file = useRef<HTMLInputElement>(null);
   const save = useSaveTimetable();
   const remove = useDeleteTimetable();
@@ -154,16 +169,86 @@ function TimetableForm({ saved, calendars }: { saved: Timetable | null; calendar
   const setSlot = (id: string, value: Partial<Slot>) => {
     patch({ slots: draft.slots.map((slot) => (slot.id === id ? { ...slot, ...value } : slot)) });
   };
+
+  const minutes = Number(hours.minutes);
+  const hoursValid =
+    hours.start !== '' &&
+    Number.isInteger(minutes) &&
+    minutes >= LESSON_MINUTES.min &&
+    minutes <= LESSON_MINUTES.max;
+  /** New hours for the whole week, as soon as the two fields hold something sensible. */
+  const changeHours = (value: Partial<typeof hours>) => {
+    const next = { ...hours, ...value };
+    setHours(next);
+    const length = Number(next.minutes);
+    if (
+      next.start === '' ||
+      !Number.isInteger(length) ||
+      length < LESSON_MINUTES.min ||
+      length > LESSON_MINUTES.max
+    ) {
+      return;
+    }
+    const slots = retimeLessons(draft.slots, next.start, length);
+    if (slots) patch({ slots });
+    else toast.error(TOO_LATE);
+  };
+
   const addSlot = (weekday: TimetableWeekday) => {
-    const last = draft.slots.filter((slot) => slot.weekday === weekday).at(-1);
-    const start = last?.end ?? '08:00';
+    const last = draft.slots
+      .filter((slot) => slot.weekday === weekday)
+      .map((slot) => slot.end)
+      .sort()
+      .at(-1);
+    const hour = lessonHour(last ?? (hours.start || '08:00'), hoursValid ? minutes : 60, 0);
+    if (!hour) {
+      toast.error(TOO_LATE);
+      return;
+    }
     patch({
-      slots: [
-        ...draft.slots,
-        { id: newKey(), weekday, start, end: addMinutes(start, 60), title: '', location: '' },
-      ],
+      slots: [...draft.slots, { id: newKey(), weekday, ...hour, title: '', location: '' }],
     });
   };
+
+  /** Replaces the days written in the text; the others stay. False when nothing was read. */
+  const pasteWeek = (text: string): boolean => {
+    const { days, unread } = parseTimetableText(text);
+    if (days.length === 0 || unread.length > 0) {
+      toast.error(
+        unread[0] === undefined
+          ? 'Scrivi almeno un giorno.'
+          : `Non riesco a leggere questa riga: «${unread[0]}».`,
+      );
+      return false;
+    }
+    if (!hoursValid) {
+      toast.error('Prima scegli inizio e durata delle lezioni.');
+      return false;
+    }
+    const slots: Slot[] = draft.slots.filter(
+      (slot) => !days.some((day) => day.weekday === slot.weekday),
+    );
+    for (const { weekday, hours: lessons } of days) {
+      // The same ids in order: the lessons already in the calendar are updated, not made again.
+      const known = draft.slots
+        .filter((slot) => slot.weekday === weekday)
+        .sort((a, b) => a.start.localeCompare(b.start))
+        .map((slot) => slot.id);
+      for (const [index, lesson] of lessons.entries()) {
+        if (!lesson) continue;
+        const hour = lessonHour(hours.start, minutes, index);
+        if (!hour) {
+          toast.error(TOO_LATE);
+          return false;
+        }
+        slots.push({ id: known.shift() ?? newKey(), weekday, ...hour, ...lesson });
+      }
+    }
+    patch({ slots });
+    toast.success('Orario compilato: controllalo, poi mettilo nel calendario.');
+    return true;
+  };
+
   const copyMonday = () => {
     const monday = draft.slots.filter((slot) => slot.weekday === 'MO');
     patch({
@@ -463,13 +548,50 @@ function TimetableForm({ saved, calendars }: { saved: Timetable | null; calendar
       <Card className="qg-fade-up">
         <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
           <CardTitle>Lezioni della settimana</CardTitle>
-          {draft.slots.some((slot) => slot.weekday === 'MO') && (
-            <Button variant="outline" onClick={copyMonday}>
-              Copia il lunedì sui giorni vuoti
+          <div className="flex flex-wrap gap-2">
+            <Button variant="outline" onClick={() => setPasting(true)}>
+              <ClipboardPaste aria-hidden />
+              Incolla l’orario
             </Button>
-          )}
+            {draft.slots.some((slot) => slot.weekday === 'MO') && (
+              <Button variant="outline" onClick={copyMonday}>
+                Copia il lunedì sui giorni vuoti
+              </Button>
+            )}
+          </div>
         </CardHeader>
         <CardContent className="space-y-5">
+          <div className="space-y-2 rounded-lg border bg-card p-3">
+            <div className="grid grid-cols-2 gap-2">
+              <div className="space-y-1.5">
+                <Label htmlFor="tt-first-hour">Inizio delle lezioni</Label>
+                <Input
+                  id="tt-first-hour"
+                  type="time"
+                  value={hours.start}
+                  onChange={(event) => changeHours({ start: event.target.value })}
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="tt-minutes">Durata (minuti)</Label>
+                <Input
+                  id="tt-minutes"
+                  type="number"
+                  inputMode="numeric"
+                  min={LESSON_MINUTES.min}
+                  max={LESSON_MINUTES.max}
+                  step={5}
+                  value={hours.minutes}
+                  aria-invalid={!hoursValid}
+                  onChange={(event) => changeHours({ minutes: event.target.value })}
+                />
+              </div>
+            </div>
+            <p className="text-sm text-muted-foreground">
+              Calcolano le ore di tutte le lezioni. Le singole ore si cambiano qui sotto, alla fine:
+              se ritocchi questi due campi vengono ricalcolate.
+            </p>
+          </div>
           {TIMETABLE_WEEKDAYS.map((weekday) => {
             const slots = draft.slots
               .filter((slot) => slot.weekday === weekday)
@@ -531,6 +653,8 @@ function TimetableForm({ saved, calendars }: { saved: Timetable | null; calendar
         </CardContent>
       </Card>
 
+      <PasteDialog open={pasting} onOpenChange={setPasting} onPaste={pasteWeek} />
+
       <div className="flex flex-wrap items-center justify-between gap-3">
         {saved ? (
           <AlertDialog>
@@ -575,5 +699,53 @@ function TimetableForm({ saved, calendars }: { saved: Timetable | null; calendar
         </Button>
       </div>
     </div>
+  );
+}
+
+function PasteDialog({
+  open,
+  onOpenChange,
+  onPaste,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  onPaste: (text: string) => boolean;
+}) {
+  const [text, setText] = useState('');
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="sm:max-w-lg">
+        <DialogHeader>
+          <DialogTitle>Incolla l’orario</DialogTitle>
+          <DialogDescription>
+            Una riga per giorno, le materie in ordine separate da virgole, l’aula tra parentesi. Un
+            trattino è un’ora libera.
+          </DialogDescription>
+        </DialogHeader>
+        <textarea
+          aria-label="Orario della settimana"
+          rows={8}
+          value={text}
+          onChange={(event) => setText(event.target.value)}
+          placeholder={'Lunedì: Storia (Aula 1), Inglese, -, Matematica'}
+          className="w-full rounded-lg border border-input bg-card px-2.5 py-2 outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:text-sm"
+        />
+        <DialogFooter>
+          <Button variant="outline" onClick={() => onOpenChange(false)}>
+            Annulla
+          </Button>
+          <Button
+            disabled={text.trim() === ''}
+            onClick={() => {
+              if (!onPaste(text)) return;
+              setText('');
+              onOpenChange(false);
+            }}
+          >
+            Compila
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }

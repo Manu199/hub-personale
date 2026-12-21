@@ -5,6 +5,7 @@ export * from './home/capture';
 export * from './review/cloze';
 export * from './calendar/recurrence';
 export * from './calendar/timetable';
+export * from './calendar/lesson-hours';
 export * from './market/patterns';
 export * from './diary/markdown';
 export * from './schemas/calendar';
