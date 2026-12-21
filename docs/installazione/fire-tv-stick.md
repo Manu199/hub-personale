@@ -37,6 +37,18 @@ Il link ha questa forma: `https://qg.tuodominio.it/schermo#codice-lungo`.
 La Fire TV ha anche una sospensione sua, che non si può togliere dalle impostazioni: se la TV si spegne
 da sola, riapri il segnalibro.
 
+## E come salvaschermo?
+
+Dipende dal modello. La versione è in **Impostazioni → La mia Fire TV → Informazioni**.
+
+| Sistema della Fire TV                         | Salvaschermo con QG                                                        |
+| --------------------------------------------- | -------------------------------------------------------------------------- |
+| Fire OS 7 o precedente                        | Possibile: serve una piccola app e un comando dal PC (ADB)                 |
+| Fire OS 8, o modelli con «Ambient Experience» | Incerto: Amazon lo ha bloccato su molti apparecchi, va provato sul singolo |
+| Vega OS (4K Select e HD del 2026)             | Non risulta un modo                                                        |
+
+Negli ultimi due casi resta il segnalibro in Silk con il salvaschermo di Amazon su **Mai**.
+
 ## Se qualcosa non va
 
 | Cosa vedi                             | Cosa fare                                                                                |
