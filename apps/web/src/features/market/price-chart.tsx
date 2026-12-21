@@ -64,6 +64,8 @@ export function PriceChart({
   const container = useRef<HTMLDivElement>(null);
   const chart = useRef<IChartApi | null>(null);
   const series = useRef<ISeriesApi<'Area'> | ISeriesApi<'Candlestick'> | null>(null);
+  /** What the chart was last fitted to: a refresh of the same period keeps the user's zoom. */
+  const fitted = useRef<string | null>(null);
   const { resolved } = useTheme();
   const candles = kind === 'candles' && hasCandles(history);
 
@@ -82,8 +84,20 @@ export function PriceChart({
       rightPriceScale: { borderVisible: false },
       timeScale: { borderVisible: false },
       localization: { locale: 'it-IT' },
-      handleScale: false,
-      handleScroll: false,
+      // Pinch, wheel or drag on the time axis to zoom, drag to move back in time; vertical
+      // touch drags still scroll the page. Double-click on an axis resets it.
+      handleScale: {
+        mouseWheel: true,
+        pinch: true,
+        axisPressedMouseMove: { time: true, price: false },
+        axisDoubleClickReset: true,
+      },
+      handleScroll: {
+        mouseWheel: false,
+        pressedMouseMove: true,
+        horzTouchDrag: true,
+        vertTouchDrag: false,
+      },
     });
     chart.current = created;
     series.current = candles
@@ -100,6 +114,7 @@ export function PriceChart({
       created.remove();
       chart.current = null;
       series.current = null;
+      fitted.current = null;
     };
   }, [resolved, candles]);
 
@@ -148,7 +163,11 @@ export function PriceChart({
         unique.map((point) => ({ time: romeSeconds(point.time), value: point.close })),
       );
     }
-    chart.current.timeScale().fitContent();
+    const view = `${history.symbol}|${history.range}`;
+    if (fitted.current !== view) {
+      chart.current.timeScale().fitContent();
+      fitted.current = view;
+    }
   }, [history, intraday, resolved, candles]);
 
   return (
