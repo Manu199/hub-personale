@@ -40,6 +40,7 @@ import { useCompleteTask } from '@/features/tasks/api';
 import { useWalletStatus, useWalletSummary } from '@/features/wallet/api';
 import { useWorkStatus, useWorkSummary } from '@/features/work/api';
 import { errorMessage } from '@/lib/api';
+import { CountUp, ProgressRing } from '@/lib/count-up';
 import { formatCalendarDate, formatTime } from '@/lib/format';
 import { useLiveQuote } from '@/lib/live';
 import { romeToday } from '@/lib/rome-time';
@@ -266,7 +267,9 @@ function MainPlace({ id, data }: { id: string; data: Weather }) {
           'aria-hidden': true,
         })}
         <div>
-          <p className="text-3xl font-semibold qg-num">{temperature(data.current.temperature)}</p>
+          <p className="text-3xl font-semibold qg-num">
+            <CountUp value={data.current.temperature} format={temperature} />
+          </p>
           <p className="text-sm text-muted-foreground">
             {now.label} · percepita {temperature(data.current.apparentTemperature)} ·{' '}
             {data.location}
@@ -464,9 +467,16 @@ export function HabitsWidget({ home }: { home: HomeData }) {
         </Empty>
       ) : (
         <div className="space-y-3">
-          <p className="text-sm text-muted-foreground">
-            {done} di {home.habits.length} completate
-          </p>
+          <div className="flex items-center gap-3">
+            <ProgressRing fraction={done / home.habits.length}>
+              <span className="text-xs font-semibold qg-num">
+                <CountUp value={done} format={(value) => String(Math.round(value))} />
+              </span>
+            </ProgressRing>
+            <p className="text-sm text-muted-foreground">
+              {done} di {home.habits.length} completate
+            </p>
+          </div>
           <ul className="space-y-2">
             {home.habits.map((habit) => (
               <li key={habit.id} className="flex items-center gap-3">
@@ -503,7 +513,12 @@ export function ReviewWidget({ home }: { home: HomeData }) {
           ) : (
             <>
               <p className="text-2xl font-semibold qg-num">
-                {review.total} {review.total === 1 ? 'scheda' : 'schede'}
+                <CountUp
+                  value={review.total}
+                  format={(value) =>
+                    `${String(Math.round(value))} ${review.total === 1 ? 'scheda' : 'schede'}`
+                  }
+                />
               </p>
               <p className="text-xs text-muted-foreground">
                 {review.new} nuove · {review.learning} in apprendimento · {review.review} da
@@ -632,7 +647,9 @@ export function ExpensesWidget({ home }: { home: HomeData }) {
         <Wallet className="size-8 shrink-0 text-muted-foreground" aria-hidden />
         <div>
           <p className="text-2xl font-semibold qg-num">
-            <Sensitive>{formatEuro(totalCents)}</Sensitive>
+            <Sensitive>
+              <CountUp value={totalCents} format={(value) => formatEuro(Math.round(value))} />
+            </Sensitive>
           </p>
           <p className="text-sm text-muted-foreground">
             {previousTotalCents === 0 && totalCents === 0 ? (
@@ -677,7 +694,12 @@ export function WalletWidget() {
                   <WalletCards className="size-8 shrink-0 text-muted-foreground" aria-hidden />
                   <div className="space-y-0.5">
                     <p className="text-2xl font-semibold qg-num">
-                      <Sensitive>{formatEuro(data.totalEurCents)}</Sensitive>
+                      <Sensitive>
+                        <CountUp
+                          value={data.totalEurCents}
+                          format={(value) => formatEuro(Math.round(value))}
+                        />
+                      </Sensitive>
                     </p>
                     <p className="text-sm text-muted-foreground">
                       Uscite di {monthName} <Sensitive>{formatEuro(data.expenseCents)}</Sensitive>
@@ -746,7 +768,12 @@ export function WorkWidget() {
                 <BriefcaseBusiness className="size-8 shrink-0 text-muted-foreground" aria-hidden />
                 <div className="space-y-0.5">
                   <p className="text-2xl font-semibold qg-num">
-                    <Sensitive>{formatWorkMinutes(data.totalMinutes)} h</Sensitive>
+                    <Sensitive>
+                      <CountUp
+                        value={data.totalMinutes}
+                        format={(value) => `${formatWorkMinutes(Math.round(value))} h`}
+                      />
+                    </Sensitive>
                   </p>
                   <p className="text-sm text-muted-foreground">
                     {data.daysWorked === 1 ? '1 giorno' : `${String(data.daysWorked)} giorni`} a{' '}

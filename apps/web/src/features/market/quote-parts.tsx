@@ -114,7 +114,15 @@ export function Sparkline({
       role="img"
       aria-label={label}
     >
-      <path d={path} fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
+      <path
+        d={path}
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinejoin="round"
+        pathLength={1}
+        className="qg-draw"
+      />
     </svg>
   );
 }

@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { QGPullRefresh } from '@/components/qg-motion';
-import { currentPage } from './tabs';
+import { currentPage, gestureLock } from './tabs';
 
 /** Pixels of finger movement per pixel the page moves: the pull feels heavy, like iOS. */
 const RESISTANCE = 0.5;
@@ -47,6 +47,13 @@ export function PullToRefresh({ enabled }: { enabled: boolean }) {
       const touch = event.touches[0];
       const page = currentPage.current;
       if (startY === null || !touch || !page) return;
+      if (gestureLock.current) {
+        if (pull > 0) move(0, false);
+        startY = null;
+        pull = 0;
+        setProgress(0);
+        return;
+      }
       const distance = touch.clientY - startY;
       if (distance <= 0 || page.scrollTop > 0) {
         if (pull > 0) move(0, false);

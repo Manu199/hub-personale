@@ -1,18 +1,35 @@
+import {
+  DndContext,
+  DragOverlay,
+  closestCenter,
+  pointerWithin,
+  type CollisionDetection,
+  type DragEndEvent,
+  type DragStartEvent,
+  type DropAnimation,
+} from '@dnd-kit/core';
+import { SortableContext, arrayMove, rectSortingStrategy, useSortable } from '@dnd-kit/sortable';
+import { CSS } from '@dnd-kit/utilities';
 import { ArrowRight, ShieldAlert } from 'lucide-react';
+import * as m from 'motion/react-m';
+import { useState } from 'react';
 import { Link } from 'react-router';
+import { toast } from 'sonner';
 import type { HomeData, HomeWidgetId } from '@qg/shared';
 import { QueryState } from '@/components/query-state';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useSecurityStatus } from '@/features/auth/api';
+import { errorMessage } from '@/lib/api';
 import { formatLongDate, formatTime, greetingFor } from '@/lib/format';
 import { StaggerItem } from '@/lib/motion';
 import { ResumeTile } from '@/features/books/resume-tile';
+import { dragEnded, dragStarted, useHoldToDragSensors } from '@/lib/drag';
 import { useNow } from '@/lib/use-now';
 import { cn } from '@/lib/utils';
-import { useHome } from './api';
-import { profileWidgets, useDeviceProfile } from './device-profile';
+import { useHome, useSaveHomeWidgets } from './api';
+import { profileWidgets, useDeviceProfile, withOrder } from './device-profile';
 import { AskName } from './name-form';
 import {
   AgendaWidget,
@@ -111,8 +128,45 @@ export function HomePage() {
 
 const WIDE_WIDGETS = new Set<HomeWidgetId>(['capture', 'onThisDay']);
 
+/** On release the small card grows back to its size while it flies to its new place. */
+const dropAnimation: DropAnimation = {
+  duration: 240,
+  easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+  sideEffects: ({ dragOverlay }) => {
+    const card = dragOverlay.node.firstElementChild;
+    if (card instanceof HTMLElement) {
+      card.style.transition = 'transform 240ms cubic-bezier(0.22, 1, 0.36, 1)';
+      card.style.transform = 'none';
+    }
+    return undefined;
+  },
+};
+
+/** The card under the finger first; between cards, the nearest one. */
+const collision: CollisionDetection = (args) => {
+  const hits = pointerWithin(args);
+  return hits.length > 0 ? hits : closestCenter(args);
+};
+
 function Widgets({ home }: { home: HomeData }) {
-  const visible = profileWidgets(home, useDeviceProfile()).filter((widget) => widget.visible);
+  const deviceProfile = useDeviceProfile();
+  const all = profileWidgets(home, deviceProfile);
+  const visible = all.filter((widget) => widget.visible);
+  const ids = visible.map((widget) => widget.id);
+  const key = ids.join(',');
+  const [order, setOrder] = useState(ids);
+  const [synced, setSynced] = useState(key);
+  const [active, setActive] = useState<HomeWidgetId | null>(null);
+  // How the picked card shrinks under the finger, so it does not cover the page.
+  const [lift, setLift] = useState({ scale: 1, origin: '50% 0' });
+  const save = useSaveHomeWidgets();
+  const sensors = useHoldToDragSensors();
+  if (key !== synced && active === null) {
+    // The layout changed elsewhere (settings, another device): follow it.
+    setSynced(key);
+    setOrder(ids);
+  }
+
   if (visible.length === 0) {
     return (
       <div className="space-y-4">
@@ -145,22 +199,135 @@ function Widgets({ home }: { home: HomeData }) {
     homelab: () => <HomelabWidget home={home} />,
     reading: () => <ReadingWidget home={home} />,
   };
+  const shown = order.filter((id) => ids.includes(id));
+
+  const onStart = ({ active: picked, activatorEvent }: DragStartEvent) => {
+    dragStarted();
+    // dnd-kit measures the card only after this event: read it from the page.
+    const target = activatorEvent.target;
+    const rect =
+      target instanceof Element
+        ? target.closest('[data-home-card]')?.getBoundingClientRect()
+        : undefined;
+    if (rect) {
+      const point =
+        activatorEvent instanceof MouseEvent
+          ? activatorEvent
+          : (activatorEvent as TouchEvent | null)?.touches[0];
+      const x = point ? point.clientX - rect.left : rect.width / 2;
+      const y = point ? point.clientY - rect.top : 0;
+      // At most about 160 px tall and never above 60%: big cards (weather, calendar) shrink most.
+      setLift({
+        scale: Math.min(0.6, 160 / rect.height),
+        origin: `${String(Math.round(x))}px ${String(Math.round(y))}px`,
+      });
+    }
+    setActive(picked.id as HomeWidgetId);
+  };
+  const onEnd = ({ active: moved, over }: DragEndEvent) => {
+    dragEnded();
+    setActive(null);
+    const from = shown.indexOf(moved.id as HomeWidgetId);
+    const to = over ? shown.indexOf(over.id as HomeWidgetId) : -1;
+    if (from < 0 || to < 0 || from === to) return;
+    const next = arrayMove(shown, from, to);
+    setOrder(next);
+    const profile = home.profiles.some((item) => item.id === deviceProfile) ? deviceProfile : null;
+    save.mutate(
+      { profile, widgets: withOrder(all, next) },
+      {
+        onError: (error) => {
+          toast.error(errorMessage(error));
+          setOrder(ids);
+        },
+      },
+    );
+  };
+  const onCancel = () => {
+    dragEnded();
+    setActive(null);
+    setOrder(ids);
+  };
+
   return (
     <div className="space-y-4">
       <TodayHighlights home={home} />
-      {/* Three columns once the page is wide enough (a big screen or a compact sidebar). */}
-      <div className="grid gap-4 md:grid-cols-2 @5xl:grid-cols-3">
-        {visible.map((widget, index) => (
-          <StaggerItem
-            key={widget.id}
-            index={index}
-            // The cards fill their cell; capture and "one year ago" take the whole row.
-            className={cn('grid', WIDE_WIDGETS.has(widget.id) && 'md:col-span-2 @5xl:col-span-3')}
-          >
-            {render[widget.id]()}
-          </StaggerItem>
-        ))}
-      </div>
+      <DndContext
+        sensors={sensors}
+        collisionDetection={collision}
+        onDragStart={onStart}
+        onDragEnd={onEnd}
+        onDragCancel={onCancel}
+      >
+        <SortableContext items={shown} strategy={rectSortingStrategy}>
+          {/* Three columns once the page is wide enough (a big screen or a compact sidebar). */}
+          <div className="grid gap-4 md:grid-cols-2 @5xl:grid-cols-3">
+            {shown.map((id, index) => (
+              <SortableWidget key={id} id={id} index={index} moving={active !== null}>
+                {render[id]()}
+              </SortableWidget>
+            ))}
+          </div>
+        </SortableContext>
+        <DragOverlay dropAnimation={dropAnimation}>
+          {active && (
+            <m.div
+              initial={{ scale: 1 }}
+              animate={{ scale: lift.scale, rotate: -1.5 }}
+              transition={{ type: 'spring', stiffness: 420, damping: 30 }}
+              style={{ transformOrigin: lift.origin }}
+              className="grid h-full cursor-grabbing rounded-xl shadow-2xl"
+            >
+              {render[active]()}
+            </m.div>
+          )}
+        </DragOverlay>
+      </DndContext>
+      <p className="text-center text-xs text-muted-foreground">
+        Tieni premuto un riquadro e trascinalo per cambiare l&apos;ordine.
+      </p>
     </div>
+  );
+}
+
+/** A Home card that can be held and dragged to a new place. */
+function SortableWidget({
+  id,
+  index,
+  moving,
+  children,
+}: {
+  id: HomeWidgetId;
+  index: number;
+  moving: boolean;
+  children: React.ReactNode;
+}) {
+  const { setNodeRef, listeners, isDragging, transform, transition } = useSortable({ id });
+  return (
+    <StaggerItem
+      index={index}
+      // The cards fill their cell; capture and "one year ago" take the whole row.
+      className={cn('grid', WIDE_WIDGETS.has(id) && 'md:col-span-2 @5xl:col-span-3')}
+    >
+      {/* Three layers, each with its own transform: entrance, shift while dragging, wiggle. No
+          iOS callout or text selection on a long press: it picks the card up instead. */}
+      <div
+        ref={setNodeRef}
+        data-home-card
+        {...listeners}
+        style={{ transform: CSS.Translate.toString(transform), transition }}
+        className="grid touch-manipulation select-none [-webkit-touch-callout:none]"
+      >
+        <div
+          className={cn(
+            'grid transition-opacity',
+            isDragging && 'rounded-xl opacity-25 outline-2 outline-primary/60 outline-dashed',
+            moving && !isDragging && 'qg-wiggle',
+          )}
+        >
+          {children}
+        </div>
+      </div>
+    </StaggerItem>
   );
 }

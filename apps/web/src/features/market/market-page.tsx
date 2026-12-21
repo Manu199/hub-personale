@@ -1,3 +1,11 @@
+import { DndContext, DragOverlay, closestCenter, type DragEndEvent } from '@dnd-kit/core';
+import {
+  SortableContext,
+  arrayMove,
+  useSortable,
+  verticalListSortingStrategy,
+} from '@dnd-kit/sortable';
+import { CSS } from '@dnd-kit/utilities';
 import { ArrowDown, ArrowUp, Bell, MoreHorizontal, Plus, Search, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
@@ -21,6 +29,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
 import { errorMessage } from '@/lib/api';
+import { dragEnded, dragStarted, useHoldToDragSensors } from '@/lib/drag';
 import { useLiveQuote } from '@/lib/live';
 import { useDebounced } from '@/lib/use-debounced';
 import { AnimatedItem, AnimatedList, SelectionIndicator } from '@/lib/motion';
@@ -134,6 +143,20 @@ function Watchlist({ onAdd }: { onAdd: () => void }) {
   const watchlist = useWatchlist();
   const symbols = watchlist.data?.map((item) => item.symbol) ?? [];
   const sparklines = useSparklines(symbols);
+  const sensors = useHoldToDragSensors();
+  const reorder = useReorderWatchlist();
+  const [active, setActive] = useState<string | null>(null);
+  const onEnd = ({ active: moved, over }: DragEndEvent) => {
+    dragEnded();
+    setActive(null);
+    const from = symbols.indexOf(String(moved.id));
+    const to = over ? symbols.indexOf(String(over.id)) : -1;
+    if (from < 0 || to < 0 || from === to) return;
+    reorder.mutate(arrayMove(symbols, from, to), {
+      onError: (error) => toast.error(errorMessage(error)),
+    });
+  };
+  const activeItem = watchlist.data?.find((item) => item.symbol === active);
   return (
     <QueryState query={watchlist} label="la lista dei titoli">
       {(items) =>
@@ -146,20 +169,55 @@ function Watchlist({ onAdd }: { onAdd: () => void }) {
             </Button>
           </div>
         ) : (
-          <ul className="divide-y rounded-xl border bg-card">
-            <AnimatedList>
-              {items.map((item, index) => (
-                <WatchlistRow
-                  key={item.symbol}
-                  item={item}
-                  index={index}
-                  count={items.length}
-                  symbols={symbols}
-                  sparkline={sparklines.data?.[item.symbol]}
-                />
-              ))}
-            </AnimatedList>
-          </ul>
+          <div className="space-y-2">
+            <DndContext
+              sensors={sensors}
+              collisionDetection={closestCenter}
+              onDragStart={({ active: picked }) => {
+                dragStarted();
+                setActive(String(picked.id));
+              }}
+              onDragEnd={onEnd}
+              onDragCancel={() => {
+                dragEnded();
+                setActive(null);
+              }}
+            >
+              <SortableContext items={symbols} strategy={verticalListSortingStrategy}>
+                <ul className="divide-y rounded-xl border bg-card">
+                  <AnimatedList>
+                    {items.map((item, index) => (
+                      <WatchlistRow
+                        key={item.symbol}
+                        item={item}
+                        index={index}
+                        count={items.length}
+                        symbols={symbols}
+                        sparkline={sparklines.data?.[item.symbol]}
+                      />
+                    ))}
+                  </AnimatedList>
+                </ul>
+              </SortableContext>
+              <DragOverlay
+                dropAnimation={{ duration: 220, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }}
+              >
+                {activeItem && (
+                  <div className="scale-[1.02] cursor-grabbing rounded-xl border bg-card shadow-2xl">
+                    <div className="flex items-center gap-3 pr-3">
+                      <RowBody item={activeItem} sparkline={sparklines.data?.[activeItem.symbol]} />
+                      <span className="size-9 shrink-0" aria-hidden />
+                    </div>
+                  </div>
+                )}
+              </DragOverlay>
+            </DndContext>
+            {items.length > 1 && (
+              <p className="text-center text-xs text-muted-foreground">
+                Tieni premuto un titolo e trascinalo per cambiare l&apos;ordine.
+              </p>
+            )}
+          </div>
         )
       }
     </QueryState>
@@ -179,9 +237,11 @@ function WatchlistRow({
   symbols: string[];
   sparkline: number[] | undefined;
 }) {
-  const quote = useLiveQuote(item.symbol, item.quote);
   const remove = useRemoveFromWatchlist();
   const reorder = useReorderWatchlist();
+  const { setNodeRef, listeners, isDragging, transform, transition } = useSortable({
+    id: item.symbol,
+  });
   const move = (delta: number) => {
     const next = [...symbols];
     next.splice(index, 1);
@@ -189,31 +249,18 @@ function WatchlistRow({
     reorder.mutate(next);
   };
   return (
-    <AnimatedItem>
-      <div className="flex items-center gap-3 px-3 py-2.5">
-        <Link
-          to={`/mercati/${encodeURIComponent(item.symbol)}`}
-          className="flex min-w-0 flex-1 items-center gap-3 rounded-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-        >
-          <span className="min-w-0 flex-1">
-            <span className="block font-semibold">{item.symbol}</span>
-            <span className="block truncate text-xs text-muted-foreground">{item.name}</span>
-          </span>
-          <span className="hidden sm:block">
-            <Sparkline
-              points={sparkline}
-              up={quote?.change === null || quote?.change === undefined ? null : quote.change >= 0}
-              label={`Andamento di oggi di ${item.symbol}`}
-            />
-          </span>
-          <span className="flex flex-col items-end gap-0.5 text-right">
-            <QuotePrice quote={quote} />
-            <PriceChange quote={quote} className="text-xs" />
-          </span>
-        </Link>
-        <span className="hidden md:block">
-          <QuoteBadges quote={quote} />
-        </span>
+    // No layout animation and no clipping here: the row slides by the drag's own transform.
+    <AnimatedItem layout={false} className="overflow-visible">
+      <div
+        ref={setNodeRef}
+        {...listeners}
+        style={{ transform: CSS.Translate.toString(transform), transition }}
+        className={cn(
+          'relative flex touch-manipulation items-center gap-3 bg-card pr-3 select-none [-webkit-touch-callout:none]',
+          isDragging && 'z-10 opacity-30',
+        )}
+      >
+        <RowBody item={item} sparkline={sparkline} />
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button variant="ghost" size="icon" aria-label={`Azioni per ${item.symbol}`}>
@@ -252,6 +299,38 @@ function WatchlistRow({
         </DropdownMenu>
       </div>
     </AnimatedItem>
+  );
+}
+
+/** The symbol, its small chart and its price (the row, and the copy that follows the finger). */
+function RowBody({ item, sparkline }: { item: WatchlistItem; sparkline: number[] | undefined }) {
+  const quote = useLiveQuote(item.symbol, item.quote);
+  return (
+    <div className="flex min-w-0 flex-1 items-center gap-3 py-2.5 pl-3">
+      <Link
+        to={`/mercati/${encodeURIComponent(item.symbol)}`}
+        className="flex min-w-0 flex-1 items-center gap-3 rounded-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+      >
+        <span className="min-w-0 flex-1">
+          <span className="block font-semibold">{item.symbol}</span>
+          <span className="block truncate text-xs text-muted-foreground">{item.name}</span>
+        </span>
+        <span className="hidden sm:block">
+          <Sparkline
+            points={sparkline}
+            up={quote?.change === null || quote?.change === undefined ? null : quote.change >= 0}
+            label={`Andamento di oggi di ${item.symbol}`}
+          />
+        </span>
+        <span className="flex flex-col items-end gap-0.5 text-right">
+          <QuotePrice quote={quote} />
+          <PriceChange quote={quote} className="text-xs" />
+        </span>
+      </Link>
+      <span className="hidden md:block">
+        <QuoteBadges quote={quote} />
+      </span>
+    </div>
   );
 }
 

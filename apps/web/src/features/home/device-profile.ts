@@ -44,3 +44,15 @@ export function profileWidgets(
 ): HomeWidget[] {
   return home.profiles.find((item) => item.id === id)?.widgets ?? home.widgets;
 }
+
+/** The layout's list with the visible cards in a new order; hidden ones keep their place. */
+export function withOrder(all: HomeWidget[], order: HomeWidget['id'][]): HomeWidget[] {
+  const byId = new Map(all.map((widget) => [widget.id, widget]));
+  let next = 0;
+  return all.map((widget) => {
+    if (!widget.visible) return widget;
+    const id = order[next];
+    next += 1;
+    return (id && byId.get(id)) ?? widget;
+  });
+}

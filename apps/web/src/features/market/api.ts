@@ -16,6 +16,7 @@ import {
   type AlertInput,
   type HistoryRange,
   type PositionInput,
+  type WatchlistItem,
 } from '@qg/shared';
 import { apiRequest } from '@/lib/api';
 
@@ -159,6 +160,20 @@ export function useReorderWatchlist() {
         method: 'PUT',
         body: { symbols },
       }),
+    // The list takes the new order at once (a dropped row must not jump back while saving).
+    onMutate: (symbols) => {
+      queryClient.setQueryData<{ items: WatchlistItem[] }>(marketKeys.watchlist, (data) =>
+        data
+          ? {
+              items: symbols.flatMap((symbol) => {
+                const item = data.items.find((entry) => entry.symbol === symbol);
+                return item ? [item] : [];
+              }),
+            }
+          : data,
+      );
+    },
+    onError: () => queryClient.invalidateQueries({ queryKey: marketKeys.watchlist }),
     onSuccess: (data) => queryClient.setQueryData(marketKeys.watchlist, data),
   });
 }

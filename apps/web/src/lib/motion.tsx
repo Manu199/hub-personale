@@ -84,17 +84,23 @@ export function StaggerItem({
   index,
   className,
   children,
+  ...props
 }: {
   index: number;
   className?: string;
   children: ReactNode;
-}) {
+} & Omit<HTMLMotionProps<'div'>, 'initial' | 'animate' | 'transition' | 'children'>) {
   return (
     <m.div
-      initial={{ opacity: 0, y: 14 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.45, ease: EASE_OUT, delay: 0.12 + Math.min(index, 8) * 0.06 }}
+      initial={{ opacity: 0, y: 18, scale: 0.97 }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      transition={{
+        default: { duration: 0.5, ease: EASE_OUT, delay: 0.12 + Math.min(index, 8) * 0.06 },
+        // Cards moved around by a drag slide with the spring, without waiting.
+        layout: SPRING,
+      }}
       className={className}
+      {...props}
     >
       {children}
     </m.div>

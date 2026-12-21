@@ -451,3 +451,40 @@
     transform: scale(0.9);
   }
 }
+
+/* Lines that draw themselves when they appear (sparklines): the path needs pathLength="1". */
+.qg-draw {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: qg-draw 0.9s cubic-bezier(0.22, 1, 0.36, 1) 0.15s forwards;
+}
+@keyframes qg-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .qg-draw {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+}
+
+/* A Home card being held to be moved: the others wiggle slightly, like on a phone. */
+@keyframes qg-wiggle {
+  0%,
+  100% {
+    transform: rotate(-0.4deg);
+  }
+  50% {
+    transform: rotate(0.4deg);
+  }
+}
+.qg-wiggle {
+  animation: qg-wiggle 0.3s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .qg-wiggle {
+    animation: none;
+  }
+}

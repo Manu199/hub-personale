@@ -294,6 +294,11 @@ sogi-agenda.json`); `school.spec.ts` fills it and leaves only a September event.
   `md`+: rise and fade. Reduced motion: short fades only. «Altro» is `components/qg-bottom-sheet.tsx`
   (portal, drag from the handle, Esc, focus trap, tiles navigate while the sheet closes). Tapping the
   current tab scrolls its `.qg-page` to the top, or reloads when already there (`lib/page-reload.ts`).
+- **Home reordering**: hold a card (300 ms mouse, 400 ms touch) and drag it (`@dnd-kit`, `rectSortingStrategy`,
+  `DragOverlay`), the picked card shrinks under the finger (at most ~160 px tall), the others wiggle (`.qg-wiggle`); saved for the device's profile with `withOrder` (hidden cards keep
+  their place). Entrance, drag shift and wiggle are three nested elements, each owning its `transform`. While dragging,
+  `lib/drag.ts` (`useHoldToDragSensors`, `dragStarted`/`dragEnded`: `lockGestures` stops the tab swipe and the pull to refresh, the click after a drop is swallowed). The Mercati list uses the same hold to drag (`verticalListSortingStrategy`, order saved at once). Dashboard motion: `CountUp` (figures roll up, text written
+  into the node; off in tests, Playwright and reduced motion), `ProgressRing`, `.qg-draw` on sparklines.
 - **Icons**: copies of `brand/icons/` in `apps/web/public/icons/`; the manifest uses the light set
   (manifests have no dark variant). Logo: `components/qg-logo.tsx`.
 - **Type** (`brand/code/qg-typography.css`, imported in `layer(base)` after `qg-theme.css` so Tailwind

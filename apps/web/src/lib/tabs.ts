@@ -81,6 +81,16 @@ export function useIsMobile(): boolean {
   return useSyncExternalStore(subscribeMobile, () => window.matchMedia(MOBILE_QUERY).matches);
 }
 
+/**
+ * Set while something on the page is being dragged (Home cards): the tab swipe and the pull to
+ * refresh leave the gesture alone.
+ */
+export const gestureLock: { current: boolean } = { current: false };
+
+export function lockGestures(locked: boolean): void {
+  gestureLock.current = locked;
+}
+
 /** The scroll element of the page on screen (the newest one while two are animating). */
 export const currentPage: { current: HTMLElement | null } = { current: null };
 
@@ -112,6 +122,7 @@ export function useSwipeTabs(enabled: boolean, pathname: string, navigate: (to: 
       const dy = event.clientY - startY;
       const elapsed = performance.now() - startTime;
       startX = null;
+      if (gestureLock.current) return;
       if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 2 || elapsed > 600) return;
       const rank = tabRank(pathname);
       if (rank >= order.length) {
