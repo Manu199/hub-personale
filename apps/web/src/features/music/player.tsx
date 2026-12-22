@@ -1,6 +1,7 @@
 import { useEffect, useReducer, useRef, useState, type ReactNode } from 'react';
 import { toast } from 'sonner';
 import { MUSIC_QUALITIES, type MusicQuality, type Song } from '@qg/shared';
+import { moved } from '@/lib/moved';
 import { usePersistentState } from '@/lib/use-persistent-state';
 import { coverUrl, scrobble, streamUrl } from './api';
 import {
@@ -41,6 +42,7 @@ type Action =
   | { type: 'step'; delta: 1 | -1; quality: MusicQuality }
   | { type: 'ended'; quality: MusicQuality }
   | { type: 'remove'; index: number; quality: MusicQuality }
+  | { type: 'move'; from: number; to: number }
   | { type: 'reload'; quality: MusicQuality; offsetS: number; autoplay: boolean }
   | { type: 'clear' };
 
@@ -92,6 +94,14 @@ function reducer(state: QueueState, action: Action): QueueState {
       // The song playing was removed: the next one takes its place.
       if (queue.length === 0) return EMPTY;
       return start(state, queue, Math.min(action.index, queue.length - 1), action.quality);
+    }
+    case 'move': {
+      const order = moved([...state.queue.keys()], action.from, action.to - action.from);
+      return {
+        ...state,
+        queue: order.flatMap((index) => state.queue[index] ?? []),
+        index: order.indexOf(state.index),
+      };
     }
     case 'reload':
       if (!state.source) return state;
@@ -235,6 +245,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     },
     jumpTo: (index) => dispatch({ type: 'jump', index, quality }),
     removeAt: (index) => dispatch({ type: 'remove', index, quality }),
+    move: (from, to) => dispatch({ type: 'move', from, to }),
     toggle: () => {
       const audio = audioRef.current;
       if (!audio || !current) return;

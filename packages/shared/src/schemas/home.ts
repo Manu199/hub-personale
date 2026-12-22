@@ -281,6 +281,7 @@ export const weatherPlaceSchema = z.object({
 });
 export const weatherPlacesSchema = z.object({ places: z.array(weatherPlaceSchema) });
 export type WeatherPlaces = z.infer<typeof weatherPlacesSchema>;
+export const weatherOrderSchema = z.object({ ids: z.array(z.string().max(60)).min(1).max(50) });
 
 /** The Home widget: the chosen places; `weather` is null when one did not answer. */
 export const homeWeatherSchema = z.object({

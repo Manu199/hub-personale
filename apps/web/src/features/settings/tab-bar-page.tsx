@@ -1,9 +1,11 @@
 import { ArrowDown, ArrowUp } from 'lucide-react';
 import { NAV_ITEMS, type NavItem } from '@/app/nav-items';
+import { SortableList } from '@/components/sortable-list';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
+import { moved } from '@/lib/moved';
 import { CHOSEN_TABS_MAX, setChosenTabs, useTabOrder } from '@/lib/tabs';
 
 /** Which sections the phone's bottom bar shows between «Oggi» and «Altro», and in which order. */
@@ -14,11 +16,7 @@ export function TabBarPage() {
   const others = NAV_ITEMS.filter((item) => item.to !== '/' && !chosen.includes(item.to));
 
   const move = (index: number, delta: number) => {
-    const next = [...chosen];
-    const [item] = next.splice(index, 1);
-    if (item === undefined) return;
-    next.splice(index + delta, 0, item);
-    setChosenTabs(next);
+    setChosenTabs(moved(chosen, index, delta));
   };
 
   return (
@@ -37,10 +35,19 @@ export function TabBarPage() {
           {selected.length === 0 ? (
             <p className="text-sm text-muted-foreground">Solo «Oggi» e «Altro».</p>
           ) : (
-            <ul className="divide-y rounded-lg border" aria-label="Nella barra">
-              {selected.map((item, index) => (
+            <SortableList
+              items={selected}
+              getId={(item) => item.to}
+              onReorder={(next) => {
+                setChosenTabs(next.map((item) => item.to));
+                return undefined;
+              }}
+              className="divide-y rounded-lg border"
+              aria-label="Nella barra"
+              hint
+            >
+              {(item, index) => (
                 <Row
-                  key={item.to}
                   item={item}
                   checked
                   onChange={() => setChosenTabs(chosen.filter((to) => to !== item.to))}
@@ -64,8 +71,8 @@ export function TabBarPage() {
                     <ArrowDown aria-hidden />
                   </Button>
                 </Row>
-              ))}
-            </ul>
+              )}
+            </SortableList>
           )}
         </section>
         <section className="space-y-2">
@@ -77,13 +84,14 @@ export function TabBarPage() {
           )}
           <ul className="divide-y rounded-lg border" aria-label="In «Altro»">
             {others.map((item) => (
-              <Row
-                key={item.to}
-                item={item}
-                checked={false}
-                disabled={full}
-                onChange={() => setChosenTabs([...chosen, item.to])}
-              />
+              <li key={item.to}>
+                <Row
+                  item={item}
+                  checked={false}
+                  disabled={full}
+                  onChange={() => setChosenTabs([...chosen, item.to])}
+                />
+              </li>
             ))}
           </ul>
         </section>
@@ -108,13 +116,13 @@ function Row({
   const id = `tab-${item.to.slice(1)}`;
   const Icon = item.icon;
   return (
-    <li className="flex min-h-13 items-center gap-3 px-3 py-2">
+    <div className="flex min-h-13 items-center gap-3 px-3 py-2">
       <Checkbox id={id} checked={checked} disabled={disabled} onCheckedChange={onChange} />
       <Label htmlFor={id} className="flex flex-1 items-center gap-2 font-normal">
         <Icon className="size-4 text-muted-foreground" aria-hidden />
         {item.label}
       </Label>
       {children}
-    </li>
+    </div>
   );
 }

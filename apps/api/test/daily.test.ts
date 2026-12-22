@@ -635,6 +635,8 @@ describe('home', () => {
       ['1850147', false],
     ]);
 
+    await call('PUT', '/api/home/weather/places-order', { ids: ['1850147', 'casa', 'altro'] });
+    expect((await places()).map(([id]) => id)).toEqual(['1850147', 'casa']);
     await call('PATCH', '/api/home/weather/places/1850147', { onHome: true });
     await call('PATCH', '/api/home/weather/places/casa', { onHome: false });
     ctx.http.json('api.open-meteo.com', {

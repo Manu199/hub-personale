@@ -5,6 +5,7 @@ import { toast } from 'sonner';
 import { TASK_PRIORITY_LABELS, taskSchema, type Subtask, type Task } from '@qg/shared';
 import { Field } from '@/components/field';
 import { FormError } from '@/components/form-error';
+import { SortableList } from '@/components/sortable-list';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import {
@@ -34,6 +35,7 @@ import {
   useCompleteTask,
   useCreateTask,
   useDeleteTask,
+  useReorderTasks,
   useRestoreTask,
   useTaskProjects,
   useUpdateTask,
@@ -371,6 +373,7 @@ function Subtasks({ task }: { task: Task }) {
   const create = useCreateTask();
   const complete = useCompleteTask();
   const remove = useDeleteTask();
+  const reorder = useReorderTasks();
   const done = task.subtasks.filter((subtask) => subtask.completedAt !== null).length;
 
   const add = () => {
@@ -401,12 +404,15 @@ function Subtasks({ task }: { task: Task }) {
         )}
       </h3>
       {task.subtasks.length > 0 && (
-        <ul className="space-y-1">
-          {task.subtasks.map((subtask) => (
-            <li
-              key={subtask.uid}
-              className="flex items-center gap-2 rounded-md px-1 py-0.5 hover:bg-muted/50"
-            >
+        <SortableList
+          items={task.subtasks}
+          getId={(subtask) => subtask.uid}
+          onReorder={(next) => reorder.mutateAsync(next.map((subtask) => subtask.uid))}
+          className="space-y-1"
+          rowClassName="flex items-center gap-2 rounded-md px-1 py-0.5 hover:bg-muted/50"
+        >
+          {(subtask) => (
+            <>
               <Checkbox
                 checked={subtask.completedAt !== null}
                 onCheckedChange={(checked) =>
@@ -432,9 +438,9 @@ function Subtasks({ task }: { task: Task }) {
               >
                 <X aria-hidden />
               </Button>
-            </li>
-          ))}
-        </ul>
+            </>
+          )}
+        </SortableList>
       )}
       <div className="flex gap-2">
         <Input

@@ -30,6 +30,9 @@ interface BookmarkRow {
 const COLUMNS = `id, url, title, description, site_name, image IS NOT NULL AS has_image, tags,
   preview_failed, read_at, created_at`;
 
+/** Rows moved by hand keep their place; those saved later go on top, newest first. */
+const ORDER = 'ORDER BY position IS NOT NULL, position, created_at DESC, id DESC';
+
 /** Lower-case, without accents: "Perché" matches "perche". */
 function fold(text: string): string {
   return text.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
@@ -84,7 +87,7 @@ export class BookmarkService {
 
   list(query: BookmarkQuery): BookmarkList {
     const rows = this.sqlite
-      .prepare(`SELECT ${COLUMNS} FROM bookmarks ORDER BY created_at DESC, id DESC`)
+      .prepare(`SELECT ${COLUMNS} FROM bookmarks ${ORDER}`)
       .all() as BookmarkRow[];
     const all = rows.map((row) => this.toBookmark(row));
     const counts = new Map<string, number>();
@@ -217,6 +220,13 @@ export class BookmarkService {
     return { data: row.image, type: row.image_type };
   }
 
+  reorder(ids: readonly number[]): void {
+    const update = this.sqlite.prepare('UPDATE bookmarks SET position = ? WHERE id = ?');
+    this.sqlite.transaction(() => {
+      ids.forEach((id, index) => update.run(index, id));
+    })();
+  }
+
   /** Home widget: how many are waiting and the latest few. */
   unread(limit: number): { unread: number; latest: { id: number; title: string; url: string }[] } {
     const count = this.sqlite
@@ -225,7 +235,7 @@ export class BookmarkService {
     const latest = this.sqlite
       .prepare(
         `SELECT id, title, url FROM bookmarks WHERE read_at IS NULL
-         ORDER BY created_at DESC, id DESC LIMIT ?`,
+         ${ORDER} LIMIT ?`,
       )
       .all(limit) as { id: number; title: string; url: string }[];
     return { unread: count.n, latest };

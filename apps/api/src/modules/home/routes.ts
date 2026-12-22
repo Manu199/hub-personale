@@ -14,6 +14,7 @@ import {
   weatherCitiesSchema,
   weatherCitySchema,
   weatherDetailsSchema,
+  weatherOrderSchema,
   weatherPlacesSchema,
   weatherSchema,
 } from '@qg/shared';
@@ -63,6 +64,11 @@ export const homeRoutes: FastifyPluginAsyncZod<{
     '/weather/places',
     { schema: { body: weatherCitySchema, response: { 201: weatherPlacesSchema } } },
     async (request, reply) => reply.code(201).send(weather.add(request.body)),
+  );
+  app.put(
+    '/weather/places-order',
+    { schema: { body: weatherOrderSchema, response: { 200: weatherPlacesSchema } } },
+    async (request) => weather.reorder(request.body.ids),
   );
   app.patch(
     '/weather/places/:id',

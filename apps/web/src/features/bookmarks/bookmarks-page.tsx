@@ -1,4 +1,6 @@
 import {
+  ArrowDown,
+  ArrowUp,
   BookOpenCheck,
   Check,
   ExternalLink,
@@ -23,6 +25,7 @@ import {
 import { Field } from '@/components/field';
 import { FormError } from '@/components/form-error';
 import { QueryState } from '@/components/query-state';
+import { SortableList } from '@/components/sortable-list';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -55,6 +58,7 @@ import { Input } from '@/components/ui/input';
 import { ApiError, errorMessage } from '@/lib/api';
 import { formatRelative } from '@/lib/format';
 import { useDebounced } from '@/lib/use-debounced';
+import { moved } from '@/lib/moved';
 import { cn } from '@/lib/utils';
 import {
   bookmarkImageUrl,
@@ -62,6 +66,7 @@ import {
   useCreateBookmark,
   useDeleteBookmark,
   useRefreshBookmark,
+  useReorderBookmarks,
   useUpdateBookmark,
 } from './api';
 import { formatTags, parseTagInput } from './tags';
@@ -81,6 +86,7 @@ export function BookmarksPage() {
   const q = useDebounced(text.trim(), 250);
   const bookmarks = useBookmarks(status, tag, q);
   const [editing, setEditing] = useState<Bookmark | null>(null);
+  const reorder = useReorderBookmarks();
 
   return (
     <div className="space-y-6">
@@ -162,15 +168,41 @@ export function BookmarksPage() {
           data.bookmarks.length === 0 ? (
             <EmptyState status={status} filtered={tag !== '' || q !== ''} />
           ) : (
-            <ul className="space-y-3" aria-label="Segnalibri">
-              {data.bookmarks.map((bookmark) => (
+            <SortableList
+              items={data.bookmarks}
+              getId={(bookmark) => bookmark.id}
+              onReorder={(next) => reorder.mutateAsync(next.map((bookmark) => bookmark.id))}
+              // Search results are only a part of the list.
+              disabled={tag !== '' || q !== ''}
+              className="space-y-3"
+              aria-label="Segnalibri"
+              cards
+              hint
+            >
+              {(bookmark, index) => (
                 <BookmarkCard
-                  key={bookmark.id}
                   bookmark={bookmark}
                   onEdit={() => setEditing(bookmark)}
+                  move={
+                    tag !== '' || q !== ''
+                      ? undefined
+                      : {
+                          up: index > 0,
+                          down: index < data.bookmarks.length - 1,
+                          by: (delta) =>
+                            reorder.mutate(
+                              moved(
+                                data.bookmarks.map((item) => item.id),
+                                index,
+                                delta,
+                              ),
+                              { onError: (error) => toast.error(errorMessage(error)) },
+                            ),
+                        }
+                  }
                 />
-              ))}
-            </ul>
+              )}
+            </SortableList>
           )
         }
       </QueryState>
@@ -258,7 +290,15 @@ function AddBookmark({ autoFocus, onAdded }: { autoFocus: boolean; onAdded: () =
   );
 }
 
-function BookmarkCard({ bookmark, onEdit }: { bookmark: Bookmark; onEdit: () => void }) {
+function BookmarkCard({
+  bookmark,
+  onEdit,
+  move,
+}: {
+  bookmark: Bookmark;
+  onEdit: () => void;
+  move: { up: boolean; down: boolean; by: (delta: 1 | -1) => void } | undefined;
+}) {
   const update = useUpdateBookmark();
   const refresh = useRefreshBookmark();
   const remove = useDeleteBookmark();
@@ -277,7 +317,7 @@ function BookmarkCard({ bookmark, onEdit }: { bookmark: Bookmark; onEdit: () => 
   };
 
   return (
-    <li>
+    <>
       <Card className={cn('flex-row gap-4 p-4', read && 'opacity-75')}>
         {bookmark.hasImage && (
           <img
@@ -360,6 +400,18 @@ function BookmarkCard({ bookmark, onEdit }: { bookmark: Bookmark; onEdit: () => 
                 <RefreshCw aria-hidden />
                 Rileggi la pagina
               </DropdownMenuItem>
+              {move && (
+                <>
+                  <DropdownMenuItem disabled={!move.up} onSelect={() => move.by(-1)}>
+                    <ArrowUp aria-hidden />
+                    Sposta su
+                  </DropdownMenuItem>
+                  <DropdownMenuItem disabled={!move.down} onSelect={() => move.by(1)}>
+                    <ArrowDown aria-hidden />
+                    Sposta giù
+                  </DropdownMenuItem>
+                </>
+              )}
               <DropdownMenuSeparator />
               <DropdownMenuItem variant="destructive" onSelect={() => setConfirming(true)}>
                 <Trash2 aria-hidden />
@@ -393,7 +445,7 @@ function BookmarkCard({ bookmark, onEdit }: { bookmark: Bookmark; onEdit: () => 
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </li>
+    </>
   );
 }
 

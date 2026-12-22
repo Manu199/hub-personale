@@ -10,6 +10,7 @@ import {
   homeWidgetSchema,
   normalizeHomeWidgets,
   parseCapture,
+  manualOrder,
   taskInputSchema,
   type CaptureResult,
   type HomeData,
@@ -30,7 +31,7 @@ import type { ReviewService } from '../review/service';
 import type { SchoolService } from '../school/service';
 import type { HomeProfileService } from './profiles';
 import { getSetting, setSetting } from '../settings/repo';
-import { toTaskOccurrence, type TaskService } from '../tasks/service';
+import { toTaskOccurrence, type TaskRow, type TaskService } from '../tasks/service';
 
 const WIDGETS_KEY = 'home.widgets';
 const NAME_KEY = 'home.userName';
@@ -107,7 +108,9 @@ export class HomeService {
       return Date.parse(start) < to && Date.parse(end) > from;
     };
     const openTasks = (from: number, to: number) =>
-      tasks.dueBetween(from, to, { includeCompleted: false }).map(toTaskOccurrence);
+      tasks.dueBetween(from, to, { includeCompleted: false });
+    // Same order as the «Attività» page, rows moved by hand included.
+    const listed = (rows: TaskRow[]) => manualOrder(rows).map(toTaskOccurrence);
 
     return {
       userName: this.userName(),
@@ -127,13 +130,17 @@ export class HomeService {
       },
       tasks: {
         // Due before today, or earlier today at a time already gone.
-        overdue: openTasks(0, startOf(today)).concat(
-          openTasks(startOf(today), this.deps.now()).filter((task) => !task.allDay),
+        overdue: listed(
+          openTasks(0, startOf(today)).concat(
+            openTasks(startOf(today), this.deps.now()).filter((task) => task.due_at !== null),
+          ),
         ),
-        today: openTasks(startOf(today), startOf(tomorrow)).filter(
-          (task) => task.allDay || Date.parse(task.start) >= this.deps.now(),
+        today: listed(
+          openTasks(startOf(today), startOf(tomorrow)).filter(
+            (task) => task.due_at === null || task.due_at >= this.deps.now(),
+          ),
         ),
-        tomorrow: openTasks(startOf(tomorrow), startOf(addDays(today, 2))),
+        tomorrow: listed(openTasks(startOf(tomorrow), startOf(addDays(today, 2)))),
       },
       habits: habits.dueToday(),
       review: review.counts(),

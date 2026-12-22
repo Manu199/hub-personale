@@ -4,6 +4,7 @@ import { toast } from 'sonner';
 import type { Calendar, CalendarInput } from '@qg/shared';
 import { Field } from '@/components/field';
 import { FormError } from '@/components/form-error';
+import { SortableList } from '@/components/sortable-list';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -22,6 +23,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { moved } from '@/lib/moved';
 import { cn } from '@/lib/utils';
 import { useCalendars, useDeleteCalendar, useReorderCalendars, useSaveCalendar } from './api';
 import { QGSaving } from '@/components/qg-motion';
@@ -49,10 +51,7 @@ export function CalendarsDialog({ onClose }: { onClose: () => void }) {
 
   const move = (index: number, delta: number) => {
     const ids = list.map((calendar) => calendar.id);
-    const [moved] = ids.splice(index, 1);
-    if (moved === undefined) return;
-    ids.splice(index + delta, 0, moved);
-    reorder.mutate(ids);
+    reorder.mutate(moved(ids, index, delta));
   };
 
   return (
@@ -61,12 +60,19 @@ export function CalendarsDialog({ onClose }: { onClose: () => void }) {
         <DialogHeader>
           <DialogTitle>Calendari</DialogTitle>
           <DialogDescription>
-            Ogni evento appartiene a un calendario, con il suo colore.
+            Ogni evento appartiene a un calendario, con il suo colore. Tieni premuto e trascina per
+            cambiare l&apos;ordine.
           </DialogDescription>
         </DialogHeader>
-        <ul className="divide-y rounded-lg border">
-          {list.map((calendar, index) => (
-            <li key={calendar.id} className="flex items-center gap-2 px-3 py-2">
+        <SortableList
+          items={list}
+          getId={(calendar) => calendar.id}
+          onReorder={(next) => reorder.mutateAsync(next.map((calendar) => calendar.id))}
+          className="divide-y rounded-lg border"
+          rowClassName="flex items-center gap-2 px-3 py-2"
+        >
+          {(calendar, index) => (
+            <>
               <span
                 className="size-3 shrink-0 rounded-full"
                 style={{ backgroundColor: calendar.color }}
@@ -115,9 +121,9 @@ export function CalendarsDialog({ onClose }: { onClose: () => void }) {
               >
                 <Trash2 aria-hidden />
               </Button>
-            </li>
-          ))}
-        </ul>
+            </>
+          )}
+        </SortableList>
         <DialogFooter>
           <Button variant="outline" onClick={() => setEditing('new')}>
             <Plus aria-hidden />

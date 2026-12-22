@@ -20,6 +20,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
+import { SortableList } from '@/components/sortable-list';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -41,6 +42,7 @@ import {
   useSaveHomeWidgets,
 } from '@/features/home/api';
 import { profileWidgets, setDeviceProfile, useDeviceProfile } from '@/features/home/device-profile';
+import { moved } from '@/lib/moved';
 import { errorMessage } from '@/lib/api';
 
 const showError = (error: unknown) => toast.error(errorMessage(error));
@@ -180,18 +182,21 @@ function WidgetList({
   const apply = (next: HomeWidget[]) =>
     save.mutate({ profile, widgets: next }, { onError: showError });
   return (
-    <ul className="divide-y rounded-lg border" aria-label="Riquadri della Home">
-      {widgets.map((widget, index) => {
+    <SortableList
+      items={widgets}
+      getId={(widget) => widget.id}
+      onReorder={(next) => save.mutateAsync({ profile, widgets: next })}
+      className="divide-y rounded-lg border"
+      rowClassName="flex items-center gap-3 px-3 py-2"
+      aria-label="Riquadri della Home"
+      hint
+    >
+      {(widget, index) => {
         const id = `widget-${widget.id}`;
         const label = HOME_WIDGET_LABELS[widget.id];
-        const move = (delta: number) => {
-          const next = [...widgets];
-          next.splice(index, 1);
-          next.splice(index + delta, 0, widget);
-          apply(next);
-        };
+        const move = (delta: number) => apply(moved(widgets, index, delta));
         return (
-          <li key={widget.id} className="flex items-center gap-3 px-3 py-2">
+          <>
             <Checkbox
               id={id}
               checked={widget.visible}
@@ -230,10 +235,10 @@ function WidgetList({
             >
               <ArrowDown aria-hidden />
             </Button>
-          </li>
+          </>
         );
-      })}
-    </ul>
+      }}
+    </SortableList>
   );
 }
 

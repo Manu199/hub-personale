@@ -16,6 +16,8 @@ export const bookmarks = sqliteTable(
     tags: text('tags').notNull().default('[]'),
     previewFailed: integer('preview_failed', { mode: 'boolean' }).notNull().default(false),
     readAt: integer('read_at', { mode: 'timestamp_ms' }),
+    /** Place chosen by dragging; null = newest first, above the others. */
+    position: integer('position'),
     createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull(),
     updatedAt: integer('updated_at', { mode: 'timestamp_ms' }).notNull(),
   },

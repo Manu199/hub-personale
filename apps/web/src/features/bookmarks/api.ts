@@ -54,6 +54,15 @@ export function useCreateBookmark() {
   });
 }
 
+export function useReorderBookmarks() {
+  const invalidate = useInvalidateBookmarks();
+  return useMutation({
+    mutationFn: (ids: number[]) =>
+      apiRequest('/api/bookmarks/order', ok, { method: 'PUT', body: { ids } }),
+    onSuccess: invalidate,
+  });
+}
+
 export function useUpdateBookmark() {
   const invalidate = useInvalidateBookmarks();
   return useMutation({

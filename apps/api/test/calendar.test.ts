@@ -269,6 +269,52 @@ describe('recurring events (Phase 3 acceptance)', () => {
 });
 
 describe('to-do', () => {
+  it('keeps the order chosen by dragging until the day changes', async () => {
+    const { call } = await setup();
+    const base = {
+      notes: '',
+      dueDate: '2026-12-10',
+      dueAt: null,
+      priority: 0,
+      project: null,
+      reminders: [],
+      parentUid: null,
+    };
+    const create = async (body: Record<string, unknown>) =>
+      (await call('POST', '/api/tasks', { ...base, ...body })).json<{
+        uid: string;
+        subtasks: { uid: string; title: string }[];
+      }>();
+    const titles = async () =>
+      (await call('GET', '/api/tasks'))
+        .json<{ tasks: { title: string }[] }>()
+        .tasks.map((task) => task.title);
+    const one = await create({ title: 'uno' });
+    const two = await create({ title: 'due' });
+    const three = await create({ title: 'tre' });
+    expect(await titles()).toEqual(['uno', 'due', 'tre']);
+
+    const saved = await call('PUT', '/api/tasks/order', { uids: [three.uid, one.uid, two.uid] });
+    expect(saved.statusCode).toBe(200);
+    expect(await titles()).toEqual(['tre', 'uno', 'due']);
+
+    // Another day: the place among the tasks of the old one is forgotten.
+    await call('PUT', `/api/tasks/${three.uid}`, {
+      ...base,
+      title: 'tre',
+      dueDate: '2026-12-11',
+      completed: false,
+    });
+    expect(await titles()).toEqual(['uno', 'due', 'tre']);
+
+    await create({ title: 'a', parentUid: one.uid });
+    const parent = await create({ title: 'b', parentUid: one.uid });
+    const uids = parent.subtasks.map((subtask) => subtask.uid).reverse();
+    await call('PUT', '/api/tasks/order', { uids });
+    const read = (await call('GET', `/api/tasks/${one.uid}`)).json<typeof parent>();
+    expect(read.subtasks.map((subtask) => subtask.title)).toEqual(['b', 'a']);
+  });
+
   it('manages subtasks, completion, projects and the calendar view', async () => {
     const { call, occurrences } = await setup();
     const create = (body: Record<string, unknown>) =>

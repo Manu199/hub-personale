@@ -66,6 +66,11 @@ export const bookmarkUpdateSchema = z
   .partial();
 export type BookmarkUpdate = z.input<typeof bookmarkUpdateSchema>;
 
+/** Bookmarks on screen in the order chosen by dragging. */
+export const bookmarkOrderSchema = z.object({
+  ids: z.array(z.number().int().positive()).min(1).max(5000),
+});
+
 export const bookmarkSchema = z.object({
   id: z.number().int(),
   url: z.string(),

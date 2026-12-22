@@ -80,6 +80,15 @@ export function useShowOnHome() {
   );
 }
 
+export function useReorderPlaces() {
+  return usePlacesMutation((ids: string[]) =>
+    apiRequest('/api/home/weather/places-order', weatherPlacesSchema, {
+      method: 'PUT',
+      body: { ids },
+    }),
+  );
+}
+
 export function useRemoveCity() {
   return usePlacesMutation((id: string) =>
     apiRequest(placeUrl(id), weatherPlacesSchema, { method: 'DELETE' }),

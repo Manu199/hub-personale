@@ -1,6 +1,7 @@
 import type { z } from 'zod';
 import {
   APP_TIMEZONE,
+  manualOrder,
   type Subtask,
   type Task,
   type TaskOccurrence,
@@ -35,6 +36,7 @@ export interface TaskRow {
   project: string | null;
   completed_at: number | null;
   sort_order: number;
+  position: number | null;
   reminders: string;
   created_at: number;
   updated_at: number;
@@ -54,6 +56,7 @@ function toSubtask(row: TaskRow): Subtask {
     dueAt: iso(row.due_at),
     priority: row.priority,
     project: row.project,
+    position: row.position,
     reminders: JSON.parse(row.reminders) as number[],
     completedAt: iso(row.completed_at),
     createdAt: new Date(row.created_at).toISOString(),
@@ -131,7 +134,7 @@ export class TaskService {
          ${done ? 'ORDER BY t.completed_at DESC LIMIT 500' : ''}`,
       )
       .all(query.project === undefined ? {} : { project: query.project }) as TaskRow[];
-    const sorted = done ? rows : [...rows].sort(compareTasks);
+    const sorted = done ? rows : manualOrder([...rows].sort(compareTasks));
     return sorted.map((row) => this.withSubtasks(row));
   }
 
@@ -187,25 +190,44 @@ export class TaskService {
     const row = this.requireRow(uid);
     const now = this.now();
     const completedAt = input.completed ? (row.completed_at ?? now) : null;
+    const dueAt = input.dueAt === null ? null : Date.parse(input.dueAt);
+    // Moved to another day: its place among the tasks of the old one means nothing there.
+    const sameDue = row.due_date === input.dueDate && row.due_at === dueAt;
     this.sqlite
       .prepare(
         `UPDATE tasks SET title = ?, notes = ?, due_date = ?, due_at = ?, priority = ?, project = ?, reminders = ?,
-           completed_at = ?, updated_at = ? WHERE id = ?`,
+           completed_at = ?, position = ?, updated_at = ? WHERE id = ?`,
       )
       .run(
         input.title,
         input.notes,
         input.dueDate,
-        input.dueAt === null ? null : Date.parse(input.dueAt),
+        dueAt,
         input.priority,
         input.project,
         JSON.stringify(input.reminders),
         completedAt,
+        sameDue ? row.position : null,
         now,
         row.id,
       );
     this.bus.emit({ type: 'task', uid });
     return this.topLevel(row);
+  }
+
+  /**
+   * Saves the order chosen by dragging: a group of the list, or the subtasks of a task. Unknown
+   * ids are skipped (a task may have been deleted meanwhile on another device).
+   */
+  reorder(uids: readonly string[]): void {
+    const update = this.sqlite.prepare(
+      `UPDATE tasks SET position = CASE WHEN parent_id IS NULL THEN @index ELSE position END,
+         sort_order = CASE WHEN parent_id IS NULL THEN sort_order ELSE @index END
+       WHERE uid = @uid`,
+    );
+    this.sqlite.transaction(() => {
+      uids.forEach((uid, index) => update.run({ uid, index }));
+    })();
   }
 
   setCompleted(uid: string, completed: boolean): Task {

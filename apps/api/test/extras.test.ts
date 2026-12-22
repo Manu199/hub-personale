@@ -43,6 +43,32 @@ async function setup(options: TestAppOptions = {}) {
 const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3, 4]);
 
 describe('bookmarks', () => {
+  it('keeps the order chosen by dragging and puts new links on top', async () => {
+    const { ctx, call } = await setup();
+    const add = async (name: string) => {
+      ctx.http.page(`https://${name}.example.com/`, `<title>${name}</title>`, {
+        'Content-Type': 'text/html',
+      });
+      ctx.clock.advance(1000);
+      return bookmarkSchema.parse(
+        (await call('POST', '/api/bookmarks', { url: `https://${name}.example.com/` })).json(),
+      ).id;
+    };
+    const titles = async () =>
+      bookmarkListSchema
+        .parse((await call('GET', '/api/bookmarks')).json())
+        .bookmarks.map((bookmark) => bookmark.title);
+    const one = await add('uno');
+    const two = await add('due');
+    const three = await add('tre');
+    expect(await titles()).toEqual(['tre', 'due', 'uno']);
+    const saved = await call('PUT', '/api/bookmarks/order', { ids: [one, three, two] });
+    expect(saved.statusCode).toBe(200);
+    expect(await titles()).toEqual(['uno', 'tre', 'due']);
+    await add('quattro');
+    expect(await titles()).toEqual(['quattro', 'uno', 'tre', 'due']);
+  });
+
   it('saves a link with the page preview and its image', async () => {
     const { ctx, call } = await setup();
     ctx.http.page(

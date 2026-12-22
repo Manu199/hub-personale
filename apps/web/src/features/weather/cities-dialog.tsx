@@ -1,8 +1,9 @@
-import { Plus, Search, X } from 'lucide-react';
+import { ArrowDown, ArrowUp, Plus, Search, X } from 'lucide-react';
 import { useState } from 'react';
 import { DEFAULT_WEATHER_PLACE } from '@qg/shared';
 import { FormError } from '@/components/form-error';
 import { QGSaving } from '@/components/qg-motion';
+import { SortableList } from '@/components/sortable-list';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import {
@@ -13,8 +14,16 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
+import { moved } from '@/lib/moved';
 import { useDebounced } from '@/lib/use-debounced';
-import { useAddCity, useCitySearch, useRemoveCity, useShowOnHome, useWeatherPlaces } from './api';
+import {
+  useAddCity,
+  useCitySearch,
+  useRemoveCity,
+  useReorderPlaces,
+  useShowOnHome,
+  useWeatherPlaces,
+} from './api';
 
 /** Cities of the «Meteo» page: search and add, remove, choose the ones shown on the Home. */
 export function CitiesDialog({
@@ -33,7 +42,9 @@ export function CitiesDialog({
   const add = useAddCity();
   const show = useShowOnHome();
   const remove = useRemoveCity();
+  const reorder = useReorderPlaces();
   const list = places.data ?? [];
+  const ids = list.map((place) => place.id);
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
@@ -41,13 +52,21 @@ export function CitiesDialog({
         <DialogHeader>
           <DialogTitle>Città</DialogTitle>
           <DialogDescription>
-            Aggiungi le città che ti interessano e spunta quelle da mostrare nella Home.
+            Aggiungi le città che ti interessano e spunta quelle da mostrare nella Home. Tieni
+            premuto e trascina per cambiare l&apos;ordine: nella Home la prima è in grande.
           </DialogDescription>
         </DialogHeader>
 
-        <ul className="divide-y" aria-label="Le tue città">
-          {list.map((place) => (
-            <li key={place.id} className="flex min-h-12 items-center gap-3 py-1.5">
+        <SortableList
+          items={list}
+          getId={(place) => place.id}
+          onReorder={(next) => reorder.mutateAsync(next.map((place) => place.id))}
+          className="divide-y"
+          rowClassName="flex min-h-12 items-center gap-1 py-1.5"
+          aria-label="Le tue città"
+        >
+          {(place, index) => (
+            <>
               <label
                 htmlFor={`city-${place.id}`}
                 className="flex min-w-0 flex-1 items-center gap-3 py-1"
@@ -68,6 +87,28 @@ export function CitiesDialog({
                   </span>
                 </span>
               </label>
+              {list.length > 1 && (
+                <>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    aria-label={`Sposta su ${place.name}`}
+                    disabled={index === 0 || reorder.isPending}
+                    onClick={() => reorder.mutate(moved(ids, index, -1))}
+                  >
+                    <ArrowUp aria-hidden />
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    aria-label={`Sposta giù ${place.name}`}
+                    disabled={index === list.length - 1 || reorder.isPending}
+                    onClick={() => reorder.mutate(moved(ids, index, 1))}
+                  >
+                    <ArrowDown aria-hidden />
+                  </Button>
+                </>
+              )}
               {place.id !== DEFAULT_WEATHER_PLACE && (
                 <Button
                   variant="ghost"
@@ -85,10 +126,10 @@ export function CitiesDialog({
                   <X aria-hidden />
                 </Button>
               )}
-            </li>
-          ))}
-        </ul>
-        <FormError error={show.error ?? remove.error} />
+            </>
+          )}
+        </SortableList>
+        <FormError error={show.error ?? remove.error ?? reorder.error} />
 
         <div className="relative">
           <Search

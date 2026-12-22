@@ -24,6 +24,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
+import { SortableList } from '@/components/sortable-list';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import {
@@ -36,6 +37,7 @@ import {
 import { Skeleton } from '@/components/ui/skeleton';
 import { errorMessage } from '@/lib/api';
 import { formatCalendarDate } from '@/lib/format';
+import { moved } from '@/lib/moved';
 import { cn } from '@/lib/utils';
 import {
   useDeleteHabit,
@@ -54,6 +56,7 @@ export function HabitsPage() {
   const habits = useHabits(false);
   const [showArchived, setShowArchived] = useState(false);
   const archived = useHabits(true);
+  const reorder = useReorderHabits();
   const [editing, setEditing] = useState<Habit | null>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
 
@@ -96,17 +99,24 @@ export function HabitsPage() {
               </p>
             </Card>
           ) : (
-            <ul className="space-y-3" aria-label="Abitudini attive">
-              {list.map((habit, index) => (
+            <SortableList
+              items={list}
+              getId={(habit) => habit.id}
+              onReorder={(next) => reorder.mutateAsync(next.map((habit) => habit.id))}
+              className="space-y-3"
+              aria-label="Abitudini attive"
+              cards
+              hint
+            >
+              {(habit, index) => (
                 <HabitCard
-                  key={habit.id}
                   habit={habit}
                   ids={list.map((item) => item.id)}
                   index={index}
                   onEdit={() => openEditor(habit)}
                 />
-              ))}
-            </ul>
+              )}
+            </SortableList>
           )
         }
       </QueryState>
@@ -163,10 +173,9 @@ function HabitCard({
   const reorder = useReorderHabits();
 
   const move = (delta: number) => {
-    const next = [...ids];
-    next.splice(index, 1);
-    next.splice(index + delta, 0, habit.id);
-    reorder.mutate(next);
+    reorder.mutate(moved(ids, index, delta), {
+      onError: (error) => toast.error(errorMessage(error)),
+    });
   };
   const archive = () =>
     update.mutate(
@@ -178,7 +187,7 @@ function HabitCard({
     );
 
   return (
-    <li>
+    <>
       <Card className="gap-3 p-4">
         <div className="flex items-center gap-3">
           <span
@@ -306,7 +315,7 @@ function HabitCard({
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </li>
+    </>
   );
 }
 

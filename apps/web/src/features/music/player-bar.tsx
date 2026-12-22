@@ -11,7 +11,8 @@ import {
 } from 'lucide-react';
 import { useId, useState } from 'react';
 import { Link } from 'react-router';
-import { MUSIC_QUALITIES, MUSIC_QUALITY_LABELS, type MusicQuality } from '@qg/shared';
+import { MUSIC_QUALITIES, MUSIC_QUALITY_LABELS, type MusicQuality, type Song } from '@qg/shared';
+import { SortableList } from '@/components/sortable-list';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -162,6 +163,16 @@ function VolumeControl() {
   );
 }
 
+/** Rows with a key of their own: the same song can be in the queue more than once. */
+function queueEntries(queue: readonly Song[]) {
+  const seen = new Map<string, number>();
+  return queue.map((song, index) => {
+    const copy = seen.get(song.id) ?? 0;
+    seen.set(song.id, copy + 1);
+    return { song, index, key: `${song.id}-${String(copy)}` };
+  });
+}
+
 function QueueDialog({
   open,
   onOpenChange,
@@ -208,15 +219,23 @@ function QueueDialog({
               : 'Originale: il file così com’è (FLAC/ALAC restano lossless). Su rete mobile scegli Risparmio.'}
           </p>
         </div>
-        <ol aria-label="Brani in coda" className="divide-y rounded-lg border">
-          {player.queue.map((song, index) => (
-            <li
-              key={`${song.id}-${String(index)}`}
-              className={cn(
-                'flex items-center gap-2 pr-1',
-                index === player.index && 'bg-accent/40',
-              )}
-            >
+        <SortableList
+          items={queueEntries(player.queue)}
+          getId={(entry) => entry.key}
+          onReorder={(_, from, to) => {
+            player.move(from, to);
+            return undefined;
+          }}
+          className="divide-y rounded-lg border"
+          rowClassName={(entry) =>
+            cn('flex items-center gap-2 pr-1', entry.index === player.index && 'bg-accent/40')
+          }
+          aria-label="Brani in coda"
+          ordered
+          hint
+        >
+          {({ song }, index) => (
+            <>
               <button
                 type="button"
                 className="flex min-w-0 flex-1 items-center gap-3 px-3 py-2 text-left focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset"
@@ -248,9 +267,9 @@ function QueueDialog({
               >
                 <X aria-hidden />
               </Button>
-            </li>
-          ))}
-        </ol>
+            </>
+          )}
+        </SortableList>
         <Button
           variant="outline"
           onClick={() => {

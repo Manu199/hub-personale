@@ -81,6 +81,18 @@ export function useCompleteTask() {
   });
 }
 
+/** Order chosen by dragging: one group of the list, or the subtasks of a task. */
+export function useReorderTasks() {
+  const queryClient = useQueryClient();
+  const invalidate = useInvalidateTasks();
+  return useMutation({
+    mutationFn: (uids: string[]) =>
+      apiRequest('/api/tasks/order', ok, { method: 'PUT', body: { uids } }),
+    onSuccess: () =>
+      Promise.all([invalidate(), queryClient.invalidateQueries({ queryKey: ['home'] })]),
+  });
+}
+
 export function useDeleteTask() {
   const invalidate = useInvalidateTasks();
   return useMutation({

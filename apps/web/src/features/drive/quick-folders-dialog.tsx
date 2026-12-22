@@ -1,8 +1,9 @@
-import { ArrowDown, ArrowUp, Plus, X } from 'lucide-react';
+import { ArrowDown, ArrowUp, GripVertical, Plus, X } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { normalizeDrivePath, type QuickFolder } from '@qg/shared';
 import { FormError } from '@/components/form-error';
+import { SortableList } from '@/components/sortable-list';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -13,26 +14,26 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
+import { moved } from '@/lib/moved';
 import { useQuickFolders, useSaveQuickFolders } from './api';
 import { QGSaving } from '@/components/qg-motion';
+
+/** `key` follows the row while its name, path and place change. */
+type Row = QuickFolder & { key: number };
 
 /** Edits the shortcut buttons shown above the folder list (and offered as upload targets). */
 export function QuickFoldersDialog({ current, onClose }: { current: string; onClose: () => void }) {
   const saved = useQuickFolders();
   const save = useSaveQuickFolders();
-  const [folders, setFolders] = useState<QuickFolder[] | null>(null);
-  const list = folders ?? saved.data ?? [];
-  const set = (next: QuickFolder[]) => setFolders(next);
+  const [folders, setFolders] = useState<Row[] | null>(null);
+  const list = folders ?? (saved.data ?? []).map((folder, key) => ({ ...folder, key }));
+  const set = (next: Row[]) => setFolders(next);
   const valid = list.every(
     (folder) => folder.label.trim() !== '' && normalizeDrivePath(folder.path) !== null,
   );
 
   const move = (index: number, delta: number) => {
-    const next = [...list];
-    const [item] = next.splice(index, 1);
-    if (!item) return;
-    next.splice(index + delta, 0, item);
-    set(next);
+    set(moved(list, index, delta));
   };
 
   return (
@@ -42,12 +43,29 @@ export function QuickFoldersDialog({ current, onClose }: { current: string; onCl
           <DialogTitle>Cartelle rapide</DialogTitle>
           <DialogDescription>
             Scorciatoie alle cartelle che usi di più. Se una cartella non esiste ancora, viene
-            creata al primo caricamento.
+            creata al primo caricamento. Per cambiare l&apos;ordine tieni premuti i puntini e
+            trascina.
           </DialogDescription>
         </DialogHeader>
-        <ul className="space-y-2">
-          {list.map((folder, index) => (
-            <li key={String(index)} className="flex items-center gap-2">
+        <SortableList
+          items={list}
+          getId={(folder) => folder.key}
+          onReorder={(next) => {
+            set(next);
+            return undefined;
+          }}
+          className="space-y-2"
+          rowClassName="flex items-center gap-2"
+        >
+          {(folder, index) => (
+            <>
+              {/* The fields keep their own long press: this is the part to hold. */}
+              <span
+                className="-my-1 flex h-11 w-6 shrink-0 cursor-grab items-center justify-center text-muted-foreground"
+                aria-hidden
+              >
+                <GripVertical className="size-4" />
+              </span>
               <Input
                 aria-label="Nome"
                 value={folder.label}
@@ -77,7 +95,7 @@ export function QuickFoldersDialog({ current, onClose }: { current: string; onCl
               <Button
                 variant="ghost"
                 size="icon"
-                className="size-8 shrink-0"
+                className="hidden size-8 shrink-0 sm:inline-flex"
                 aria-label={`Sposta su ${folder.label}`}
                 disabled={index === 0}
                 onClick={() => move(index, -1)}
@@ -87,7 +105,7 @@ export function QuickFoldersDialog({ current, onClose }: { current: string; onCl
               <Button
                 variant="ghost"
                 size="icon"
-                className="size-8 shrink-0"
+                className="hidden size-8 shrink-0 sm:inline-flex"
                 aria-label={`Sposta giù ${folder.label}`}
                 disabled={index === list.length - 1}
                 onClick={() => move(index, 1)}
@@ -103,9 +121,9 @@ export function QuickFoldersDialog({ current, onClose }: { current: string; onCl
               >
                 <X aria-hidden />
               </Button>
-            </li>
-          ))}
-        </ul>
+            </>
+          )}
+        </SortableList>
         {list.length < 12 && (
           <Button
             variant="outline"
@@ -113,6 +131,7 @@ export function QuickFoldersDialog({ current, onClose }: { current: string; onCl
               set([
                 ...list,
                 {
+                  key: Math.max(-1, ...list.map((folder) => folder.key)) + 1,
                   label: current === '/' ? 'Nuova' : (current.split('/').pop() ?? 'Nuova'),
                   path: current,
                 },

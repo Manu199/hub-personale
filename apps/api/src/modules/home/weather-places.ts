@@ -24,11 +24,13 @@ const savedSchema = z.object({
   /** The place of `.env` is shown on the Home. */
   defaultOnHome: z.boolean(),
   cities: z.array(weatherCitySchema.extend({ onHome: z.boolean() })),
+  /** Ids in the order chosen by dragging; absent = the main place first, then as added. */
+  order: z.array(z.string()).optional(),
 });
 type Saved = z.infer<typeof savedSchema>;
 
 /**
- * Places of the weather: the one of `.env` (always there, first) plus the cities added from the
+ * Places of the weather: the one of `.env` (always there, first until moved) plus the cities added from the
  * «Meteo» page. Each has its own `WeatherClient`, so caches and stale copies stay separate.
  */
 export class WeatherPlaceService {
@@ -53,7 +55,11 @@ export class WeatherPlaceService {
   }
 
   places(): WeatherPlaces {
-    const { defaultOnHome, cities } = this.saved();
+    const { defaultOnHome, cities, order = [] } = this.saved();
+    const place = (id: string) => {
+      const at = order.indexOf(id);
+      return at === -1 ? order.length : at;
+    };
     return {
       places: [
         {
@@ -63,7 +69,7 @@ export class WeatherPlaceService {
           onHome: defaultOnHome,
         },
         ...cities.map(({ id, name, region, onHome }) => ({ id, name, region, onHome })),
-      ],
+      ].sort((a, b) => place(a.id) - place(b.id)),
     };
   }
 
@@ -131,6 +137,11 @@ export class WeatherPlaceService {
       );
     }
     return this.save({ ...saved, cities: [...saved.cities, { ...city, onHome: false }] });
+  }
+
+  reorder(ids: string[]): WeatherPlaces {
+    const known = new Set(this.places().places.map((place) => place.id));
+    return this.save({ ...this.saved(), order: ids.filter((id) => known.has(id)) });
   }
 
   setOnHome(id: string, onHome: boolean): WeatherPlaces {

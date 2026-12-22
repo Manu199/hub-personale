@@ -273,6 +273,8 @@ export const taskUpdateSchema = z
 export type TaskUpdate = z.input<typeof taskUpdateSchema>;
 
 export const taskCompleteSchema = z.object({ completed: z.boolean() });
+/** Rows of one group (or the subtasks of one task) in the order chosen by dragging. */
+export const taskOrderSchema = z.object({ uids: z.array(z.uuid()).min(1).max(1000) });
 
 const taskBase = z.object({
   uid: z.string(),
@@ -283,6 +285,8 @@ const taskBase = z.object({
   dueAt: z.iso.datetime().nullable(),
   priority: z.number().int().min(0).max(3),
   project: z.string().nullable(),
+  /** Place chosen by dragging (see `manualOrder`); null = by due date and priority. */
+  position: z.number().int().nullable(),
   reminders: z.array(z.number().int()),
   completedAt: z.iso.datetime().nullable(),
   createdAt: z.iso.datetime(),

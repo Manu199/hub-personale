@@ -1,12 +1,19 @@
-import { CalendarDays, Flag, Plus } from 'lucide-react';
+import { ArrowDown, ArrowUp, CalendarDays, Flag, MoreHorizontal, Pencil, Plus } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { toast } from 'sonner';
 import { TASK_PRIORITY_LABELS, type Task } from '@qg/shared';
 import { QueryState } from '@/components/query-state';
 import { Badge } from '@/components/ui/badge';
+import { SortHint, SortableList } from '@/components/sortable-list';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
 import {
   Select,
@@ -21,8 +28,9 @@ import { formatCalendarDate, formatDateTime, formatTime } from '@/lib/format';
 import { romeToday, toRomeInputValue } from '@/lib/rome-time';
 import { useNow } from '@/lib/use-now';
 import { AnimatedItem, AnimatedList, SelectionIndicator } from '@/lib/motion';
+import { moved } from '@/lib/moved';
 import { cn } from '@/lib/utils';
-import { useCompleteTask, useCreateTask, useTaskProjects, useTasks } from './api';
+import { useCompleteTask, useCreateTask, useReorderTasks, useTaskProjects, useTasks } from './api';
 import { TaskDialog } from './task-dialog';
 import { QGEmpty, QGSaving } from '@/components/qg-motion';
 
@@ -175,19 +183,52 @@ function GroupedTasks({ tasks, onOpen }: { tasks: Task[]; onOpen: (uid: string) 
             >
               {GROUP_LABELS[group]}
             </h2>
-            <TaskList tasks={groups.get(group) ?? []} onOpen={onOpen} />
+            <SortableTasks tasks={groups.get(group) ?? []} onOpen={onOpen} />
           </section>
         ))}
+      {[...groups.values()].some((list) => list.length > 1) && <SortHint />}
     </div>
   );
 }
 
+/** One group: its rows can be dragged (the day of a task changes in its own window). */
+function SortableTasks({ tasks, onOpen }: { tasks: Task[]; onOpen: (uid: string) => void }) {
+  const reorder = useReorderTasks();
+  const uids = tasks.map((task) => task.uid);
+  return (
+    <SortableList
+      items={tasks}
+      getId={(task) => task.uid}
+      onReorder={(next) => reorder.mutateAsync(next.map((task) => task.uid))}
+      className="divide-y rounded-xl border bg-card"
+    >
+      {(task, index) => (
+        <TaskRow
+          task={task}
+          onOpen={onOpen}
+          move={{
+            up: index > 0,
+            down: index < tasks.length - 1,
+            by: (delta) =>
+              reorder.mutate(moved(uids, uids.indexOf(task.uid), delta), {
+                onError: (error) => toast.error(errorMessage(error)),
+              }),
+          }}
+        />
+      )}
+    </SortableList>
+  );
+}
+
+/** Completed tasks: always the most recent first. */
 function TaskList({ tasks, onOpen }: { tasks: Task[]; onOpen: (uid: string) => void }) {
   return (
     <ul className="divide-y rounded-xl border bg-card">
       <AnimatedList>
         {tasks.map((task) => (
-          <TaskRow key={task.uid} task={task} onOpen={onOpen} />
+          <AnimatedItem key={task.uid}>
+            <TaskRow task={task} onOpen={onOpen} />
+          </AnimatedItem>
         ))}
       </AnimatedList>
     </ul>
@@ -204,7 +245,15 @@ function dueLabel(task: Task, today: string): string | null {
   return task.dueDate ? formatCalendarDate(task.dueDate) : null;
 }
 
-function TaskRow({ task, onOpen }: { task: Task; onOpen: (uid: string) => void }) {
+function TaskRow({
+  task,
+  onOpen,
+  move,
+}: {
+  task: Task;
+  onOpen: (uid: string) => void;
+  move?: { up: boolean; down: boolean; by: (delta: 1 | -1) => void };
+}) {
   const now = useNow();
   const complete = useCompleteTask();
   const done = task.completedAt !== null;
@@ -237,66 +286,92 @@ function TaskRow({ task, onOpen }: { task: Task; onOpen: (uid: string) => void }
   };
 
   return (
-    <AnimatedItem>
-      <div className="flex items-start gap-3 p-3">
-        <Checkbox
-          className="mt-0.5"
-          checked={done}
-          onCheckedChange={(checked) => toggle(task.uid, checked === true, task.title)}
-          aria-label={`Completata: ${task.title}`}
-        />
-        <div className="min-w-0 flex-1">
-          <button
-            type="button"
-            onClick={() => onOpen(task.uid)}
-            className={cn(
-              'text-left font-medium hover:underline focus-visible:underline focus-visible:outline-none',
-              done && 'text-muted-foreground line-through',
-            )}
-          >
-            {task.title}
-          </button>
-          <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
-            {due && <span className={cn(overdue && 'font-medium text-destructive')}>{due}</span>}
-            {task.priority > 0 && (
-              <span className={cn('flex items-center gap-1', PRIORITY_COLORS[task.priority])}>
-                <Flag className="size-3" aria-hidden />
-                {TASK_PRIORITY_LABELS[task.priority]}
-              </span>
-            )}
-            {task.project && <Badge variant="secondary">{task.project}</Badge>}
-            {task.subtasks.length > 0 && (
-              <span>
-                {String(subtasksDone)}/{String(task.subtasks.length)} sottoattività
-              </span>
-            )}
-          </div>
-          {task.subtasks.length > 0 && !done && (
-            <ul className="mt-2 space-y-1">
-              {task.subtasks.map((subtask) => (
-                <li key={subtask.uid} className="flex items-center gap-2">
-                  <Checkbox
-                    checked={subtask.completedAt !== null}
-                    onCheckedChange={(checked) =>
-                      toggle(subtask.uid, checked === true, subtask.title)
-                    }
-                    aria-label={`Completata: ${subtask.title}`}
-                  />
-                  <span
-                    className={cn(
-                      'text-sm',
-                      subtask.completedAt !== null && 'text-muted-foreground line-through',
-                    )}
-                  >
-                    {subtask.title}
-                  </span>
-                </li>
-              ))}
-            </ul>
+    <div className="flex items-start gap-3 p-3">
+      <Checkbox
+        className="mt-0.5"
+        checked={done}
+        onCheckedChange={(checked) => toggle(task.uid, checked === true, task.title)}
+        aria-label={`Completata: ${task.title}`}
+      />
+      <div className="min-w-0 flex-1">
+        <button
+          type="button"
+          onClick={() => onOpen(task.uid)}
+          className={cn(
+            'text-left font-medium hover:underline focus-visible:underline focus-visible:outline-none',
+            done && 'text-muted-foreground line-through',
+          )}
+        >
+          {task.title}
+        </button>
+        <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+          {due && <span className={cn(overdue && 'font-medium text-destructive')}>{due}</span>}
+          {task.priority > 0 && (
+            <span className={cn('flex items-center gap-1', PRIORITY_COLORS[task.priority])}>
+              <Flag className="size-3" aria-hidden />
+              {TASK_PRIORITY_LABELS[task.priority]}
+            </span>
+          )}
+          {task.project && <Badge variant="secondary">{task.project}</Badge>}
+          {task.subtasks.length > 0 && (
+            <span>
+              {String(subtasksDone)}/{String(task.subtasks.length)} sottoattività
+            </span>
           )}
         </div>
+        {task.subtasks.length > 0 && !done && (
+          <ul className="mt-2 space-y-1">
+            {task.subtasks.map((subtask) => (
+              <li key={subtask.uid} className="flex items-center gap-2">
+                <Checkbox
+                  checked={subtask.completedAt !== null}
+                  onCheckedChange={(checked) =>
+                    toggle(subtask.uid, checked === true, subtask.title)
+                  }
+                  aria-label={`Completata: ${subtask.title}`}
+                />
+                <span
+                  className={cn(
+                    'text-sm',
+                    subtask.completedAt !== null && 'text-muted-foreground line-through',
+                  )}
+                >
+                  {subtask.title}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
-    </AnimatedItem>
+      {move && (move.up || move.down) && (
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="-my-1.5 -mr-1.5 shrink-0"
+              aria-label={`Azioni per ${task.title}`}
+            >
+              <MoreHorizontal aria-hidden />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuItem onSelect={() => onOpen(task.uid)}>
+              <Pencil aria-hidden />
+              Modifica
+            </DropdownMenuItem>
+            <DropdownMenuItem disabled={!move.up} onSelect={() => move.by(-1)}>
+              <ArrowUp aria-hidden />
+              Sposta su
+            </DropdownMenuItem>
+            <DropdownMenuItem disabled={!move.down} onSelect={() => move.by(1)}>
+              <ArrowDown aria-hidden />
+              Sposta giù
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      )}
+    </div>
   );
 }
 

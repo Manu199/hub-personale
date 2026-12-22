@@ -27,6 +27,8 @@ export interface Player {
   addToQueue: (songs: Song[]) => void;
   jumpTo: (index: number) => void;
   removeAt: (index: number) => void;
+  /** Moves a song of the queue; the one playing goes on. */
+  move: (from: number, to: number) => void;
   toggle: () => void;
   next: () => void;
   previous: () => void;

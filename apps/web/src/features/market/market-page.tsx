@@ -1,17 +1,10 @@
-import { DndContext, closestCenter, type DragEndEvent } from '@dnd-kit/core';
-import {
-  SortableContext,
-  arrayMove,
-  useSortable,
-  verticalListSortingStrategy,
-} from '@dnd-kit/sortable';
-import { CSS } from '@dnd-kit/utilities';
 import { ArrowDown, ArrowUp, Bell, MoreHorizontal, Plus, Search, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { toast } from 'sonner';
 import { COMMODITIES, type WatchlistItem } from '@qg/shared';
 import { QueryState } from '@/components/query-state';
+import { SortableList } from '@/components/sortable-list';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -29,11 +22,10 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
 import { errorMessage } from '@/lib/api';
-import { DragLayer } from '@/components/drag-layer';
-import { dragEnded, dragStarted, useHoldToDragSensors } from '@/lib/drag';
 import { useLiveQuote } from '@/lib/live';
 import { useDebounced } from '@/lib/use-debounced';
-import { AnimatedItem, AnimatedList, SelectionIndicator } from '@/lib/motion';
+import { moved } from '@/lib/moved';
+import { SelectionIndicator } from '@/lib/motion';
 import { cn } from '@/lib/utils';
 import { AlertsPanel } from './alerts-panel';
 import {
@@ -146,20 +138,7 @@ function Watchlist({ onAdd }: { onAdd: () => void }) {
   const watchlist = useWatchlist();
   const symbols = watchlist.data?.map((item) => item.symbol) ?? [];
   const sparklines = useSparklines(symbols);
-  const sensors = useHoldToDragSensors();
   const reorder = useReorderWatchlist();
-  const [active, setActive] = useState<string | null>(null);
-  const onEnd = ({ active: moved, over }: DragEndEvent) => {
-    dragEnded();
-    setActive(null);
-    const from = symbols.indexOf(String(moved.id));
-    const to = over ? symbols.indexOf(String(over.id)) : -1;
-    if (from < 0 || to < 0 || from === to) return;
-    reorder.mutate(arrayMove(symbols, from, to), {
-      onError: (error) => toast.error(errorMessage(error)),
-    });
-  };
-  const activeItem = watchlist.data?.find((item) => item.symbol === active);
   return (
     <QueryState query={watchlist} label="la lista dei titoli">
       {(items) =>
@@ -172,54 +151,24 @@ function Watchlist({ onAdd }: { onAdd: () => void }) {
             </Button>
           </div>
         ) : (
-          <div className="space-y-2">
-            <DndContext
-              sensors={sensors}
-              collisionDetection={closestCenter}
-              onDragStart={({ active: picked }) => {
-                dragStarted();
-                setActive(String(picked.id));
-              }}
-              onDragEnd={onEnd}
-              onDragCancel={() => {
-                dragEnded();
-                setActive(null);
-              }}
+          <div>
+            <SortableList
+              items={items}
+              getId={(item) => item.symbol}
+              onReorder={(next) => reorder.mutateAsync(next.map((item) => item.symbol))}
+              className="divide-y rounded-xl border bg-card"
+              rowClassName="flex items-center gap-3 rounded-xl bg-card pr-3"
+              hint
             >
-              <SortableContext items={symbols} strategy={verticalListSortingStrategy}>
-                <ul className="divide-y rounded-xl border bg-card">
-                  <AnimatedList>
-                    {items.map((item, index) => (
-                      <WatchlistRow
-                        key={item.symbol}
-                        item={item}
-                        index={index}
-                        count={items.length}
-                        symbols={symbols}
-                        sparkline={sparklines.data?.[item.symbol]}
-                      />
-                    ))}
-                  </AnimatedList>
-                </ul>
-              </SortableContext>
-              <DragLayer
-                dropAnimation={{ duration: 220, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }}
-              >
-                {activeItem && (
-                  <div className="scale-[1.02] cursor-grabbing rounded-xl border bg-card shadow-2xl">
-                    <div className="flex items-center gap-3 pr-3">
-                      <RowBody item={activeItem} sparkline={sparklines.data?.[activeItem.symbol]} />
-                      <span className="size-9 shrink-0" aria-hidden />
-                    </div>
-                  </div>
-                )}
-              </DragLayer>
-            </DndContext>
-            {items.length > 1 && (
-              <p className="text-center text-xs text-muted-foreground">
-                Tieni premuto un titolo e trascinalo per cambiare l&apos;ordine.
-              </p>
-            )}
+              {(item, index) => (
+                <WatchlistRow
+                  item={item}
+                  index={index}
+                  symbols={symbols}
+                  sparkline={sparklines.data?.[item.symbol]}
+                />
+              )}
+            </SortableList>
           </div>
         )
       }
@@ -230,82 +179,65 @@ function Watchlist({ onAdd }: { onAdd: () => void }) {
 function WatchlistRow({
   item,
   index,
-  count,
   symbols,
   sparkline,
 }: {
   item: WatchlistItem;
   index: number;
-  count: number;
   symbols: string[];
   sparkline: number[] | undefined;
 }) {
   const remove = useRemoveFromWatchlist();
   const reorder = useReorderWatchlist();
-  const { setNodeRef, listeners, isDragging, transform, transition } = useSortable({
-    id: item.symbol,
-  });
   const move = (delta: number) => {
-    const next = [...symbols];
-    next.splice(index, 1);
-    next.splice(index + delta, 0, item.symbol);
-    reorder.mutate(next);
+    reorder.mutate(moved(symbols, index, delta), {
+      onError: (error) => toast.error(errorMessage(error)),
+    });
   };
   return (
-    // No layout animation and no clipping here: the row slides by the drag's own transform.
-    <AnimatedItem layout={false} className="group/row overflow-visible">
-      <div
-        ref={setNodeRef}
-        {...listeners}
-        style={{ transform: CSS.Translate.toString(transform), transition }}
-        className={cn(
-          'relative flex touch-manipulation items-center gap-3 bg-card pr-3 select-none group-first/row:rounded-t-xl group-last/row:rounded-b-xl [-webkit-touch-callout:none]',
-          isDragging && 'z-10 opacity-30',
-        )}
-      >
-        <RowBody item={item} sparkline={sparkline} />
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="icon" aria-label={`Azioni per ${item.symbol}`}>
-              <MoreHorizontal aria-hidden />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            <DropdownMenuItem asChild>
-              <Link to={`/mercati/${encodeURIComponent(item.symbol)}#avvisi`}>
-                <Bell aria-hidden />
-                Avvisi di prezzo
-              </Link>
-            </DropdownMenuItem>
-            <DropdownMenuItem disabled={index === 0} onSelect={() => move(-1)}>
-              <ArrowUp aria-hidden />
-              Sposta su
-            </DropdownMenuItem>
-            <DropdownMenuItem disabled={index === count - 1} onSelect={() => move(1)}>
-              <ArrowDown aria-hidden />
-              Sposta giù
-            </DropdownMenuItem>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem
-              variant="destructive"
-              onSelect={() =>
-                remove.mutate(item.symbol, {
-                  onSuccess: () => toast.success(`${item.symbol} tolto dalla lista.`),
-                  onError: (error) => toast.error(errorMessage(error)),
-                })
-              }
-            >
-              <Trash2 aria-hidden />
-              Togli dalla lista
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
-      </div>
-    </AnimatedItem>
+    <>
+      <RowBody item={item} sparkline={sparkline} />
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button variant="ghost" size="icon" aria-label={`Azioni per ${item.symbol}`}>
+            <MoreHorizontal aria-hidden />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end">
+          <DropdownMenuItem asChild>
+            <Link to={`/mercati/${encodeURIComponent(item.symbol)}#avvisi`}>
+              <Bell aria-hidden />
+              Avvisi di prezzo
+            </Link>
+          </DropdownMenuItem>
+          <DropdownMenuItem disabled={index === 0} onSelect={() => move(-1)}>
+            <ArrowUp aria-hidden />
+            Sposta su
+          </DropdownMenuItem>
+          <DropdownMenuItem disabled={index === symbols.length - 1} onSelect={() => move(1)}>
+            <ArrowDown aria-hidden />
+            Sposta giù
+          </DropdownMenuItem>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem
+            variant="destructive"
+            onSelect={() =>
+              remove.mutate(item.symbol, {
+                onSuccess: () => toast.success(`${item.symbol} tolto dalla lista.`),
+                onError: (error) => toast.error(errorMessage(error)),
+              })
+            }
+          >
+            <Trash2 aria-hidden />
+            Togli dalla lista
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </>
   );
 }
 
-/** The symbol, its small chart and its price (the row, and the copy that follows the finger). */
+/** The symbol, its small chart and its price. */
 function RowBody({ item, sparkline }: { item: WatchlistItem; sparkline: number[] | undefined }) {
   const quote = useLiveQuote(item.symbol, item.quote);
   return (

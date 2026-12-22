@@ -114,6 +114,8 @@ export const tasks = sqliteTable(
     project: text('project'),
     completedAt: integer('completed_at', { mode: 'timestamp_ms' }),
     sortOrder: integer('sort_order').notNull().default(0),
+    /** Place chosen by dragging; null = by due date and priority. */
+    position: integer('position'),
     reminders: text('reminders', { mode: 'json' }).$type<number[]>().notNull().default([]),
     ...timestamps,
     deletedAt: integer('deleted_at', { mode: 'timestamp_ms' }),

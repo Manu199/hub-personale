@@ -5,6 +5,7 @@ import {
   taskInputSchema,
   taskListQuerySchema,
   taskListSchema,
+  taskOrderSchema,
   taskProjectsSchema,
   taskSchema,
   taskUpdateSchema,
@@ -30,6 +31,15 @@ export const taskRoutes: FastifyPluginAsyncZod<{ tasks: TaskService }> = async (
     '/',
     { schema: { body: taskInputSchema, response: { 201: taskSchema } } },
     async (request, reply) => reply.code(201).send(tasks.create(request.body)),
+  );
+
+  app.put(
+    '/order',
+    { schema: { body: taskOrderSchema, response: { 200: ok } } },
+    async (request) => {
+      tasks.reorder(request.body.uids);
+      return { ok: true as const };
+    },
   );
 
   app.get(

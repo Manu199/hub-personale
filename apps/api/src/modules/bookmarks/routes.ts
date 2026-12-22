@@ -4,6 +4,7 @@ import {
   bookmarkInputSchema,
   bookmarkListQuerySchema,
   bookmarkListSchema,
+  bookmarkOrderSchema,
   bookmarkSchema,
   bookmarkUpdateSchema,
 } from '@qg/shared';
@@ -26,6 +27,15 @@ export const bookmarkRoutes: FastifyPluginAsyncZod<{ bookmarks: BookmarkService 
     '/',
     { schema: { body: bookmarkInputSchema, response: { 201: bookmarkSchema } } },
     async (request, reply) => reply.code(201).send(await bookmarks.create(request.body)),
+  );
+
+  app.put(
+    '/order',
+    { schema: { body: bookmarkOrderSchema, response: { 200: ok } } },
+    async (request) => {
+      bookmarks.reorder(request.body.ids);
+      return { ok: true as const };
+    },
   );
 
   app.put(

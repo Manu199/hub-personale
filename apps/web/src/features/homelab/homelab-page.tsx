@@ -34,6 +34,7 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { SortableList } from '@/components/sortable-list';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -56,6 +57,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { ApiError, errorMessage } from '@/lib/api';
 import { formatBytes, formatDuration, formatRelative } from '@/lib/format';
+import { moved } from '@/lib/moved';
 import { cn } from '@/lib/utils';
 import {
   useCheckService,
@@ -74,6 +76,7 @@ const STATUS_TEXT: Record<Service['status'], string> = {
 
 export function HomelabPage() {
   const homelab = useHomelab();
+  const reorder = useReorderServices();
   const [searchParams, setSearchParams] = useSearchParams();
   const [editing, setEditing] = useState<Service | null>(null);
   const [dialogOpen, setDialogOpen] = useState(searchParams.get('nuovo') === '1');
@@ -118,17 +121,24 @@ export function HomelabPage() {
                   </Button>
                 </QGEmpty>
               ) : (
-                <ul className="space-y-3" aria-label="Servizi">
-                  {data.services.map((service, index) => (
+                <SortableList
+                  items={data.services}
+                  getId={(service) => service.id}
+                  onReorder={(next) => reorder.mutateAsync(next.map((service) => service.id))}
+                  className="space-y-3"
+                  aria-label="Servizi"
+                  cards
+                  hint
+                >
+                  {(service, index) => (
                     <ServiceCard
-                      key={service.id}
                       service={service}
                       services={data.services}
                       index={index}
                       onEdit={() => openEditor(service)}
                     />
-                  ))}
-                </ul>
+                  )}
+                </SortableList>
               )}
             </section>
           </>
@@ -371,14 +381,13 @@ function ServiceCard({
 
   const move = (delta: number) => {
     const ids = services.map((item) => item.id);
-    const [moved] = ids.splice(index, 1);
-    if (moved === undefined) return;
-    ids.splice(index + delta, 0, moved);
-    reorder.mutate(ids, { onError: (error) => toast.error(errorMessage(error)) });
+    reorder.mutate(moved(ids, index, delta), {
+      onError: (error) => toast.error(errorMessage(error)),
+    });
   };
 
   return (
-    <li>
+    <>
       <Card className="gap-3 p-4">
         <div className="flex items-start gap-3">
           <div className="min-w-0 flex-1">
@@ -504,7 +513,7 @@ function ServiceCard({
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </li>
+    </>
   );
 }
 

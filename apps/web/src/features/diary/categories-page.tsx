@@ -5,6 +5,7 @@ import { toast } from 'sonner';
 import { CATEGORY_ICONS, type Category, type CategoryInput } from '@qg/shared';
 import { Field } from '@/components/field';
 import { FormError } from '@/components/form-error';
+import { SortableList } from '@/components/sortable-list';
 import { QueryState } from '@/components/query-state';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -26,6 +27,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { errorMessage } from '@/lib/api';
+import { moved } from '@/lib/moved';
 import { cn } from '@/lib/utils';
 import { useCategories, useDeleteCategory, useReorderCategories, useSaveCategory } from './api';
 import { CategoryIcon } from './category-icon';
@@ -61,10 +63,9 @@ export function CategoriesPage() {
 
   const move = (list: Category[], index: number, delta: number) => {
     const ids = list.map((c) => c.id);
-    const [moved] = ids.splice(index, 1);
-    if (moved === undefined) return;
-    ids.splice(index + delta, 0, moved);
-    reorder.mutate(ids, { onError: (error) => toast.error(errorMessage(error)) });
+    reorder.mutate(moved(ids, index, delta), {
+      onError: (error) => toast.error(errorMessage(error)),
+    });
   };
 
   return (
@@ -85,9 +86,16 @@ export function CategoriesPage() {
       </header>
       <QueryState query={categories} label="le categorie">
         {(list) => (
-          <ul className="divide-y rounded-xl border bg-card">
-            {list.map((category, index) => (
-              <li key={category.id} className="flex items-center gap-3 p-3">
+          <SortableList
+            items={list}
+            getId={(category) => category.id}
+            onReorder={(next) => reorder.mutateAsync(next.map((category) => category.id))}
+            className="divide-y rounded-xl border bg-card"
+            rowClassName="flex items-center gap-3 p-3"
+            hint
+          >
+            {(category, index) => (
+              <>
                 <CategoryIcon category={category} className="size-5" />
                 <div className="min-w-0 flex-1">
                   <p className="font-medium">{category.name}</p>
@@ -132,9 +140,9 @@ export function CategoriesPage() {
                 >
                   <Trash2 aria-hidden />
                 </Button>
-              </li>
-            ))}
-          </ul>
+              </>
+            )}
+          </SortableList>
         )}
       </QueryState>
       {editing !== null && (
