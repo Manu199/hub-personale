@@ -1,6 +1,10 @@
-import { and, asc, eq, lt } from 'drizzle-orm';
+import { createReadStream } from 'node:fs';
+import { Readable } from 'node:stream';
+import { and, asc, eq, gt, lt } from 'drizzle-orm';
+import { z } from 'zod';
 import {
   BOOKS_FOLDER,
+  joinPath,
   parentOf,
   type Book,
   type BookBookmark,
@@ -12,10 +16,15 @@ import {
 import type { DatabaseHandle } from '../../db/client';
 import { bookBookmarks, bookProgress } from '../../db/schema';
 import { AppError } from '../../lib/errors';
-import type { DriveService } from '../drive/service';
+import type { PdfDownloader } from '../../integrations/web/pdf-download';
+import { nextFreeName, type DriveService } from '../drive/service';
+import { getSetting, setSetting } from '../settings/repo';
 
 /** Every folder is one request to Nextcloud: enough for authors and series, not for a whole disk. */
 const MAX_FOLDERS = 60;
+
+/** When the book was taken off the Home (epoch ms): only what is read later comes back. */
+const RESUME_HIDDEN_KEY = 'books.resumeHiddenAt';
 
 type PdfEntry = DriveEntry & { fileId: number };
 
@@ -23,10 +32,17 @@ function isPdf(entry: DriveEntry): entry is PdfEntry {
   return entry.kind === 'file' && entry.fileId !== null && /\.pdf$/i.test(entry.name);
 }
 
+const titleOf = (name: string) => name.replace(/\.pdf$/i, '').replace(/_/g, ' ');
+
 /** PDFs of the Nextcloud «Libri» folder, with the page reached and the bookmarks kept in QG. */
 export class BookService {
   constructor(
-    private readonly deps: { database: DatabaseHandle; drive: DriveService; now: () => number },
+    private readonly deps: {
+      database: DatabaseHandle;
+      drive: DriveService;
+      downloader: PdfDownloader;
+      now: () => number;
+    },
   ) {}
 
   private get db() {
@@ -63,7 +79,7 @@ export class BookService {
     const folder = parentOf(file.path).slice(BOOKS_FOLDER.length + 1);
     return {
       id: file.fileId,
-      title: file.name.replace(/\.pdf$/i, '').replace(/_/g, ' '),
+      title: titleOf(file.name),
       folder: folder === '' ? null : folder,
       path: file.path,
       size: file.size,
@@ -91,21 +107,52 @@ export class BookService {
       );
   }
 
+  /** Downloads the PDF behind a link into «Libri»; gives back the title it has on the shelf. */
+  async addFromLink(url: string): Promise<string> {
+    const { client } = this.deps.drive;
+    await client.ensureFolder(BOOKS_FOLDER);
+    return this.deps.downloader.download(url, async ({ file, name, size }) => {
+      const names = new Set(
+        (await client.list(BOOKS_FOLDER)).entries.map((entry) => entry.name.toLowerCase()),
+      );
+      const free = nextFreeName(name, (candidate) => names.has(candidate.toLowerCase()));
+      const stream = Readable.toWeb(createReadStream(file)) as ReadableStream<Uint8Array>;
+      await client.put(joinPath(BOOKS_FOLDER, free), { stream, length: size }, 'application/pdf');
+      return titleOf(free);
+    });
+  }
+
   /** The last book read and not finished, for the Home. */
   async current(): Promise<Book | null> {
+    const hiddenAt = getSetting(this.db, RESUME_HIDDEN_KEY, z.number(), 0);
     // Asked at every opening of the Home: without a started book Nextcloud is left alone.
     const started = this.db
       .select({ id: bookProgress.fileId })
       .from(bookProgress)
-      .where(lt(bookProgress.page, bookProgress.pages))
+      .where(
+        and(
+          lt(bookProgress.page, bookProgress.pages),
+          gt(bookProgress.lastReadAt, new Date(hiddenAt)),
+        ),
+      )
       .limit(1)
       .get();
     if (!started) return null;
     return (
       (await this.list()).find(
-        ({ page, pages }) => page !== null && pages !== null && page < pages,
+        ({ page, pages, lastReadAt }) =>
+          page !== null &&
+          pages !== null &&
+          page < pages &&
+          Date.parse(lastReadAt ?? '') > hiddenAt,
       ) ?? null
     );
+  }
+
+  /** Takes the book off the Home until one is opened again; the page reached stays. */
+  hideCurrent(): void {
+    const now = this.deps.now();
+    setSetting(this.db, RESUME_HIDDEN_KEY, now, new Date(now));
   }
 
   async detail(id: number): Promise<BookDetail> {

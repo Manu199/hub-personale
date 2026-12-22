@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { decodeEntities, isPrivateAddress, parseMeta } from './page-preview';
+import { decodeEntities, parseMeta } from './page-preview';
+import { isPrivateAddress } from './public-fetch';
 
 describe('isPrivateAddress', () => {
   it('blocks loopback, private, link-local and other non-public ranges', () => {

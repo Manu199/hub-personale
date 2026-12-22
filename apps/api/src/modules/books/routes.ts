@@ -4,6 +4,8 @@ import {
   bookBookmarkInputSchema,
   bookBookmarksSchema,
   bookDetailSchema,
+  bookLinkInputSchema,
+  bookLinkSchema,
   bookListSchema,
   bookProgressSchema,
   currentBookSchema,
@@ -22,6 +24,21 @@ export const bookRoutes: FastifyPluginAsyncZod<{ books: BookService }> = async (
   app.get('/current', { schema: { response: { 200: currentBookSchema } } }, async () => ({
     book: await books.current(),
   }));
+
+  app.delete('/current', { schema: { response: { 200: ok } } }, () => {
+    books.hideCurrent();
+    return { ok: true as const };
+  });
+
+  app.post(
+    '/link',
+    {
+      config: { rateLimit: { max: 10, timeWindow: '1 minute' } },
+      schema: { body: bookLinkInputSchema, response: { 201: bookLinkSchema } },
+    },
+    async (request, reply) =>
+      reply.code(201).send({ title: await books.addFromLink(request.body.url) }),
+  );
 
   app.get(
     '/:id',

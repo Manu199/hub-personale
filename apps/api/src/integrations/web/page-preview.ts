@@ -1,5 +1,4 @@
-import { lookup as dnsLookup } from 'node:dns/promises';
-import { isIP } from 'node:net';
+import { PublicFetcher, type HostLookup } from './public-fetch';
 
 /**
  * Reads title, description and preview image of a web page for the bookmarks. The request
@@ -15,8 +14,6 @@ export interface PagePreview {
   image: { data: Buffer; type: string } | null;
 }
 
-export type HostLookup = (hostname: string) => Promise<string[]>;
-
 export interface PagePreviewerDeps {
   fetch: typeof fetch;
   /** DNS resolution (tests answer with fixed addresses). */
@@ -26,53 +23,21 @@ export interface PagePreviewerDeps {
 
 const MAX_HTML_BYTES = 1024 * 1024;
 const MAX_IMAGE_BYTES = 512 * 1024;
-const MAX_REDIRECTS = 4;
 const IMAGE_TYPES = new Set(['image/png', 'image/jpeg', 'image/webp', 'image/gif']);
 const USER_AGENT = 'Mozilla/5.0 (compatible; QuartierGenerale/1.0; +bookmark preview)';
-
-const defaultLookup: HostLookup = async (hostname) =>
-  (await dnsLookup(hostname, { all: true, order: 'verbatim' })).map((entry) => entry.address);
-
-/** Loopback, private, link-local, CGNAT, multicast and other non-public addresses. */
-export function isPrivateAddress(address: string): boolean {
-  const version = isIP(address);
-  if (version === 4) {
-    const [a = 0, b = 0] = address.split('.').map(Number);
-    return (
-      a === 0 ||
-      a === 10 ||
-      a === 127 ||
-      a >= 224 ||
-      (a === 100 && b >= 64 && b <= 127) ||
-      (a === 169 && b === 254) ||
-      (a === 172 && b >= 16 && b <= 31) ||
-      (a === 192 && b === 168) ||
-      (a === 198 && (b === 18 || b === 19))
-    );
-  }
-  if (version === 6) {
-    const lower = address.toLowerCase();
-    const mapped = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/.exec(lower);
-    if (mapped?.[1]) return isPrivateAddress(mapped[1]);
-    return (
-      lower === '::' ||
-      lower === '::1' ||
-      /^f[cd]/.test(lower) ||
-      /^fe[89ab]/.test(lower) ||
-      lower.startsWith('ff')
-    );
-  }
-  return true;
-}
 
 class PreviewError extends Error {}
 
 export class PagePreviewer {
-  private readonly lookup: HostLookup;
+  private readonly web: PublicFetcher;
   private readonly timeoutMs: number;
 
-  constructor(private readonly deps: PagePreviewerDeps) {
-    this.lookup = deps.lookup ?? defaultLookup;
+  constructor(deps: PagePreviewerDeps) {
+    this.web = new PublicFetcher({
+      fetch: deps.fetch,
+      ...(deps.lookup ? { lookup: deps.lookup } : {}),
+      userAgent: USER_AGENT,
+    });
     this.timeoutMs = deps.timeoutMs ?? 8000;
   }
 
@@ -81,7 +46,7 @@ export class PagePreviewer {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), this.timeoutMs);
     try {
-      const page = await this.get(url, controller.signal, 'text/html,application/xhtml+xml');
+      const page = await this.web.get(url, controller.signal, 'text/html,application/xhtml+xml');
       const type = page.response.headers.get('content-type') ?? '';
       if (!/text\/html|application\/xhtml/i.test(type)) {
         await page.response.body?.cancel();
@@ -107,7 +72,11 @@ export class PagePreviewer {
   }
 
   private async image(url: string, signal: AbortSignal): Promise<PagePreview['image']> {
-    const { response } = await this.get(url, signal, 'image/webp,image/png,image/jpeg,image/gif');
+    const { response } = await this.web.get(
+      url,
+      signal,
+      'image/webp,image/png,image/jpeg,image/gif',
+    );
     const type = (response.headers.get('content-type') ?? '').split(';')[0]?.trim().toLowerCase();
     if (type === undefined || !IMAGE_TYPES.has(type)) {
       await response.body?.cancel();
@@ -115,47 +84,6 @@ export class PagePreviewer {
     }
     const data = await readLimited(response, MAX_IMAGE_BYTES, false);
     return { data, type };
-  }
-
-  /** GET following redirects by hand, checking every hop against the address guard. */
-  private async get(
-    start: string,
-    signal: AbortSignal,
-    accept: string,
-  ): Promise<{ response: Response; url: string }> {
-    let url = start;
-    for (let hop = 0; hop <= MAX_REDIRECTS; hop += 1) {
-      await this.assertPublic(url);
-      const response = await this.deps.fetch(url, {
-        redirect: 'manual',
-        signal,
-        headers: { Accept: accept, 'User-Agent': USER_AGENT, 'Accept-Language': 'it,en;q=0.8' },
-      });
-      const location = response.headers.get('location');
-      if (response.status >= 300 && response.status < 400 && location) {
-        await response.body?.cancel();
-        url = new URL(location, url).href;
-        continue;
-      }
-      if (!response.ok) {
-        await response.body?.cancel();
-        throw new PreviewError(`HTTP ${String(response.status)}`);
-      }
-      return { response, url };
-    }
-    throw new PreviewError('too many redirects');
-  }
-
-  private async assertPublic(url: string): Promise<void> {
-    const parsed = new URL(url);
-    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
-      throw new PreviewError('protocol');
-    }
-    const host = parsed.hostname.replace(/^\[|\]$/g, '');
-    const addresses = isIP(host) ? [host] : await this.lookup(host);
-    if (addresses.length === 0 || addresses.some(isPrivateAddress)) {
-      throw new PreviewError('private address');
-    }
   }
 }
 

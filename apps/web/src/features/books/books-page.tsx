@@ -11,6 +11,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { uploadManager } from '@/features/drive/upload-manager';
 import { StaggerItem } from '@/lib/motion';
 import { useInView } from '@/lib/use-in-view';
+import { AddLinkDialog } from './add-link-dialog';
 import { bookKeys, useBooks } from './api';
 import { useCover } from './cover';
 
@@ -31,17 +32,20 @@ export function BooksPage() {
 
   return (
     <div className="space-y-6">
-      <header className="flex items-start justify-between gap-3">
+      <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="space-y-1">
           <h1 className="qg-display">Libri</h1>
           <p className="text-sm text-muted-foreground">
             I PDF della cartella «Libri» del tuo cloud.
           </p>
         </div>
-        <Button onClick={() => input.current?.click()}>
-          <Upload aria-hidden />
-          Carica
-        </Button>
+        <div className="flex gap-2">
+          <AddLinkDialog />
+          <Button onClick={() => input.current?.click()}>
+            <Upload aria-hidden />
+            Carica
+          </Button>
+        </div>
         <input
           ref={input}
           type="file"

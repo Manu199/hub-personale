@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { bookmarkUrlSchema } from './bookmarks';
 
 /** Nextcloud folder with the PDFs of the «Libri» page (subfolders too). */
 export const BOOKS_FOLDER = '/Libri';
@@ -22,6 +23,10 @@ export type Book = z.infer<typeof bookSchema>;
 export const bookListSchema = z.object({ books: z.array(bookSchema) });
 /** The last book read and not finished. */
 export const currentBookSchema = z.object({ book: bookSchema.nullable() });
+
+/** Direct link to a PDF to add to «Libri». */
+export const bookLinkInputSchema = z.object({ url: bookmarkUrlSchema });
+export const bookLinkSchema = z.object({ title: z.string() });
 
 export const bookBookmarkSchema = z.object({
   id: z.number().int(),

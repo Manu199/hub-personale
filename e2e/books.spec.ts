@@ -56,8 +56,24 @@ test('books: upload a PDF, turn its pages, find the same page again', async ({ p
 
   // A started book is one tap away from the Home.
   await page.goto('/');
-  await page.getByRole('link', { name: /Riprendi a leggere.*Viaggio di prova/ }).click();
+  const resume = page.getByRole('link', { name: /Riprendi a leggere.*Viaggio di prova/ });
+  await resume.click();
   await expect(page.getByText(/^Pagina 2 di 12$/)).toBeVisible();
+
+  // Taken off the Home, it stays away until the book is opened again.
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Togli il libro dalla Home' }).click();
+  await expect(resume).toBeHidden();
+  const asked = page.waitForResponse((response) => response.url().endsWith('/books/current'));
+  await page.reload();
+  await asked;
+  await expect(resume).toBeHidden();
+  await goToSection(page, 'Libri');
+  const reopened = page.waitForResponse((response) => response.url().endsWith('/progress'));
+  await tile.click();
+  await reopened;
+  await page.goto('/');
+  await expect(resume).toBeVisible();
 });
 
 test('bottom bar: choose its sections on the phone', async ({ page, isMobile }) => {
@@ -123,4 +139,19 @@ test('home: asks for the name and greets with it', async ({ page }) => {
     await page.goto('/');
   }
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(/^Buon.* Ada,$/);
+});
+
+test('books: a link that is not on the public web is refused, and can be corrected', async ({
+  page,
+}) => {
+  await login(page);
+  await goToSection(page, 'Libri');
+  await page.getByRole('button', { name: 'Da un link' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Aggiungi da un link' });
+  const add = dialog.getByRole('button', { name: 'Aggiungi ai libri' });
+  await expect(add).toBeDisabled();
+  await dialog.getByLabel('Link al PDF').fill('http://127.0.0.1/libro.pdf');
+  await add.click();
+  await expect(dialog.getByText('Si possono usare solo link di siti pubblici.')).toBeVisible();
+  await expect(add).toBeEnabled();
 });

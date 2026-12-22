@@ -25,7 +25,9 @@ import {
   ProxmoxClient,
   type ProxmoxTransport,
 } from './integrations/proxmox/client';
-import { PagePreviewer, type HostLookup } from './integrations/web/page-preview';
+import { PagePreviewer } from './integrations/web/page-preview';
+import { PdfDownloader } from './integrations/web/pdf-download';
+import type { HostLookup } from './integrations/web/public-fetch';
 import { startJobs } from './jobs/scheduler';
 import { ChangeBus } from './lib/change-bus';
 import { AppError } from './lib/errors';
@@ -194,13 +196,15 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
     max: 600,
     timeWindow: '1 minute',
     keyGenerator: (request) => request.ip,
-    errorResponseBuilder: (_request, context) =>
-      new AppError(
+    errorResponseBuilder: (_request, context) => {
+      const seconds = Math.max(1, Math.ceil(context.ttl / 1000));
+      return new AppError(
         429,
         'RATE_LIMITED',
-        `Troppe richieste. Riprova tra ${context.after}.`,
-        Math.ceil(context.ttl / 1000),
-      ),
+        `Troppe richieste. Riprova tra ${seconds === 1 ? 'un secondo' : `${String(seconds)} secondi`}.`,
+        seconds,
+      );
+    },
   });
 
   const now = options.now ?? Date.now;
@@ -392,7 +396,16 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
     log: app.log,
     now,
   });
-  const books = new BookService({ database, drive, now });
+  const books = new BookService({
+    database,
+    drive,
+    downloader: new PdfDownloader({
+      fetch: outbound,
+      ...(options.hostLookup ? { lookup: options.hostLookup } : {}),
+      workDir: path.join(config.dataDir, 'download'),
+    }),
+    now,
+  });
   const curiosities = new CuriosityService(database.db, now);
   const backups = new BackupService({
     database,

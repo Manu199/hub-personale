@@ -79,6 +79,62 @@ describe('books', () => {
   });
 });
 
+describe('book from a link', () => {
+  const add = (call: Awaited<ReturnType<typeof setup>>['call'], url: string) =>
+    call('POST', '/api/books/link', { url });
+
+  it('downloads the PDF into «Libri», with the name given by the site', async () => {
+    const { ctx, call } = await setup();
+    const pdf = { 'Content-Type': 'application/pdf' };
+    ctx.http.page('https://libri.example.org/get?id=7', '%PDF-1.4 uno', {
+      ...pdf,
+      'Content-Disposition': "attachment; filename*=UTF-8''I%20Malavoglia%3A%20romanzo.pdf",
+    });
+    ctx.http.page('https://libri.example.org/Pinocchio_1883.pdf', '%PDF-1.4 due', pdf);
+    const first = await add(call, 'https://libri.example.org/get?id=7');
+    expect(first.statusCode).toBe(201);
+    expect(first.json()).toEqual({ title: 'I Malavoglia romanzo' });
+    await add(call, 'https://libri.example.org/Pinocchio_1883.pdf');
+    // The same name twice: the first file is not touched.
+    const again = await add(call, 'https://libri.example.org/Pinocchio_1883.pdf');
+    expect(again.json()).toEqual({ title: 'Pinocchio 1883 (1)' });
+
+    const { books } = bookListSchema.parse((await call('GET', '/api/books')).json());
+    expect(books.map((book) => [book.title, book.size])).toEqual([
+      ['I Malavoglia romanzo', 12],
+      ['Pinocchio 1883', 12],
+      ['Pinocchio 1883 (1)', 12],
+    ]);
+  });
+
+  it('refuses web pages, missing files and addresses of the home network', async () => {
+    const { ctx, call } = await setup();
+    ctx.http.page('https://sito.example.org/libro', '<!doctype html><title>Libro</title>', {
+      'Content-Type': 'text/html',
+    });
+    ctx.http.page('https://sito.example.org/via.pdf', 'no', {}, 404);
+    ctx.http.page(
+      'https://sito.example.org/lan',
+      '',
+      { Location: 'http://192.168.1.9/a.pdf' },
+      302,
+    );
+    ctx.http.page('http://192.168.1.9/a.pdf', '%PDF-1.4', {});
+    const message = async (url: string) => {
+      const response = await add(call, url);
+      expect(response.statusCode, url).toBe(400);
+      return response.json<{ error: { message: string } }>().error.message;
+    };
+    expect(await message('https://sito.example.org/libro')).toMatch(/non porta a un PDF/);
+    expect(await message('https://sito.example.org/via.pdf')).toMatch(/nessun file/);
+    expect(await message('https://sito.example.org/lan')).toMatch(/siti pubblici/);
+    expect(await message('http://192.168.1.9/a.pdf')).toMatch(/siti pubblici/);
+    expect((await add(call, 'ciao')).statusCode).toBe(400);
+    const { books } = bookListSchema.parse((await call('GET', '/api/books')).json());
+    expect(books).toEqual([]);
+  });
+});
+
 describe('book to go on with', () => {
   it('is the last one read and not finished, if it is still in the cloud', async () => {
     const { ctx, call } = await setup();
@@ -98,6 +154,14 @@ describe('book to go on with', () => {
     await read(b.id, 5);
     expect(await current()).toMatchObject({ title: 'B', page: 5, pages: 10 });
     await read(b.id, 10);
+    expect(await current()).toMatchObject({ title: 'A', page: 3 });
+    // Taken off the Home: the page reached stays, and opening the book again brings it back.
+    ctx.clock.advance(60_000);
+    expect((await call('DELETE', '/api/books/current')).statusCode).toBe(200);
+    expect(await current()).toBeNull();
+    const kept = bookDetailSchema.parse((await call('GET', `/api/books/${String(a.id)}`)).json());
+    expect(kept.page).toBe(3);
+    await read(a.id, 3);
     expect(await current()).toMatchObject({ title: 'A', page: 3 });
     await read(a.id, 10);
     expect(await current()).toBeNull();

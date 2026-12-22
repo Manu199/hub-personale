@@ -3,6 +3,7 @@ import { z } from 'zod';
 import {
   bookBookmarksSchema,
   bookDetailSchema,
+  bookLinkSchema,
   bookListSchema,
   currentBookSchema,
   type BookBookmarkInput,
@@ -29,6 +30,16 @@ export function useBooks() {
   });
 }
 
+/** The server downloads the PDF: the page only sends its address. */
+export function useAddBookFromLink() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (link: string) =>
+      apiRequest('/api/books/link', bookLinkSchema, { method: 'POST', body: { url: link } }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: bookKeys.list }),
+  });
+}
+
 /** The book to go on with, for the Home: null when none is started. */
 export function useCurrentBook() {
   return useQuery({
@@ -37,6 +48,20 @@ export function useCurrentBook() {
     select: (data) => data.book,
     staleTime: 60_000,
     retry: false,
+  });
+}
+
+/** Takes that book off the Home until it is opened again. */
+export function useHideCurrentBook() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () =>
+      apiRequest('/api/books/current', z.object({ ok: z.literal(true) }), { method: 'DELETE' }),
+    onSuccess: async () => {
+      // An answer asked before the tap must not bring the book back.
+      await queryClient.cancelQueries({ queryKey: bookKeys.current });
+      queryClient.setQueryData(bookKeys.current, { book: null });
+    },
   });
 }
 
