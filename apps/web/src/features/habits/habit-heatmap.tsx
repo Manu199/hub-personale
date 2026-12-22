@@ -56,7 +56,7 @@ export function HabitHeatmap({
             return (
               <g key={monday?.date ?? column}>
                 {label && (
-                  <text x={column * (CELL + GAP)} y={9} className="fill-current text-[9px]">
+                  <text x={column * (CELL + GAP)} y={9} className="fill-current text-xs">
                     {label}
                   </text>
                 )}

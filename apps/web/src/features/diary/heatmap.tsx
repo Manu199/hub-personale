@@ -63,7 +63,7 @@ export function DiaryHeatmap({
                 key={`m-${first}`}
                 x={24 + column * (CELL + GAP)}
                 y={9}
-                className="fill-current text-[9px]"
+                className="fill-current text-xs"
               >
                 {MONTHS[Number(first.slice(5, 7)) - 1]}
               </text>
@@ -75,7 +75,7 @@ export function DiaryHeatmap({
                 key={label}
                 x={0}
                 y={16 + row * (CELL + GAP) + 9}
-                className="fill-current text-[9px]"
+                className="fill-current text-xs"
               >
                 {label}
               </text>

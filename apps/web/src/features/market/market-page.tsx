@@ -77,32 +77,34 @@ export function MarketPage() {
         )}
       </header>
       <MarketStatusStrip />
-      <div
-        role="tablist"
-        aria-label="Sezioni dei mercati"
-        className="flex w-max gap-1 rounded-lg bg-muted p-1"
-      >
-        {TABS.map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            role="tab"
-            aria-selected={tab === item.id}
-            onClick={() => setSearchParams(item.id === 'lista' ? {} : { tab: item.id })}
-            className={cn(
-              'relative isolate rounded-md px-3 py-1.5 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
-              tab === item.id ? 'text-foreground' : 'text-muted-foreground hover:text-foreground',
-            )}
-          >
-            {tab === item.id && (
-              <SelectionIndicator
-                layoutId="market-tab"
-                className="rounded-md bg-card shadow-sm dark:bg-background"
-              />
-            )}
-            {item.label}
-          </button>
-        ))}
+      <div className="scrollbar-none -my-1.5 overflow-x-auto py-1.5" data-no-swipe>
+        <div
+          role="tablist"
+          aria-label="Sezioni dei mercati"
+          className="flex w-max gap-1 rounded-lg bg-muted p-1"
+        >
+          {TABS.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              role="tab"
+              aria-selected={tab === item.id}
+              onClick={() => setSearchParams(item.id === 'lista' ? {} : { tab: item.id })}
+              className={cn(
+                'qg-tap relative isolate rounded-md px-3 py-1.5 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
+                tab === item.id ? 'text-foreground' : 'text-muted-foreground hover:text-foreground',
+              )}
+            >
+              {tab === item.id && (
+                <SelectionIndicator
+                  layoutId="market-tab"
+                  className="rounded-md bg-card shadow-sm dark:bg-background"
+                />
+              )}
+              {item.label}
+            </button>
+          ))}
+        </div>
       </div>
       {tab === 'lista' && <Watchlist onAdd={() => setAdding(true)} />}
       {tab === 'segnali' && <PatternScanPanel />}
@@ -251,13 +253,13 @@ function WatchlistRow({
   };
   return (
     // No layout animation and no clipping here: the row slides by the drag's own transform.
-    <AnimatedItem layout={false} className="overflow-visible">
+    <AnimatedItem layout={false} className="group/row overflow-visible">
       <div
         ref={setNodeRef}
         {...listeners}
         style={{ transform: CSS.Translate.toString(transform), transition }}
         className={cn(
-          'relative flex touch-manipulation items-center gap-3 bg-card pr-3 select-none [-webkit-touch-callout:none]',
+          'relative flex touch-manipulation items-center gap-3 bg-card pr-3 select-none group-first/row:rounded-t-xl group-last/row:rounded-b-xl [-webkit-touch-callout:none]',
           isDragging && 'z-10 opacity-30',
         )}
       >

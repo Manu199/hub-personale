@@ -71,7 +71,7 @@ export function MusicPage() {
                         aria-selected={view === id}
                         onClick={() => setView(id)}
                         className={cn(
-                          'rounded-full border px-3 py-1 text-sm transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
+                          'qg-tap rounded-full border px-3 py-1 text-sm transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
                           view === id
                             ? 'border-primary bg-primary text-primary-foreground'
                             : 'text-muted-foreground hover:text-foreground',

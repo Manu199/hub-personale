@@ -41,14 +41,21 @@ export function WeatherPage() {
     setParams(id === DEFAULT_WEATHER_PLACE ? {} : { citta: id }, { replace: true });
   return (
     <div className="space-y-6">
-      <h1 className="sr-only">Meteo</h1>
-      <div className="flex items-center gap-2">
+      <header className="flex items-center justify-between gap-3">
+        <h1 className="qg-display">Meteo</h1>
+        <Button variant="outline" onClick={() => setEditing(true)}>
+          <Settings2 aria-hidden />
+          Gestisci
+        </Button>
+      </header>
+      {/* With one city its name is already above the temperature. */}
+      {(places.data?.length ?? 0) > 1 && (
         <ul
-          className="scrollbar-none -my-1 flex min-w-0 flex-1 gap-2 overflow-x-auto p-1"
+          className="scrollbar-none -my-1 flex gap-2 overflow-x-auto p-1"
           aria-label="Città"
           data-no-swipe
         >
-          {(places.data ?? []).map((item) => (
+          {places.data?.map((item) => (
             <li key={item.id} className="shrink-0">
               <button
                 type="button"
@@ -66,11 +73,7 @@ export function WeatherPage() {
             </li>
           ))}
         </ul>
-        <Button variant="outline" onClick={() => setEditing(true)}>
-          <Settings2 aria-hidden />
-          Gestisci
-        </Button>
-      </div>
+      )}
       {editing && (
         <CitiesDialog
           onClose={() => setEditing(false)}
@@ -156,7 +159,10 @@ function HoursCard({ hours }: { hours: WeatherDetails['hours'] }) {
   return (
     <SectionCard title="Prossime 24 ore">
       <ul
-        className="-mx-1 flex gap-1 overflow-x-auto pb-1"
+        className="-mx-1 flex gap-1 overflow-x-auto rounded-md pb-1 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        // It scrolls sideways: the arrow keys need it focused.
+        // eslint-disable-next-line jsx-a11y-x/no-noninteractive-tabindex
+        tabIndex={0}
         aria-label="Previsioni ora per ora"
         data-no-swipe
       >

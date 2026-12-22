@@ -28,7 +28,8 @@ function schoolEvent(
     description: '',
     allDay: false,
     start: `${date}T20:00:00.000Z`,
-    end: `${date}T21:00:00.000Z`,
+    // Never over at the time of the run: what is past leaves the top of the Home.
+    end: `${date}T23:59:59.000Z`,
     sourceColor: null,
     firstSeenAt: `${date}T00:00:00.000Z`,
     updatedAt: `${date}T00:00:00.000Z`,
@@ -52,7 +53,7 @@ const HOME: HomeData = {
         location: 'Aula 12',
         allDay: false,
         start: `${today}T08:00:00.000Z`,
-        end: `${today}T09:00:00.000Z`,
+        end: `${today}T23:59:59.000Z`,
         reminders: [],
         recurring: false,
         overridden: false,
@@ -177,11 +178,17 @@ describe('home', () => {
       pages: 300,
       lastReadAt: '2026-12-02T09:00:00.000Z',
     };
-    homeApi({ 'GET /api/books/current': jsonResponse({ book }) });
+    const fetchMock = homeApi({
+      'GET /api/books/current': jsonResponse({ book }),
+      'DELETE /api/books/current': jsonResponse({ ok: true }),
+    });
     const { unmount } = renderRoute('/');
     const tile = await screen.findByRole('link', { name: /Riprendi a leggere/ });
     expect(tile).toHaveAttribute('href', '/libri/7');
     expect(tile).toHaveTextContent('Pagina 41 di 300');
+    await userEvent.click(screen.getByRole('button', { name: 'Togli il libro dalla Home' }));
+    await waitFor(() => expect(tile).not.toBeInTheDocument());
+    expect(findCall(fetchMock, 'DELETE', '/api/books/current')).toBeDefined();
     unmount();
 
     homeApi({ 'GET /api/books/current': jsonResponse({ book: null }) });
@@ -262,10 +269,8 @@ describe('home', () => {
     // A light calendar colour gets dark text.
     const current = within(top).getByRole('link', { name: /Verifica di reti/ });
     expect(current).toHaveStyle({ color: '#000000' });
-    // Once over it becomes an outline with readable text, not a faded block.
-    const past = within(top).getByRole('link', { name: /Riunione finita/ });
-    expect(past).toHaveTextContent('finito');
-    expect(past.style.backgroundColor).toBe('');
+    // Once over it leaves the top of the page.
+    expect(within(top).queryByText(/Riunione finita/)).not.toBeInTheDocument();
     expect(within(top).getByText(/Domani:/).parentElement).toHaveTextContent(
       'Informatica · Verifica scritta',
     );

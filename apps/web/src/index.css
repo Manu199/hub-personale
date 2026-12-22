@@ -157,6 +157,19 @@
     margin: 0;
     text-align: start;
   }
+  /* Fingers: compact buttons answer to a 44 px square around them, looking the same. */
+  @media (pointer: coarse) {
+    [data-slot='button'],
+    [data-slot='select-trigger'],
+    .qg-tap {
+      position: relative;
+      &::after {
+        content: '';
+        position: absolute;
+        inset: min(0px, (100% - 44px) / 2);
+      }
+    }
+  }
   /* Phones: typed text is at least 16 px (no Safari zoom on focus, readable base size). */
   @media (width < 48rem) {
     textarea,
@@ -405,6 +418,13 @@
   &::-webkit-scrollbar {
     display: none;
   }
+}
+
+/* The last lines of a scrolling list fade out while there is more below; at the end only the
+   padding is under the fade. */
+@utility fade-bottom {
+  padding-bottom: 1.5rem;
+  mask-image: linear-gradient(to bottom, black calc(100% - 1.5rem), transparent);
 }
 
 /* A live price that just moved: a short green or red glow behind it. */

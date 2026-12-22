@@ -110,7 +110,7 @@ export function BookmarksPage() {
               aria-pressed={status === value}
               onClick={() => setStatus(value)}
               className={cn(
-                'flex-1 rounded-md px-3 py-1 text-sm font-medium focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none sm:flex-none',
+                'qg-tap flex-1 rounded-md px-3 py-1 text-sm font-medium focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none sm:flex-none',
                 status === value
                   ? 'bg-card text-foreground shadow-sm dark:bg-background'
                   : 'text-muted-foreground hover:text-foreground',

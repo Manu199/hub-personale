@@ -103,7 +103,7 @@ export function SymbolPage() {
                 aria-pressed={range === value}
                 onClick={() => setRange(value)}
                 className={cn(
-                  'rounded-md px-3 py-1 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
+                  'qg-tap rounded-md px-3 py-1 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
                   range === value
                     ? 'bg-primary text-primary-foreground'
                     : 'text-muted-foreground hover:bg-accent',
@@ -121,7 +121,7 @@ export function SymbolPage() {
                 aria-pressed={kind === option.id}
                 onClick={() => setKind(option.id)}
                 className={cn(
-                  'rounded-md px-3 py-1 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
+                  'qg-tap rounded-md px-3 py-1 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
                   kind === option.id
                     ? 'bg-primary text-primary-foreground'
                     : 'text-muted-foreground hover:bg-accent',

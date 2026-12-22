@@ -131,7 +131,7 @@ export function ExpensesPage() {
             aria-selected={view === item.id}
             onClick={() => showView(item.id)}
             className={cn(
-              'relative isolate rounded-md px-3 py-1.5 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
+              'qg-tap relative isolate rounded-md px-3 py-1.5 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
               view === item.id ? 'text-foreground' : 'text-muted-foreground hover:text-foreground',
             )}
           >
@@ -353,7 +353,7 @@ function TrendChart({ trend }: { trend: ExpenseMonth['trend'] }) {
                 title={`${monthLabel(item.month)}: ${formatEuro(item.totalCents)}`}
                 aria-hidden
               />
-              <span className="text-[11px] text-muted-foreground" aria-hidden>
+              <span className="text-xs text-muted-foreground" aria-hidden>
                 {shortMonthLabel(item.month)}
               </span>
             </li>

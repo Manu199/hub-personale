@@ -271,7 +271,7 @@ function EntryForm({ categories, entry }: { categories: Category[]; entry?: Entr
             <Save aria-hidden />
           )}
           Salva
-          <kbd className="ml-1 hidden rounded border px-1 text-[10px] opacity-70 lg:inline">
+          <kbd className="ml-1 hidden rounded border border-current px-1 text-xs lg:inline">
             Ctrl S
           </kbd>
         </Button>
@@ -495,7 +495,7 @@ function ViewTab({
       aria-selected={active}
       onClick={onClick}
       className={cn(
-        'flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium',
+        'qg-tap flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium',
         active ? 'bg-muted text-foreground' : 'text-muted-foreground',
       )}
     >

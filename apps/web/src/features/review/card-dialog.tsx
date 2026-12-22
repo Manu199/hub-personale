@@ -144,7 +144,7 @@ function CardForm({
               aria-checked={kind === value}
               onClick={() => setKind(value)}
               className={cn(
-                'rounded-md px-3 py-1.5 text-sm font-medium',
+                'qg-tap rounded-md px-3 py-1.5 text-sm font-medium',
                 'focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
                 kind === value
                   ? 'bg-card text-foreground shadow-sm dark:bg-background'

@@ -40,7 +40,7 @@ export function SettingsLayout() {
           ref={strip}
           aria-label="Sezioni delle impostazioni"
           data-no-swipe
-          className="scrollbar-none relative -mx-4 overflow-x-auto px-4 md:-mx-8 md:px-8 lg:sticky lg:top-8 lg:mx-0 lg:self-start lg:overflow-visible lg:px-0"
+          className="scrollbar-none relative -mx-4 -my-1.5 overflow-x-auto px-4 py-1.5 md:-mx-8 md:px-8 lg:sticky lg:top-8 lg:mx-0 lg:self-start lg:overflow-visible lg:px-0"
         >
           <ul className="flex w-max gap-1 rounded-lg bg-muted p-1 lg:w-auto lg:flex-col lg:gap-0.5 lg:bg-transparent lg:p-0">
             {SECTIONS.map((section) => (
@@ -49,7 +49,7 @@ export function SettingsLayout() {
                   to={section.to}
                   className={({ isActive }) =>
                     cn(
-                      'block rounded-md px-3 py-1.5 text-sm font-medium whitespace-nowrap transition-colors',
+                      'qg-tap block rounded-md px-3 py-1.5 text-sm font-medium whitespace-nowrap transition-colors',
                       'focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
                       isActive
                         ? 'bg-card text-foreground shadow-sm lg:bg-primary-soft lg:text-sidebar-accent-foreground lg:shadow-none dark:bg-background lg:dark:bg-primary-soft'

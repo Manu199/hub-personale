@@ -3,17 +3,17 @@ import { Link } from 'react-router';
 import type { HomeData } from '@qg/shared';
 import { SCHOOL_KINDS } from '@/features/school/kinds';
 import { useNow } from '@/lib/use-now';
-import { cn } from '@/lib/utils';
 import { agendaItems, type AgendaItem } from './agenda-items';
 
 /**
- * The top of the Home: what happens today, in bright colours, before any widget. Tests of the
+ * The top of the Home: what is on now or still to come today, in bright colours, before any
+ * widget (what is over stays in «Impegni»). Tests of the
  * day get a full red card; the other events a card in their calendar's (or kind's) colour.
  * Tomorrow's tests are announced below, so they are never a surprise.
  */
 export function TodayHighlights({ home }: { home: HomeData }) {
   const now = useNow().getTime();
-  const today = agendaItems(home, 'today');
+  const today = agendaItems(home, 'today').filter((item) => item.endMs > now);
   const tomorrowTests = agendaItems(home, 'tomorrow').filter((item) => item.kind === 'verifica');
   if (today.length === 0 && tomorrowTests.length === 0) return null;
 
@@ -26,18 +26,12 @@ export function TodayHighlights({ home }: { home: HomeData }) {
         <Link
           key={item.key}
           to={`/calendario?data=${home.date}`}
-          className={cn(
-            'flex items-center gap-3 rounded-xl px-4 py-3 transition focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
-            // Once over it steps back to an outline, still fully readable (no faded text).
-            item.endMs <= now
-              ? 'border-2 border-destructive bg-card text-foreground hover:bg-accent'
-              : 'bg-destructive text-status-foreground shadow-md hover:bg-destructive/90',
-          )}
+          className="flex items-center gap-3 rounded-xl bg-destructive px-4 py-3 text-status-foreground shadow-md transition hover:bg-destructive/90 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
         >
           <GraduationCap className="size-7 shrink-0" aria-hidden />
           <span className="min-w-0 flex-1">
             <span className="block text-xs font-semibold tracking-wide uppercase">
-              Verifica oggi{item.endMs <= now ? ' · finita' : ''}
+              Verifica oggi
             </span>
             <span className="block text-lg leading-tight font-bold break-words">{item.title}</span>
           </span>
@@ -48,7 +42,7 @@ export function TodayHighlights({ home }: { home: HomeData }) {
       {others.length > 0 && (
         <ul className="grid gap-2 sm:grid-cols-2">
           {others.map((item) => (
-            <HighlightCard key={item.key} item={item} date={home.date} past={item.endMs <= now} />
+            <HighlightCard key={item.key} item={item} date={home.date} />
           ))}
         </ul>
       )}
@@ -68,22 +62,14 @@ export function TodayHighlights({ home }: { home: HomeData }) {
   );
 }
 
-function HighlightCard({ item, date, past }: { item: AgendaItem; date: string; past: boolean }) {
+function HighlightCard({ item, date }: { item: AgendaItem; date: string }) {
   const Icon = item.kind ? GraduationCap : CalendarDays;
   return (
     <li>
       <Link
         to={`/calendario?data=${date}`}
-        style={
-          past ? { borderColor: item.color } : { backgroundColor: item.color, color: item.onColor }
-        }
-        className={cn(
-          'flex h-full items-center gap-3 rounded-xl px-4 py-2.5 transition focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
-          // Once over it steps back to an outline in its colour, still fully readable.
-          past
-            ? 'border-2 bg-card text-foreground hover:bg-accent'
-            : 'shadow-sm hover:brightness-110',
-        )}
+        style={{ backgroundColor: item.color, color: item.onColor }}
+        className="flex h-full items-center gap-3 rounded-xl px-4 py-2.5 shadow-sm transition hover:brightness-110 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
       >
         <Icon className="size-5 shrink-0" aria-hidden />
         <span className="min-w-0 flex-1">
@@ -91,7 +77,6 @@ function HighlightCard({ item, date, past }: { item: AgendaItem; date: string; p
           <span className="block truncate text-xs">
             {item.kind ? `${SCHOOL_KINDS[item.kind].label} · ` : ''}
             {item.time}
-            {past ? ' · finito' : ''}
             {item.location ? ` · ${item.location}` : ''}
           </span>
         </span>

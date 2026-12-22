@@ -198,7 +198,7 @@ function Sidebar() {
       </button>
       <nav
         aria-label="Sezioni"
-        className="scrollbar-none -mx-1 min-h-0 flex-1 overflow-y-auto px-1 py-0.5"
+        className="scrollbar-none -mx-1 min-h-0 flex-1 overflow-y-auto fade-bottom px-1 pt-0.5"
       >
         <ul className="space-y-0.5">
           {NAV_ITEMS.map(({ to, label, icon: Icon, end, group, shortcut }) => (
@@ -207,7 +207,7 @@ function Sidebar() {
                 (collapsed ? (
                   <div className="mx-2 my-2 border-t" aria-hidden />
                 ) : (
-                  <div className="px-3 pt-5 pb-1.5 text-xs font-medium text-muted-foreground">
+                  <div className="px-3 pt-5 pb-1.5 text-xs font-medium text-muted-foreground [@media(height<62rem)]:pt-3 [@media(height<62rem)]:pb-1">
                     {group}
                   </div>
                 ))}
@@ -221,7 +221,10 @@ function Sidebar() {
                   cn(
                     'group/nav relative isolate flex items-center gap-3 rounded-lg text-sm font-medium transition-colors',
                     'focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
-                    collapsed ? 'size-9 justify-center' : 'px-3 py-2',
+                    collapsed
+                      ? 'size-9 justify-center'
+                      : // Every section in sight on a laptop's shorter screen too.
+                        'px-3 py-2 [@media(height<62rem)]:py-1',
                     isActive
                       ? 'text-sidebar-accent-foreground'
                       : 'text-muted-foreground hover:bg-sidebar-accent/60 hover:text-foreground',
@@ -313,7 +316,7 @@ function MobileHeader() {
     <header className="relative z-20 shrink-0 border-b bg-background pt-[calc(env(safe-area-inset-top)+0.5rem)] md:hidden">
       <div className="flex h-12 items-center justify-between px-4">
         <Logo />
-        <div className="flex items-center gap-1">
+        <div className="flex items-center gap-3">
           <PrivacyToggle />
           <Button variant="ghost" size="icon" aria-label="Cerca" onClick={openCommandPalette}>
             <Search aria-hidden />
@@ -334,7 +337,7 @@ function BottomNav() {
   const tabs = order.flatMap((to) => NAV_ITEMS.find((item) => item.to === to) ?? []);
   const itemClass = (active: boolean) =>
     cn(
-      'relative isolate flex min-h-14 w-full flex-col items-center justify-center gap-0.5 text-xs font-medium transition-colors',
+      'relative isolate flex min-h-14 w-full flex-col items-center justify-center gap-0.5 text-[min(0.75rem,14px)] font-medium transition-colors',
       'focus-visible:bg-accent focus-visible:outline-none',
       active ? 'text-primary' : 'text-muted-foreground',
     );
@@ -346,7 +349,7 @@ function BottomNav() {
       <QGTabIndicator pathname={location.pathname} />
       <ul className="flex">
         {tabs.map(({ to, label, icon: Icon, end }) => (
-          <li key={to} className="flex-1">
+          <li key={to} className="min-w-0 flex-1">
             <NavLink
               to={to}
               end={end ?? false}
@@ -358,7 +361,7 @@ function BottomNav() {
             </NavLink>
           </li>
         ))}
-        <li className="flex-1">
+        <li className="min-w-0 flex-1">
           <button
             type="button"
             className={itemClass(otherActive)}
