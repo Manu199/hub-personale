@@ -3,68 +3,70 @@ import type { DailyWord, WordLanguage } from '@qg/shared';
 /**
  * Words of the day, one per line: `word | meaning | example | Italian translation`; in Punjabi
  * the word is followed by its Latin transcription. New words go at the end of a list.
+ * English and Italian are advanced, Punjabi literary (for native speakers); Spanish is
+ * for learners.
  */
 const EN = `
-serendipity | il trovare qualcosa di bello per caso | We met by pure serendipity on a delayed train. | Ci siamo conosciuti per puro caso su un treno in ritardo.
-to procrastinate | rimandare di continuo | Stop procrastinating and open the book. | Smetti di rimandare e apri il libro.
-thorough | accurato, scrupoloso | She did a thorough check of the code. | Ha fatto un controllo accurato del codice.
-to overcome | superare, vincere (un ostacolo) | He overcame his fear of flying. | Ha superato la paura di volare.
-reliable | affidabile | This old car is surprisingly reliable. | Questa vecchia auto è sorprendentemente affidabile.
-awkward | imbarazzante, goffo | There was an awkward silence. | Ci fu un silenzio imbarazzante.
-to figure out | capire, arrivare a una soluzione | I can't figure out what went wrong. | Non riesco a capire che cosa sia andato storto.
-eventually | alla fine, prima o poi (non «eventualmente») | Eventually the rain stopped. | Alla fine smise di piovere.
-actually | in realtà (non «attualmente») | Actually, I have never been to London. | In realtà non sono mai stato a Londra.
-willing | disposto, pronto a | Are you willing to help? | Sei disposto ad aiutare?
-shortcut | scorciatoia | Learn the keyboard shortcuts. | Impara le scorciatoie da tastiera.
-to achieve | raggiungere, ottenere (un obiettivo) | You can achieve a lot in an hour a day. | Con un'ora al giorno puoi ottenere molto.
-overwhelmed | sopraffatto | I feel overwhelmed by all these emails. | Mi sento sopraffatto da tutte queste email.
-nevertheless | ciò nonostante | It was late; nevertheless, we kept working. | Era tardi; ciò nonostante continuammo a lavorare.
-to look forward to | non vedere l'ora di | I look forward to seeing you. | Non vedo l'ora di vederti.
-insight | intuizione, comprensione profonda | The data gave us a useful insight. | I dati ci hanno dato un'intuizione utile.
-to cope with | affrontare, far fronte a | She copes well with stress. | Affronta bene lo stress.
-deadline | scadenza | The deadline is on Friday. | La scadenza è venerdì.
-commute | tragitto casa-lavoro | My commute takes forty minutes. | Il mio tragitto casa-lavoro dura quaranta minuti.
-to enhance | migliorare, valorizzare | Salt enhances the flavour. | Il sale esalta il sapore.
-flaw | difetto | The plan has one serious flaw. | Il piano ha un difetto serio.
-to rely on | fare affidamento su | You can rely on me. | Puoi contare su di me.
-bias | pregiudizio, distorsione | Every source has some bias. | Ogni fonte ha qualche distorsione.
-to thrive | prosperare, dare il meglio | Some plants thrive in the shade. | Alcune piante prosperano all'ombra.
-threshold | soglia | The alarm goes off above this threshold. | L'allarme scatta sopra questa soglia.
-to struggle | fare fatica, lottare | Many students struggle with maths. | Molti studenti fanno fatica in matematica.
-meaningful | significativo, che ha senso | They had a meaningful conversation. | Hanno avuto una conversazione significativa.
-to acknowledge | riconoscere, ammettere | He acknowledged his mistake. | Ha ammesso il suo errore.
-trade-off | compromesso tra due vantaggi | There is a trade-off between speed and quality. | C'è un compromesso tra velocità e qualità.
-to postpone | rinviare | The match was postponed. | La partita è stata rinviata.
-stubborn | testardo | He's as stubborn as a mule. | È testardo come un mulo.
-to grasp | afferrare, comprendere | It took me a while to grasp the idea. | Ci ho messo un po' ad afferrare l'idea.
-seldom | di rado | She seldom watches television. | Guarda di rado la televisione.
-to wander | vagare, girovagare | We wandered through the old town. | Abbiamo girovagato per la città vecchia.
-resilience | capacità di riprendersi | Resilience can be learned. | La capacità di riprendersi si può imparare.
-to gather | raccogliere, radunare | They gathered around the fire. | Si radunarono attorno al fuoco.
-cheerful | allegro | He is cheerful even on Mondays. | È allegro persino di lunedì.
-to spare | avere in più; risparmiare | Can you spare five minutes? | Hai cinque minuti da dedicarmi?
-dusk | crepuscolo, imbrunire | Bats come out at dusk. | I pipistrelli escono all'imbrunire.
-to mislead | trarre in inganno | The headline misleads the reader. | Il titolo trae in inganno il lettore.
-core | nucleo, parte centrale | Trust is at the core of teamwork. | La fiducia è al centro del lavoro di squadra.
-to foster | favorire, incoraggiare | Good teachers foster curiosity. | I bravi insegnanti incoraggiano la curiosità.
-likelihood | probabilità | The likelihood of rain is low. | La probabilità di pioggia è bassa.
-to dwell on | rimuginare su | Don't dwell on the past. | Non rimuginare sul passato.
-hindsight | il senno di poi | In hindsight, it was a good choice. | Con il senno di poi, è stata una buona scelta.
-to tackle | affrontare (un problema) | Let's tackle the hardest task first. | Affrontiamo prima il compito più difficile.
-ubiquitous | onnipresente | Smartphones are ubiquitous. | Gli smartphone sono onnipresenti.
-to hinder | ostacolare | Noise hinders concentration. | Il rumore ostacola la concentrazione.
-accurate | preciso, esatto | The forecast was accurate. | La previsione era esatta.
-to vanish | svanire, sparire | The cat vanished into the garden. | Il gatto sparì nel giardino.
-wisdom | saggezza | There is wisdom in old proverbs. | C'è saggezza nei vecchi proverbi.
-to strive | impegnarsi, sforzarsi | We strive to improve every day. | Ci sforziamo di migliorare ogni giorno.
-blunt | brusco, diretto; smussato | Let me be blunt: it won't work. | Sarò diretto: non funzionerà.
-to unfold | svolgersi; aprire (ciò che è piegato) | He unfolded the map on the table. | Aprì la mappa sul tavolo.
-sensible | sensato, ragionevole (non «sensibile») | Wear sensible shoes for the walk. | Metti scarpe adatte per la camminata.
-to pretend | fingere (non «pretendere») | The children pretended to be asleep. | I bambini fingevano di dormire.
-ordinary | comune, normale | It began as an ordinary day. | Iniziò come un giorno qualunque.
-to borrow | prendere in prestito | May I borrow your pen? | Posso prendere in prestito la tua penna?
-to lend | prestare, dare in prestito | Could you lend me ten euros? | Potresti prestarmi dieci euro?
-gratitude | gratitudine | She wrote a letter of gratitude. | Scrisse una lettera di gratitudine.
+to obfuscate | rendere volutamente oscuro, confondere | The report obfuscates who made the decision. | Il rapporto rende volutamente oscuro chi abbia preso la decisione.
+perfunctory | fatto per dovere, senza cura | He gave the contract a perfunctory glance. | Diede al contratto un'occhiata distratta.
+to equivocate | parlare in modo ambiguo per non esporsi | Asked about the layoffs, she equivocated. | Interrogata sui licenziamenti, rispose in modo ambiguo.
+sycophant | adulatore servile | The king was surrounded by sycophants. | Il re era circondato da adulatori.
+recalcitrant | ribelle, che rifiuta di obbedire | The teacher faced a recalcitrant class. | L'insegnante affrontò una classe ribelle.
+inchoate | appena abbozzato, non ancora formato | Her plans were still inchoate. | I suoi piani erano ancora in embrione.
+quixotic | idealista e irrealizzabile | It was a quixotic attempt to end all wars. | Fu un tentativo donchisciottesco di mettere fine a tutte le guerre.
+obdurate | inflessibile, sordo alle ragioni altrui | The committee remained obdurate. | La commissione rimase inflessibile.
+pernicious | dannoso in modo lento e subdolo | Rumours can have a pernicious effect. | Le dicerie possono avere un effetto subdolamente dannoso.
+lugubrious | triste in modo esagerato, lugubre | He announced it in a lugubrious voice. | Lo annunciò con voce lugubre.
+to exacerbate | peggiorare, inasprire | Panic only exacerbated the crisis. | Il panico non fece che inasprire la crisi.
+ineffable | che non si può esprimere a parole | She felt an ineffable sense of peace. | Provò un indicibile senso di pace.
+truculent | aggressivo, pronto allo scontro (non «truculento») | A truculent customer demanded his money back. | Un cliente aggressivo pretese il rimborso.
+to assuage | placare, alleviare | Nothing could assuage his guilt. | Nulla poteva placare il suo senso di colpa.
+pusillanimous | vile, senza coraggio | It was a pusillanimous retreat. | Fu una ritirata da vili.
+circumlocution | giro di parole | After much circumlocution, he said no. | Dopo tanti giri di parole, disse di no.
+to excoriate | criticare con estrema durezza | Critics excoriated the film. | I critici stroncarono il film.
+fastidious | esigente, pignolo (non «fastidioso») | He is fastidious about punctuation. | È pignolo sulla punteggiatura.
+perspicacious | perspicace, che vede a fondo | A perspicacious reader will spot the clue. | Un lettore perspicace noterà l'indizio.
+to vacillate | tentennare, oscillare tra due scelte | She vacillated between the two offers. | Tentennò tra le due offerte.
+munificent | molto generoso | A munificent donor paid for the library. | Un donatore munifico pagò la biblioteca.
+soporific | che fa venire sonno | The lecture was soporific. | La lezione era soporifera.
+to abrogate | abolire formalmente | The treaty was abrogated in 1936. | Il trattato fu abrogato nel 1936.
+intransigent | che non accetta compromessi | Both sides were intransigent. | Entrambe le parti erano intransigenti.
+mendacity | tendenza a mentire, falsità | His mendacity finally cost him his job. | La sua falsità alla fine gli costò il posto.
+to ameliorate | migliorare una situazione cattiva | New laws ameliorated working conditions. | Nuove leggi migliorarono le condizioni di lavoro.
+egregious | clamoroso in senso negativo (non «egregio») | It was an egregious error. | Fu un errore madornale.
+taciturn | taciturno, di poche parole | The guide was a taciturn man. | La guida era un uomo di poche parole.
+to elucidate | chiarire, spiegare | Could you elucidate that last point? | Potrebbe chiarire quest'ultimo punto?
+insidious | insidioso, che agisce di nascosto | Rust is an insidious enemy. | La ruggine è un nemico insidioso.
+vicarious | vissuto attraverso un'altra persona | He took vicarious pleasure in her success. | Godeva del successo di lei come se fosse suo.
+to mollify | calmare, rabbonire | The apology did not mollify her. | Le scuse non la rabbonirono.
+spurious | falso, privo di fondamento | The argument rests on spurious data. | L'argomentazione si basa su dati infondati.
+ostensibly | in apparenza, stando a ciò che si dichiara | He came ostensibly to help. | Venne, almeno in apparenza, per aiutare.
+querulous | lamentoso | A querulous voice called from upstairs. | Una voce lamentosa chiamò dal piano di sopra.
+to repudiate | respingere, rinnegare | She repudiated her earlier views. | Rinnegò le sue opinioni di un tempo.
+idiosyncratic | del tutto personale, singolare | His filing system is idiosyncratic. | Il suo sistema di archiviazione è tutto suo.
+acrimony | astio, asprezza | The meeting ended in acrimony. | La riunione finì con parole aspre.
+to inculcate | inculcare con la ripetizione | They inculcated a love of reading in us. | Ci inculcarono l'amore per la lettura.
+evanescent | che svanisce presto | The rainbow was beautiful but evanescent. | L'arcobaleno era bello ma evanescente.
+dilatory | che tira per le lunghe | He used dilatory tactics to delay the trial. | Usò tattiche dilatorie per ritardare il processo.
+sanguine | ottimista, fiducioso (non «sanguigno») | She is sanguine about the future. | È fiduciosa riguardo al futuro.
+to disparage | sminuire, denigrare | Don't disparage your own work. | Non sminuire il tuo lavoro.
+implacable | che non si lascia placare | They had become implacable enemies. | Erano diventati nemici implacabili.
+juxtaposition | accostamento per contrasto | The juxtaposition of old and new works well. | L'accostamento di vecchio e nuovo funziona bene.
+to prevaricate | rispondere in modo evasivo (non «prevaricare») | Stop prevaricating and answer me. | Smetti di essere evasivo e rispondimi.
+surreptitious | fatto di nascosto | He took a surreptitious look at his phone. | Diede di nascosto un'occhiata al telefono.
+magnanimous | generoso, soprattutto con chi ha perso | She was magnanimous in victory. | Fu magnanima nella vittoria.
+to corroborate | confermare con altre prove | Two witnesses corroborated his story. | Due testimoni confermarono la sua versione.
+anachronistic | fuori dal proprio tempo | The dress code feels anachronistic. | Quelle regole sull'abbigliamento sembrano anacronistiche.
+esoteric | comprensibile a pochi | He writes about esoteric branches of maths. | Scrive di rami della matematica noti a pochi.
+to galvanize | scuotere e spingere all'azione | The speech galvanized the crowd. | Il discorso scosse la folla.
+parochial | di vedute ristrette, provinciale | It is a parochial view of history. | È una visione provinciale della storia.
+veracity | veridicità | Nobody questioned the veracity of the letter. | Nessuno mise in dubbio la veridicità della lettera.
+to supplant | soppiantare | Streaming has supplanted DVDs. | Lo streaming ha soppiantato i DVD.
+conundrum | dilemma, rompicapo | We face an ethical conundrum. | Siamo di fronte a un dilemma etico.
+bellicose | bellicoso | The bellicose tone alarmed the diplomats. | Il tono bellicoso allarmò i diplomatici.
+to eschew | evitare di proposito, rifuggire | He eschews social media. | Rifugge dai social.
+incontrovertible | inconfutabile | They found incontrovertible proof. | Trovarono una prova inconfutabile.
+zeitgeist | spirito del tempo | The song captured the zeitgeist of the sixties. | La canzone colse lo spirito degli anni Sessanta.
 `;
 
 const ES = `
@@ -131,129 +133,130 @@ atreverse | osare | No me atrevo a saltar. | Non oso saltare.
 `;
 
 const IT = `
-acume | finezza e prontezza d'ingegno | Ha risolto il caso con grande acume.
-alacre | pronto e svelto nell'agire | Un lavoratore alacre finisce prima del tempo.
-ameno | piacevole, che dà serenità | Ci fermammo in un luogo ameno, vicino al ruscello.
-apotropaico | che allontana il malocchio o gli influssi maligni | Il cornetto rosso ha un valore apotropaico.
-atavico | che viene dagli antenati, antichissimo | Quella del buio è una paura atavica.
-beffardo | che si prende gioco con scherno | Mi guardò con un sorriso beffardo.
-blando | debole, delicato | Fu una punizione piuttosto blanda.
-bislacco | strano e un po' sconclusionato | Ebbe un'idea bislacca, ma funzionò.
-cogente | che obbliga, stringente | Non c'è una ragione cogente per rimandare.
-congettura | ipotesi fondata su indizi, non dimostrata | È solo una congettura, mancano le prove.
-desueto | non più in uso | Il telegramma è un mezzo desueto.
-diatriba | discussione lunga e aspra | La diatriba tra i vicini dura da anni.
-dirimere | risolvere definitivamente (una lite, un dubbio) | Il giudice ha il compito di dirimere la controversia.
-ecumenico | universale; che cerca di unire posizioni diverse | Fece un discorso ecumenico che accontentò tutti.
-effimero | che dura pochissimo | La fama può essere effimera.
-encomiabile | degno di lode | Ha mostrato un impegno encomiabile.
-epitome | esempio che riassume in sé una qualità | Quella villa è l'epitome dell'eleganza.
-esimere | liberare da un obbligo | Non posso esimermi dal ringraziarvi.
-facondia | facilità ed eleganza nel parlare | L'avvocato era noto per la sua facondia.
-fallace | che trae in inganno, illusorio | È un ragionamento fallace: la premessa è sbagliata.
-foriero | che annuncia qualcosa in arrivo | Nubi nere, foriere di tempesta.
-fugace | che passa in fretta | Si scambiarono uno sguardo fugace.
-garrulo | che cinguetta; allegro e chiacchierone | Un gruppo garrulo di studenti riempì il tram.
-icastico | che rappresenta con efficacia, in poche parole | Con una frase icastica descrisse tutta la situazione.
-idiosincrasia | forte avversione personale | Ha un'idiosincrasia per le riunioni lunghe.
-imperituro | che non morirà mai | Gli dobbiamo una gratitudine imperitura.
-ineluttabile | che non si può evitare | Il cambiamento era ormai ineluttabile.
-inveterato | radicato da molto tempo | È un fumatore inveterato.
-iperbole | esagerazione voluta | «Muoio di fame» è un'iperbole.
-lapalissiano | così evidente da essere ovvio | È una verità lapalissiana: se piove, ci si bagna.
-lapidario | conciso e solenne, come inciso nella pietra | La sua risposta fu lapidaria: «No».
-laconico | che usa pochissime parole | Mi rispose con un laconico «vedremo».
-mellifluo | di una dolcezza falsa | Parlava con un tono mellifluo.
-mendace | bugiardo, falso | Il testimone rilasciò una dichiarazione mendace.
-meticoloso | attento a ogni minimo dettaglio | È meticoloso nel tenere i conti.
-nefasto | che porta sventura, dannoso | La siccità ebbe effetti nefasti sul raccolto.
-nitido | chiaro, ben definito | Conservo un ricordo nitido di quel giorno.
-obsoleto | superato, invecchiato | Il programma è ormai obsoleto.
-ossimoro | accostamento di due parole opposte | «Silenzio assordante» è un ossimoro.
-palinsesto | programma delle trasmissioni; pergamena riscritta | Il nuovo palinsesto parte a settembre.
-panacea | rimedio per tutti i mali | La tecnologia non è la panacea di ogni problema.
-paradigma | modello di riferimento | Quella scoperta cambiò il paradigma della fisica.
-parsimonia | uso misurato, moderazione nello spendere | Usa il sale con parsimonia.
-pedissequo | che imita senza alcuna originalità | È una copia pedissequa dell'originale.
-perentorio | che non ammette repliche | Ricevette un ordine perentorio.
-perspicace | che capisce a fondo e in fretta | Una domanda perspicace sorprese il relatore.
-pleonastico | superfluo, di troppo | «A me mi» contiene un pronome pleonastico.
-procrastinare | rimandare a un altro momento | Non possiamo procrastinare ancora la decisione.
-prolisso | troppo lungo nel parlare o nello scrivere | Il tema è corretto ma prolisso.
-propedeutico | che prepara a studi successivi | Il corso di base è propedeutico a quello avanzato.
-redivivo | tornato in vita o riapparso dopo molto tempo | Ecco il redivivo: non ti vedevo da anni!
-refrattario | che resiste; insensibile a qualcosa | È refrattario a ogni consiglio.
-reticente | che evita di dire ciò che sa | Il testimone apparve reticente.
-sagace | acuto, dotato di intuito | Un commento sagace fece ridere tutti.
-sinestesia | unione di sensazioni di sensi diversi | «Colore caldo» è una sinestesia.
-solerte | che lavora con cura e prontezza | Un'impiegata solerte trovò subito la pratica.
-tergiversare | prendere tempo con scuse per non decidere | Smetti di tergiversare e rispondi.
-ubiquo | che si trova in più luoghi insieme | Lo smartphone è diventato un oggetto ubiquo.
-velleitario | che mira a ciò che non può raggiungere | È un progetto velleitario, senza fondi né tempo.
-vetusto | molto antico, venerabile | Entrammo in un vetusto palazzo del Trecento.
+abulico | privo di volontà e d'iniziativa | Dopo la sconfitta divenne abulico e svogliato.
+acribia | scrupolo estremo nella ricerca | Ha ricostruito i fatti con acribia da filologo.
+adamantino | puro e saldissimo, come il diamante | Era un uomo di onestà adamantina.
+adusto | bruciato dal sole, inaridito | Attraversammo una pianura adusta e senza alberi.
+afflato | ispirazione, soffio creativo | Nei suoi versi manca ogni afflato poetico.
+albagia | superbia piena di boria | Trattava tutti con insopportabile albagia.
+algido | gelido, anche nei modi | Ci accolse con un'algida cortesia.
+anodino | che non prende posizione, insignificante | Il comunicato era vago e anodino.
+apodittico | che si presenta come certo, senza bisogno di prove | Parla sempre in tono apodittico.
+aporia | problema logico senza via d'uscita | Il suo ragionamento sfocia in un'aporia.
+ascoso | nascosto (letterario) | Nel testo c'è un significato ascoso.
+atarassia | serenità di chi non si lascia turbare | Gli epicurei cercavano l'atarassia.
+callido | astuto, scaltro (letterario) | Con callida pazienza ottenne ciò che voleva.
+cachinno | risata sguaiata e beffarda | Un cachinno interruppe l'oratore.
+capzioso | ingannevole, fatto per trarre in errore | Era una domanda capziosa, un vero tranello.
+caustico | sarcastico e pungente | Il critico chiuse con una battuta caustica.
+chiosa | nota che spiega un passo; commento | Aggiunse una chiosa a margine del testo.
+concione | discorso pubblico enfatico | Ci toccò ascoltare un'interminabile concione.
+crasi | fusione di due elementi in uno | «Smog» è una crasi di «smoke» e «fog».
+deliquio | svenimento | Alla notizia cadde in deliquio.
+delibare | assaggiare appena; trattare di sfuggita | Delibò il vino prima di servirlo.
+desumere | ricavare per ragionamento | Dal tono desumo che non sei d'accordo.
+diuturno | che dura a lungo nel tempo | È il frutto di una fatica diuturna.
+elucubrazione | riflessione lunga e troppo complicata | Lascia perdere queste elucubrazioni e agisci.
+epigono | imitatore di un maestro, privo di originalità | Fu solo un modesto epigono di Leopardi.
+ermeneutica | arte di interpretare i testi | L'ermeneutica biblica ha una lunga storia.
+esiziale | che porta alla rovina | Quell'errore fu esiziale per l'azienda.
+espungere | togliere da un testo | L'editore espunse due capitoli.
+eziologia | studio delle cause, soprattutto delle malattie | L'eziologia del disturbo resta ignota.
+fedifrago | che tradisce i patti | L'alleato fedifrago passò al nemico.
+ferale | che porta morte o lutto | La ferale notizia giunse all'alba.
+fescennino | licenzioso e mordace | Recitarono versi fescennini durante il banchetto.
+gaglioffo | buono a nulla, furfante | Quel gaglioffo si è fatto prestare altri soldi.
+icastica | arte di rappresentare la realtà con immagini vive | La sua prosa è un esempio di icastica.
+ierocratico | che riguarda il potere dei sacerdoti | L'antico Egitto ebbe tratti ierocratici.
+improbo | faticosissimo e poco gratificante | Riordinare l'archivio fu una fatica improba.
+inane | inutile, vano | Fu un tentativo inane di salvare la nave.
+infingardo | pigro che finge per evitare la fatica | Era troppo infingardo per ammettere la sua pigrizia.
+iattanza | arroganza ostentata | Rispose con iattanza ai suoi avversari.
+irrefragabile | che non si può confutare | Portò in aula una prova irrefragabile.
+lubrico | scivoloso; indecente | Si era messo su un terreno lubrico.
+luculliano | sontuoso e abbondante (di un pasto) | Ci offrirono una cena luculliana.
+maieutica | metodo di Socrate: far nascere la verità con le domande | Il professore insegna con l'arte della maieutica.
+mefitico | che manda un odore malsano | Dalla palude saliva un'aria mefitica.
+nequizia | malvagità | Il romanzo racconta la nequizia dei potenti.
+nugatorio | futile, privo di valore | Perse la causa per un cavillo nugatorio.
+obnubilare | annebbiare la mente o i sensi | La rabbia gli obnubilò il giudizio.
+obliterare | cancellare; annullare con un timbro | Il tempo ha obliterato l'iscrizione.
+palingenesi | rinnovamento totale | Dopo la guerra si sperava in una palingenesi.
+peregrino | strano, singolare | L'ipotesi non è del tutto peregrina.
+pervicace | ostinato, soprattutto nell'errore | Insiste con pervicace testardaggine.
+prodromo | segno che annuncia un fenomeno | Quei tumulti furono i prodromi della rivoluzione.
+prosopopea | aria di importanza eccessiva | Parla con la prosopopea di un ministro.
+sicumera | sicurezza ostentata e presuntuosa | Affermò con sicumera una sciocchezza.
+sinecura | incarico ben pagato e senza fatica | Quel posto era una vera sinecura.
+sussiego | contegno sostenuto e altezzoso | Salutò gli invitati con sussiego.
+temperie | clima culturale di un'epoca | L'opera riflette la temperie romantica.
+tetragono | che resiste fermo a ogni colpo | Rimase tetragono alle pressioni.
+ultroneo | non pertinente, che va oltre il necessario | Il giudice ritenne ultronea la richiesta.
+vaniloquio | discorso vuoto e inutile | Il dibattito si ridusse a un vaniloquio.
+vellicare | solleticare, stuzzicare | Sa vellicare la vanità dei lettori.
 `;
 
 const PA = `
-ਸਤ ਸ੍ਰੀ ਅਕਾਲ | sat srī akāl | saluto: «vero è l'Eterno» (si usa per ciao e arrivederci) | ਸਤ ਸ੍ਰੀ ਅਕਾਲ, ਤੁਸੀਂ ਕਿਵੇਂ ਹੋ? | Salve, come sta?
-ਪਾਣੀ | pāṇī | acqua | ਮੈਨੂੰ ਪਾਣੀ ਚਾਹੀਦਾ ਹੈ। | Ho bisogno di acqua.
-ਘਰ | ghar | casa | ਮੈਂ ਘਰ ਜਾ ਰਿਹਾ ਹਾਂ। | Sto andando a casa (parla un uomo).
-ਮਾਂ | mā̃ | mamma | ਮੇਰੀ ਮਾਂ ਘਰ ਹੈ। | Mia mamma è a casa.
-ਪਿਤਾ | pitā | padre | ਮੇਰੇ ਪਿਤਾ ਜੀ ਕੰਮ ਕਰਦੇ ਹਨ। | Mio padre lavora.
-ਭਰਾ | bharā | fratello | ਇਹ ਮੇਰਾ ਭਰਾ ਹੈ। | Questo è mio fratello.
-ਭੈਣ | bhaiṇ | sorella | ਮੇਰੀ ਇੱਕ ਭੈਣ ਹੈ। | Ho una sorella.
-ਦੋਸਤ | dost | amico | ਉਹ ਮੇਰਾ ਦੋਸਤ ਹੈ। | Lui è mio amico.
-ਧੰਨਵਾਦ | dhannvād | grazie | ਤੁਹਾਡਾ ਬਹੁਤ ਧੰਨਵਾਦ। | La ringrazio molto.
-ਹਾਂ | hā̃ | sì | ਹਾਂ ਜੀ, ਮੈਂ ਆਵਾਂਗਾ। | Sì, verrò (parla un uomo).
-ਨਹੀਂ | nahī̃ | no, non | ਮੈਨੂੰ ਨਹੀਂ ਪਤਾ। | Non lo so.
-ਰੋਟੀ | roṭī | pane piatto; per estensione, pasto | ਰੋਟੀ ਖਾ ਲਓ। | Mangiate!
-ਦੁੱਧ | duddh | latte | ਬੱਚਾ ਦੁੱਧ ਪੀਂਦਾ ਹੈ। | Il bambino beve il latte.
-ਚਾਹ | chāh | tè; anche desiderio | ਕੀ ਤੁਸੀਂ ਚਾਹ ਪੀਓਗੇ? | Beve un tè?
-ਕਿਤਾਬ | kitāb | libro | ਇਹ ਕਿਤਾਬ ਚੰਗੀ ਹੈ। | Questo libro è bello.
-ਸਕੂਲ | sakūl | scuola (dall'inglese «school») | ਬੱਚੇ ਸਕੂਲ ਜਾਂਦੇ ਹਨ। | I bambini vanno a scuola.
-ਸੂਰਜ | sūraj | sole | ਸੂਰਜ ਚੜ੍ਹ ਗਿਆ ਹੈ। | Il sole è sorto.
-ਚੰਦ | chand | luna | ਅੱਜ ਚੰਦ ਪੂਰਾ ਹੈ। | Oggi la luna è piena.
-ਤਾਰਾ | tārā | stella | ਉਹ ਤਾਰਾ ਚਮਕਦਾ ਹੈ। | Quella stella brilla.
-ਦਿਲ | dil | cuore | ਮੇਰਾ ਦਿਲ ਖੁਸ਼ ਹੈ। | Il mio cuore è felice.
-ਅੱਖ | akkh | occhio | ਮੇਰੀ ਅੱਖ ਲਾਲ ਹੈ। | Il mio occhio è rosso.
-ਹੱਥ | hatth | mano | ਹੱਥ ਧੋ ਲਓ। | Lavatevi le mani.
-ਸਿਰ | sir | testa | ਮੇਰਾ ਸਿਰ ਦੁਖਦਾ ਹੈ। | Mi fa male la testa.
-ਅੱਜ | ajj | oggi | ਅੱਜ ਸੋਮਵਾਰ ਹੈ। | Oggi è lunedì.
-ਕੱਲ੍ਹ | kallh | domani, ma anche ieri: lo dice il verbo | ਮੈਂ ਕੱਲ੍ਹ ਆਵਾਂਗਾ। | Verrò domani (parla un uomo).
-ਰਾਤ | rāt | notte | ਰਾਤ ਠੰਢੀ ਹੈ। | La notte è fredda.
-ਦਿਨ | din | giorno | ਅੱਜ ਚੰਗਾ ਦਿਨ ਹੈ। | Oggi è una bella giornata.
-ਸਵੇਰ | saver | mattina | ਸਵੇਰ ਹੋ ਗਈ ਹੈ। | È mattina.
-ਸ਼ਾਮ | shām | sera | ਅਸੀਂ ਸ਼ਾਮ ਨੂੰ ਮਿਲਾਂਗੇ। | Ci incontreremo di sera.
-ਕੰਮ | kamm | lavoro | ਮੈਨੂੰ ਬਹੁਤ ਕੰਮ ਹੈ। | Ho molto lavoro.
-ਖੇਤ | khet | campo coltivato | ਕਿਸਾਨ ਖੇਤ ਵਿੱਚ ਹੈ। | Il contadino è nel campo.
-ਪਿੰਡ | piṇḍ | villaggio, paese d'origine | ਮੇਰਾ ਪਿੰਡ ਛੋਟਾ ਹੈ। | Il mio villaggio è piccolo.
-ਸ਼ਹਿਰ | shahir | città | ਇਹ ਸ਼ਹਿਰ ਵੱਡਾ ਹੈ। | Questa città è grande.
-ਪੰਜਾਬ | panjāb | Punjab, «cinque acque»: la terra dei cinque fiumi | ਪੰਜਾਬ ਬਹੁਤ ਸੋਹਣਾ ਹੈ। | Il Punjab è molto bello.
-ਦਰਿਆ | dariā | fiume | ਦਰਿਆ ਡੂੰਘਾ ਹੈ। | Il fiume è profondo.
-ਮੀਂਹ | mī̃h | pioggia | ਮੀਂਹ ਪੈ ਰਿਹਾ ਹੈ। | Sta piovendo.
-ਹਵਾ | havā | vento, aria | ਅੱਜ ਹਵਾ ਤੇਜ਼ ਹੈ। | Oggi il vento è forte.
-ਰੁੱਖ | rukkh | albero | ਇਹ ਰੁੱਖ ਪੁਰਾਣਾ ਹੈ। | Questo albero è vecchio.
-ਫੁੱਲ | phull | fiore | ਫੁੱਲ ਲਾਲ ਹੈ। | Il fiore è rosso.
-ਕੁੱਤਾ | kuttā | cane | ਕੁੱਤਾ ਸੌਂ ਰਿਹਾ ਹੈ। | Il cane sta dormendo.
-ਬਿੱਲੀ | billī | gatto | ਬਿੱਲੀ ਦੁੱਧ ਪੀਂਦੀ ਹੈ। | Il gatto beve il latte.
-ਖੁਸ਼ੀ | khushī | felicità, gioia | ਮੈਨੂੰ ਬਹੁਤ ਖੁਸ਼ੀ ਹੋਈ। | Mi ha fatto molto piacere.
-ਪਿਆਰ | piār | amore, affetto | ਮਾਂ ਦਾ ਪਿਆਰ ਵੱਡਾ ਹੈ। | L'amore di una mamma è grande.
-ਸੱਚ | sachch | verità | ਸੱਚ ਬੋਲੋ। | Dite la verità.
-ਨਾਂ | nā̃ | nome | ਤੁਹਾਡਾ ਨਾਂ ਕੀ ਹੈ? | Come si chiama?
-ਭਾਸ਼ਾ | bhāshā | lingua (che si parla) | ਪੰਜਾਬੀ ਮੇਰੀ ਭਾਸ਼ਾ ਹੈ। | Il punjabi è la mia lingua.
-ਸੋਹਣਾ | sohṇā | bello | ਇਹ ਘਰ ਸੋਹਣਾ ਹੈ। | Questa casa è bella.
-ਵੱਡਾ | vaḍḍā | grande; anche maggiore d'età | ਉਹ ਮੇਰਾ ਵੱਡਾ ਭਰਾ ਹੈ। | Lui è il mio fratello maggiore.
-ਛੋਟਾ | chhoṭā | piccolo | ਕਮਰਾ ਛੋਟਾ ਹੈ। | La stanza è piccola.
-ਨਵਾਂ | navā̃ | nuovo | ਮੇਰਾ ਫ਼ੋਨ ਨਵਾਂ ਹੈ। | Il mio telefono è nuovo.
-ਗਰਮ | garam | caldo | ਚਾਹ ਗਰਮ ਹੈ। | Il tè è caldo.
-ਠੰਢਾ | ṭhaṇḍhā | freddo | ਪਾਣੀ ਠੰਢਾ ਹੈ। | L'acqua è fredda.
-ਲੂਣ | lūṇ | sale | ਦਾਲ ਵਿੱਚ ਲੂਣ ਘੱਟ ਹੈ। | Nelle lenticchie c'è poco sale.
-ਖੰਡ | khaṇḍ | zucchero | ਚਾਹ ਵਿੱਚ ਖੰਡ ਪਾਓ। | Mettete lo zucchero nel tè.
-ਸਮਾਂ | samā̃ | tempo (che passa) | ਮੇਰੇ ਕੋਲ ਸਮਾਂ ਨਹੀਂ ਹੈ। | Non ho tempo.
-ਰਾਹ | rāh | strada, cammino | ਇਹ ਰਾਹ ਲੰਮਾ ਹੈ। | Questa strada è lunga.
-ਦਰਵਾਜ਼ਾ | darvāzā | porta | ਦਰਵਾਜ਼ਾ ਬੰਦ ਕਰੋ। | Chiudete la porta.
-ਗੱਡੀ | gaḍḍī | automobile, veicolo | ਗੱਡੀ ਤੇਜ਼ ਚੱਲਦੀ ਹੈ। | L'auto va veloce.
-ਸੇਵਾ | sevā | servizio disinteressato agli altri | ਸੇਵਾ ਕਰਨੀ ਚੰਗੀ ਗੱਲ ਹੈ। | Aiutare gli altri è una cosa buona.
-ਚੜ੍ਹਦੀ ਕਲਾ | chaṛhdī kalā | spirito sempre alto, ottimismo anche nelle difficoltà | ਚੜ੍ਹਦੀ ਕਲਾ ਵਿੱਚ ਰਹੋ। | Restate sempre di buon animo.
+ਅਲੌਕਿਕ | alaukik | ultraterreno, fuori dal mondo ordinario | ਉਸ ਦੀ ਆਵਾਜ਼ ਵਿੱਚ ਅਲੌਕਿਕ ਮਿਠਾਸ ਸੀ। | Nella sua voce c'era una dolcezza ultraterrena.
+ਅਕ੍ਰਿਤਘਣ | akritghaṇ | ingrato, che dimentica il bene ricevuto | ਅਕ੍ਰਿਤਘਣ ਮਨੁੱਖ ਕਿਸੇ ਦਾ ਮਿੱਤਰ ਨਹੀਂ ਹੁੰਦਾ। | L'ingrato non è amico di nessuno.
+ਅਭੇਦ | abhed | fuso in una cosa sola, indistinto | ਬੂੰਦ ਸਮੁੰਦਰ ਵਿੱਚ ਅਭੇਦ ਹੋ ਗਈ। | La goccia si fuse con il mare.
+ਅੰਤਰਮੁਖੀ | antarmukhī | introverso, rivolto all'interno | ਉਹ ਬਚਪਨ ਤੋਂ ਹੀ ਅੰਤਰਮੁਖੀ ਹੈ। | È introverso fin dall'infanzia.
+ਆਤਮਸਾਤ | ātamsāt | assimilato, fatto proprio | ਉਸ ਨੇ ਨਵੇਂ ਵਿਚਾਰ ਆਤਮਸਾਤ ਕਰ ਲਏ। | Ha fatto proprie le nuove idee.
+ਇਕਾਗਰਤਾ | ikāgartā | concentrazione profonda | ਪੜ੍ਹਾਈ ਲਈ ਇਕਾਗਰਤਾ ਜ਼ਰੂਰੀ ਹੈ। | Per studiare serve concentrazione.
+ਉਪਰਾਮਤਾ | uparāmtā | distacco malinconico, disaffezione | ਉਸ ਦੇ ਮਨ ਉੱਤੇ ਉਪਰਾਮਤਾ ਛਾ ਗਈ। | Sul suo animo calò un malinconico distacco.
+ਉਤਕੰਠਾ | utkaṇṭhā | desiderio ardente, attesa impaziente | ਪਾਠਕ ਦੇ ਮਨ ਵਿੱਚ ਉਤਕੰਠਾ ਪੈਦਾ ਹੁੰਦੀ ਹੈ। | Nel lettore nasce un'attesa impaziente.
+ਸੰਵੇਦਨਸ਼ੀਲਤਾ | sanvedanshīltā | sensibilità d'animo | ਕਵੀ ਦੀ ਸੰਵੇਦਨਸ਼ੀਲਤਾ ਹਰ ਸਤਰ ਵਿੱਚ ਦਿਸਦੀ ਹੈ। | La sensibilità del poeta si vede in ogni verso.
+ਸਹਿਹੋਂਦ | sahihond | coesistenza | ਸ਼ਾਂਤੀ ਲਈ ਸਹਿਹੋਂਦ ਜ਼ਰੂਰੀ ਹੈ। | Per la pace è necessaria la coesistenza.
+ਸਰਬਵਿਆਪਕ | sarabviāpak | onnipresente, che pervade tutto | ਪਰਮਾਤਮਾ ਸਰਬਵਿਆਪਕ ਹੈ। | Dio è onnipresente.
+ਸਮਰਪਣ | samarpaṇ | dedizione totale | ਉਸ ਨੇ ਪੂਰੇ ਸਮਰਪਣ ਨਾਲ ਕੰਮ ਕੀਤਾ। | Lavorò con totale dedizione.
+ਸੁਹਜ | suhaj | senso del bello, bellezza estetica | ਇਸ ਕਵਿਤਾ ਦਾ ਸੁਹਜ ਵਿਲੱਖਣ ਹੈ। | La bellezza di questa poesia è singolare.
+ਸਿਰਜਣਾ | sirjaṇā | creazione (artistica) | ਸਾਹਿਤ ਦੀ ਸਿਰਜਣਾ ਸੌਖਾ ਕੰਮ ਨਹੀਂ। | Creare letteratura non è un compito facile.
+ਸੰਕੀਰਣ | saṅkīraṇ | ristretto, di vedute limitate | ਸੰਕੀਰਣ ਸੋਚ ਤਰੱਕੀ ਰੋਕਦੀ ਹੈ। | La mentalità ristretta blocca il progresso.
+ਸਹਿਣਸ਼ੀਲਤਾ | sahiṇshīltā | tolleranza, capacità di sopportare | ਸਹਿਣਸ਼ੀਲਤਾ ਕਮਜ਼ੋਰੀ ਨਹੀਂ ਹੈ। | La tolleranza non è debolezza.
+ਸ਼ਨਾਖ਼ਤ | shanākhat | identificazione, riconoscimento | ਗਵਾਹ ਨੇ ਚੋਰ ਦੀ ਸ਼ਨਾਖ਼ਤ ਕੀਤੀ। | Il testimone identificò il ladro.
+ਹਉਮੈ | haumai | ego, attaccamento all'io (termine del Gurbani) | ਹਉਮੈ ਮਨੁੱਖ ਨੂੰ ਅੰਨ੍ਹਾ ਕਰ ਦਿੰਦੀ ਹੈ। | L'ego acceca l'uomo.
+ਹਲੀਮੀ | halīmī | umiltà, mitezza | ਉਹ ਸਭ ਨਾਲ ਹਲੀਮੀ ਨਾਲ ਬੋਲਦਾ ਹੈ। | Parla con tutti con umiltà.
+ਕਰੁਣਾ | karuṇā | compassione | ਉਸ ਦੀਆਂ ਅੱਖਾਂ ਵਿੱਚ ਕਰੁਣਾ ਸੀ। | Nei suoi occhi c'era compassione.
+ਕਿਆਸਅਰਾਈ | kiāsarāī | congettura, speculazione | ਅਖ਼ਬਾਰਾਂ ਵਿੱਚ ਕਿਆਸਅਰਾਈ ਜਾਰੀ ਹੈ। | Sui giornali continuano le congetture.
+ਖ਼ਸਲਤ | khaslat | indole, natura di una persona | ਬੰਦੇ ਦੀ ਖ਼ਸਲਤ ਛੇਤੀ ਨਹੀਂ ਬਦਲਦੀ। | L'indole di una persona non cambia in fretta.
+ਖ਼ੁਦਮੁਖ਼ਤਿਆਰੀ | khudmukhtiārī | autonomia, indipendenza | ਸੂਬੇ ਨੇ ਖ਼ੁਦਮੁਖ਼ਤਿਆਰੀ ਦੀ ਮੰਗ ਕੀਤੀ। | La regione chiese l'autonomia.
+ਗ਼ੈਰਤ | ghairat | senso dell'onore, amor proprio | ਉਸ ਦੀ ਗ਼ੈਰਤ ਨੇ ਝੁਕਣਾ ਕਬੂਲ ਨਾ ਕੀਤਾ। | Il suo amor proprio non accettò di piegarsi.
+ਗੁਰਬਤ | gurbat | povertà, miseria | ਉਸ ਦਾ ਬਚਪਨ ਗੁਰਬਤ ਵਿੱਚ ਬੀਤਿਆ। | La sua infanzia trascorse nella miseria.
+ਘਾਲਣਾ | ghālṇā | lunga e dura fatica per uno scopo | ਉਸ ਦੀ ਘਾਲਣਾ ਸਫਲ ਹੋਈ। | La sua lunga fatica ebbe successo.
+ਚਿਰਸਥਾਈ | chirsathāī | duraturo, permanente | ਉਹ ਚਿਰਸਥਾਈ ਸ਼ਾਂਤੀ ਚਾਹੁੰਦੇ ਹਨ। | Vogliono una pace duratura.
+ਚੇਤਨਾ | chetnā | coscienza, consapevolezza | ਲੋਕਾਂ ਵਿੱਚ ਚੇਤਨਾ ਜਾਗ ਰਹੀ ਹੈ। | Tra la gente si risveglia la coscienza.
+ਜਗਿਆਸਾ | jagiāsā | desiderio di sapere | ਜਗਿਆਸਾ ਗਿਆਨ ਦੀ ਮਾਂ ਹੈ। | Il desiderio di sapere è la madre della conoscenza.
+ਜ਼ਿਹਨੀਅਤ | zihnīat | mentalità | ਗ਼ੁਲਾਮ ਜ਼ਿਹਨੀਅਤ ਤੋਂ ਛੁਟਕਾਰਾ ਔਖਾ ਹੈ। | È difficile liberarsi di una mentalità da schiavi.
+ਤ੍ਰਾਸਦੀ | trāsdī | tragedia | ਦੇਸ਼ ਦੀ ਵੰਡ ਇੱਕ ਵੱਡੀ ਤ੍ਰਾਸਦੀ ਸੀ। | La spartizione del Paese fu una grande tragedia.
+ਤਰਕਸੰਗਤ | tarksaṅgat | logico, conforme alla ragione | ਤੁਹਾਡੀ ਦਲੀਲ ਤਰਕਸੰਗਤ ਹੈ। | La Sua argomentazione è logica.
+ਤਸ਼ਬੀਹ | tashbīh | similitudine (figura retorica) | ਸ਼ਾਇਰ ਨੇ ਚੰਦ ਦੀ ਤਸ਼ਬੀਹ ਵਰਤੀ ਹੈ। | Il poeta ha usato la similitudine della luna.
+ਤਲਿਸਮ | talisam | incantesimo, magia | ਉਸ ਦੇ ਸ਼ਬਦਾਂ ਦਾ ਤਲਿਸਮ ਟੁੱਟ ਗਿਆ। | L'incantesimo delle sue parole si ruppe.
+ਦੂਰਅੰਦੇਸ਼ੀ | dūrandeshī | lungimiranza | ਇਹ ਫ਼ੈਸਲਾ ਉਸ ਦੀ ਦੂਰਅੰਦੇਸ਼ੀ ਦਾ ਸਬੂਤ ਹੈ। | Questa decisione è la prova della sua lungimiranza.
+ਦ੍ਰਿੜ੍ਹਤਾ | driṛhtā | fermezza, determinazione | ਉਸ ਨੇ ਦ੍ਰਿੜ੍ਹਤਾ ਨਾਲ ਮੁਸ਼ਕਲਾਂ ਦਾ ਸਾਹਮਣਾ ਕੀਤਾ। | Affrontò le difficoltà con fermezza.
+ਨਿਰਲੇਪ | nirlep | distaccato, non toccato dal mondo | ਕੰਵਲ ਚਿੱਕੜ ਵਿੱਚ ਵੀ ਨਿਰਲੇਪ ਰਹਿੰਦਾ ਹੈ। | Il loto resta puro anche nel fango.
+ਨਿਸ਼ਕਾਮ | nishkām | disinteressato, senza attesa di ricompensa | ਨਿਸ਼ਕਾਮ ਸੇਵਾ ਸਭ ਤੋਂ ਉੱਤਮ ਹੈ। | Il servizio disinteressato è il più alto.
+ਨਿਰਵਿਘਨ | nirvighan | senza ostacoli né interruzioni | ਸਮਾਗਮ ਨਿਰਵਿਘਨ ਸਮਾਪਤ ਹੋਇਆ। | La cerimonia si concluse senza intoppi.
+ਨਾਸ਼ਵਾਨ | nāshvān | destinato a perire, mortale | ਇਹ ਸਰੀਰ ਨਾਸ਼ਵਾਨ ਹੈ। | Questo corpo è mortale.
+ਪਰਉਪਕਾਰ | parupkār | altruismo, bene fatto agli altri | ਉਸ ਨੇ ਸਾਰੀ ਉਮਰ ਪਰਉਪਕਾਰ ਵਿੱਚ ਲਾਈ। | Dedicò tutta la vita al bene degli altri.
+ਪਰਸਪਰ | paraspar | reciproco | ਰਿਸ਼ਤੇ ਪਰਸਪਰ ਵਿਸ਼ਵਾਸ ਉੱਤੇ ਟਿਕਦੇ ਹਨ। | I rapporti si reggono sulla fiducia reciproca.
+ਪਾਖੰਡ | pākhaṇḍ | ipocrisia, devozione di facciata | ਗੁਰੂ ਨਾਨਕ ਨੇ ਪਾਖੰਡ ਦਾ ਵਿਰੋਧ ਕੀਤਾ। | Guru Nanak si oppose all'ipocrisia.
+ਪ੍ਰਤੀਬਿੰਬ | pratībimb | riflesso, immagine riflessa | ਪਾਣੀ ਵਿੱਚ ਰੁੱਖਾਂ ਦਾ ਪ੍ਰਤੀਬਿੰਬ ਸੀ। | Nell'acqua c'era il riflesso degli alberi.
+ਪ੍ਰਪੰਚ | prapañch | il mondo come illusione; anche intrigo | ਉਹ ਦੁਨੀਆਂ ਦੇ ਪ੍ਰਪੰਚ ਤੋਂ ਦੂਰ ਰਹਿੰਦਾ ਹੈ। | Vive lontano dalle illusioni del mondo.
+ਪੁਨਰਜਾਗਰਣ | punarjāgraṇ | rinascita culturale, Rinascimento | ਪੁਨਰਜਾਗਰਣ ਇਟਲੀ ਤੋਂ ਸ਼ੁਰੂ ਹੋਇਆ। | Il Rinascimento iniziò in Italia.
+ਬਿਰਹਾ | birhā | dolore per la separazione dall'amato | ਸ਼ਿਵ ਕੁਮਾਰ ਨੂੰ ਬਿਰਹਾ ਦਾ ਕਵੀ ਕਿਹਾ ਜਾਂਦਾ ਹੈ। | Shiv Kumar è detto il poeta della separazione.
+ਬੇਬਾਕ | bebāk | schietto, che parla senza timore | ਉਹ ਬੇਬਾਕ ਪੱਤਰਕਾਰ ਹੈ। | È un giornalista che parla senza timore.
+ਮਨੋਬਿਰਤੀ | manobirtī | disposizione mentale, inclinazione | ਲੇਖਕ ਪਾਤਰਾਂ ਦੀ ਮਨੋਬਿਰਤੀ ਸਮਝਾਉਂਦਾ ਹੈ। | L'autore spiega la disposizione mentale dei personaggi.
+ਮਰਿਆਦਾ | mariādā | codice di condotta, regola tradizionale | ਹਰ ਸੰਸਥਾ ਦੀ ਆਪਣੀ ਮਰਿਆਦਾ ਹੁੰਦੀ ਹੈ। | Ogni istituzione ha le sue regole.
+ਮੁਤਾਲਿਆ | mutāliā | studio attento, lettura approfondita | ਉਸ ਨੇ ਇਤਿਹਾਸ ਦਾ ਡੂੰਘਾ ਮੁਤਾਲਿਆ ਕੀਤਾ ਹੈ। | Ha studiato a fondo la storia.
+ਮਸਲਹਤ | maslahat | saggia opportunità, motivo prudente | ਉਸ ਦੀ ਚੁੱਪ ਵਿੱਚ ਕੋਈ ਮਸਲਹਤ ਸੀ। | Nel suo silenzio c'era un motivo prudente.
+ਰਹੱਸਮਈ | rahassmaī | misterioso | ਉਹ ਰਹੱਸਮਈ ਢੰਗ ਨਾਲ ਗ਼ਾਇਬ ਹੋ ਗਿਆ। | Scomparve in modo misterioso.
+ਰੂਪਮਾਨ | rūpmān | reso visibile, incarnato | ਨਾਟਕ ਸਮਾਜ ਦੀ ਸੱਚਾਈ ਨੂੰ ਰੂਪਮਾਨ ਕਰਦਾ ਹੈ। | Il dramma dà forma alla verità della società.
+ਵਿਸਮਾਦ | vismād | meraviglia estatica davanti al creato | ਕੁਦਰਤ ਵੇਖ ਕੇ ਮਨ ਵਿਸਮਾਦ ਵਿੱਚ ਆ ਗਿਆ। | Alla vista della natura l'animo fu preso da meraviglia.
+ਵਿਅੰਗ | viaṅg | satira, ironia pungente | ਉਸ ਦੇ ਲੇਖਾਂ ਵਿੱਚ ਤਿੱਖਾ ਵਿਅੰਗ ਹੈ। | Nei suoi articoli c'è una satira tagliente.
+ਵਿਡੰਬਨਾ | viḍambnā | ironia amara della sorte | ਇਹ ਸਮੇਂ ਦੀ ਵਿਡੰਬਨਾ ਹੈ। | È l'amara ironia dei tempi.
+ਵਿਵੇਕ | vivek | discernimento tra giusto e sbagliato | ਫ਼ੈਸਲਾ ਵਿਵੇਕ ਨਾਲ ਕਰੋ। | Decidete con discernimento.
+ਵੈਰਾਗ | vairāg | distacco dal mondo; struggimento spirituale | ਕੀਰਤਨ ਸੁਣ ਕੇ ਮਨ ਵਿੱਚ ਵੈਰਾਗ ਆ ਗਿਆ। | Ascoltando il kirtan l'animo fu preso da struggimento.
+ਅਧਿਆਤਮਿਕ | adhiātmik | spirituale | ਇਹ ਅਧਿਆਤਮਿਕ ਅਨੁਭਵ ਸੀ। | Fu un'esperienza spirituale.
 `;
 
 function parse(language: WordLanguage, lines: string): DailyWord[] {
