@@ -1,4 +1,4 @@
-import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 
 /**
@@ -86,21 +86,49 @@ export function QGUpload({ value, label }: { value: number; label: string }) {
   );
 }
 
-/** Thin bar at the top of the screen while another section is loading. */
-export function QGTopProgress({ active }: { active: boolean }) {
-  // Quick navigations would only flash it: it shows after a short wait.
-  const [visible, setVisible] = useState(false);
+/** One pass of the page-change bar (`qg-sweep` in qg-motion.css). */
+const SWEEP_MS = 1200;
+
+/**
+ * Thin bar at the top of the screen when the section changes: at least one whole pass, however
+ * quickly the page opens, and more of them while a slow one is still loading.
+ */
+export function QGTopProgress({ active, page }: { active: boolean; page: string }) {
+  const [sweep, setSweep] = useState({ page, running: false });
+  // Adjusted during render: the bar starts together with the page's own movement.
+  if (sweep.page !== page) setSweep({ page, running: true });
+  const [slow, setSlow] = useState(false);
   useEffect(() => {
     if (!active) return;
-    const timer = setTimeout(() => setVisible(true), 120);
+    const timer = setTimeout(() => setSlow(true), 120);
     return () => {
       clearTimeout(timer);
-      setVisible(false);
+      setSlow(false);
     };
   }, [active]);
-  return active && visible ? (
+
+  const loading = active && slow;
+  const visible = loading || sweep.running;
+  const shownAt = useRef(0);
+  useEffect(() => {
+    if (visible) shownAt.current = performance.now();
+  }, [visible]);
+  useEffect(() => {
+    if (!sweep.running || loading) return;
+    // Leaves at the end of a pass, never halfway across the screen.
+    const left = SWEEP_MS - ((performance.now() - shownAt.current) % SWEEP_MS);
+    const timer = setTimeout(() => setSweep((current) => ({ ...current, running: false })), left);
+    return () => {
+      clearTimeout(timer);
+    };
+  }, [sweep, loading]);
+
+  if (!visible) return null;
+  return loading ? (
     <div className="qg-topbar" role="progressbar" aria-label="Caricamento della pagina" />
-  ) : null;
+  ) : (
+    <div className="qg-topbar" aria-hidden />
+  );
 }
 
 /** Empty state: the layers float gently above the message (and an optional title). */

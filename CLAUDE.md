@@ -294,7 +294,7 @@ sogi-agenda.json`); `school.spec.ts` fills it and leaves only a September event.
 - **Brand motion** (`brand/motion/`, delivered kits, read their READMEs): `qg-motion.css` with React
   wrappers in `components/qg-motion.tsx` (`QGLoader`, `QGRefresh`, `QGPullRefresh`, `QGEmpty`,
   `QGSkeleton`, `QGSaving` in pending buttons, `QGSuccess`/`QGError` with `playKey`, `QGUpload`,
-  `QGTopProgress` on route loading, `QGSplash`); page blocks rise with `qg-fade-up`. Save buttons of
+  `QGTopProgress` at every change of section (at least one whole pass, owner's request), `QGSplash`); page blocks rise with `qg-fade-up`. Save buttons of
   the diary editor and the event dialog shake `QGError` on failure.
 - **Weather page** `/meteo` (`GET /api/home/weather/details`, own 15 min cache in `WeatherClient`): 24 hours
   from the current one, 10 days, UV/visibility/dew point read from the current hour of the hourly data.

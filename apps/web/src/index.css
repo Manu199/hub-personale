@@ -166,6 +166,11 @@
   }
 }
 
+/* The page-change bar sits below the phone's status bar, or the clock and the notch hide it. */
+.qg-topbar {
+  top: env(safe-area-inset-top, 0px);
+}
+
 /* --- Dialogs: always inside the visible area ------------------------------------------------ */
 :root {
   --qg-safe-top: env(safe-area-inset-top, 0px);

@@ -63,6 +63,7 @@ function Shell() {
   const navigation = useNavigation();
   const navigate = useNavigate();
   const reloads = usePageReloads();
+  const pageKey = `${section}#${String(reloads)}`;
   const mobile = useIsMobile();
   const goTo = useCallback(
     (to: string) => {
@@ -79,7 +80,7 @@ function Shell() {
       >
         Vai al contenuto
       </a>
-      <QGTopProgress active={navigation.state !== 'idle'} />
+      <QGTopProgress active={navigation.state !== 'idle'} page={pageKey} />
       <Sidebar />
       <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
         <OfflineBanner />
@@ -87,7 +88,7 @@ function Shell() {
         <div className="relative flex min-h-0 flex-1 flex-col">
           <PullToRefresh enabled={mobile && PULL_SECTIONS.has(section)} />
           <QGPageTransition
-            pageKey={`${section}#${String(reloads)}`}
+            pageKey={pageKey}
             pathname={pathname}
             renderPage={(outlet, leaving) => (
               <main
