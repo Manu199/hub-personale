@@ -528,6 +528,7 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
     home,
     profiles: homeProfiles,
     weather,
+    homelab,
     market,
     work,
     wallet,

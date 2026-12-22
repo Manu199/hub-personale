@@ -11,8 +11,10 @@ import {
   type Screen,
   type ScreenCard,
   type ScreenLine,
+  type Service,
 } from '@qg/shared';
 import { AppError } from '../../lib/errors';
+import type { ServiceMonitor } from '../homelab/monitor';
 import type { MarketService } from '../market/service';
 import type { WalletService } from '../wallet/service';
 import type { WorkService } from '../work/service';
@@ -21,6 +23,8 @@ import type { HomeService } from './service';
 import type { WeatherPlaceService } from './weather-places';
 
 const MAX_LINES = 5;
+/** Services are one short line each: more of them fit. */
+const MAX_SERVICE_LINES = 8;
 
 const timeFormat = new Intl.DateTimeFormat('it-IT', {
   hour: '2-digit',
@@ -50,6 +54,7 @@ export interface ScreenDeps {
   home: HomeService;
   profiles: HomeProfileService;
   weather: WeatherPlaceService;
+  homelab: Pick<ServiceMonitor, 'list'>;
   market: MarketService;
   work: WorkService;
   wallet: WalletService;
@@ -83,7 +88,8 @@ export class ScreenService {
     }));
     if (!content) return null;
     const { title, lines } = content;
-    const shown = lines.length > MAX_LINES ? lines.slice(0, MAX_LINES - 1) : lines;
+    const max = id === 'homelab' ? MAX_SERVICE_LINES : MAX_LINES;
+    const shown = lines.length > max ? lines.slice(0, max - 1) : lines;
     return { id, title, lines: shown, more: lines.length - shown.length };
   }
 
@@ -173,17 +179,14 @@ export class ScreenService {
         };
       }
       case 'homelab': {
-        const { total, up, down } = home.homelab;
-        return {
-          title,
-          lines: [
-            line('Servizi attivi', {
-              value: `${String(up)}/${String(total)}`,
-              tone: down.length > 0 ? 'normal' : 'good',
-            }),
-            ...down.map((name) => line(name, { value: 'fermo', tone: 'bad' })),
-          ],
-        };
+        const services = this.deps.homelab.list();
+        if (services.length === 0) return { title, lines: nothing('Nessun servizio da seguire.') };
+        const up = services.filter((service) => service.status === 'up').length;
+        // The ones in trouble first, so they never end up among the lines left out.
+        const lines = [...services]
+          .sort((a, b) => SERVICE_ORDER[a.status] - SERVICE_ORDER[b.status])
+          .map((service) => line(service.name, SERVICE_LINES[service.status]));
+        return { title: `${title} · ${String(up)}/${String(services.length)} attivi`, lines };
       }
       case 'reading': {
         const lines = home.reading.latest.map((item) => line(item.title));
@@ -232,6 +235,13 @@ export class ScreenService {
     return lines.length > 0 ? lines : nothing(`Nessun impegno fino al ${until}.`);
   }
 }
+
+const SERVICE_ORDER: Record<Service['status'], number> = { down: 0, unknown: 1, up: 2 };
+const SERVICE_LINES: Record<Service['status'], Partial<ScreenLine>> = {
+  down: { value: 'fermo', tone: 'bad' },
+  unknown: { value: 'da controllare', tone: 'muted' },
+  up: { value: 'attivo', tone: 'good' },
+};
 
 const TITLES: Partial<Record<HomeWidgetId, string>> = {
   agenda: 'Impegni',

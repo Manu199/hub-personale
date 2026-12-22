@@ -34,7 +34,7 @@ async function setup() {
     if (!profile) throw new Error('no profile');
     return profile;
   };
-  return { call, screen, create };
+  return { ctx, call, screen, create };
 }
 
 describe('home profiles', () => {
@@ -98,6 +98,36 @@ describe('screen link', () => {
     expect(chosen.weather).toBeNull();
     expect(chosen.cards.map((card) => card.id)).toEqual(['expenses']);
     expect(chosen.cards[0]?.lines[0]?.value).toMatch(/4,50/);
+  });
+
+  it('lists every service with its state, the stopped ones first', async () => {
+    const { ctx, call, screen, create } = await setup();
+    const { id } = await create('TV');
+    const { secret } = homeProfileLinkSchema.parse(
+      (await call('POST', `/api/home/profiles/${id}/link`)).json(),
+    );
+    const homelab = async () =>
+      screenSchema.parse((await screen(secret)).json()).cards.find((card) => card.id === 'homelab');
+    expect((await homelab())?.lines.map((line) => line.text)).toEqual([
+      'Nessun servizio da seguire.',
+    ]);
+
+    for (const name of ['Musica', 'File']) {
+      const url = `https://${name.toLowerCase()}.lan`;
+      await call('POST', '/api/homelab/services', { name, url });
+    }
+    ctx.checker.set('https://file.lan', { ok: false, error: 'HTTP 503' });
+    await ctx.app.qg.homelab.checkAll();
+    await ctx.app.qg.homelab.checkAll();
+    expect(await homelab()).toEqual({
+      id: 'homelab',
+      title: 'Homelab · 1/2 attivi',
+      lines: [
+        { label: null, text: 'File', value: 'fermo', tone: 'bad' },
+        { label: null, text: 'Musica', value: 'attivo', tone: 'good' },
+      ],
+      more: 0,
+    });
   });
 
   it('opens nothing else, and stops working when replaced or removed', async () => {
