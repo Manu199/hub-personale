@@ -48,9 +48,9 @@ Tutte le coppie testo/sfondo e i colori di stato (successo, errore, avviso, usat
 
 Font: **Geist** (600 per titoli e logo, 500 per etichette e pulsanti, 400 per il testo); **Fraunces** solo per saluti e titoli grandi; **Geist Mono** solo per codici e valori tecnici. Dettagli nella sezione Tipografia.
 
-## Istruzioni per Claude Code
+## Istruzioni per l'integrazione
 
-Copia questa cartella nella radice del progetto come `brand/` e scrivi a Claude Code:
+Copia questa cartella nella radice del progetto come `brand/` e segui questi passi:
 
 > Integra il kit di identità in `brand/` seguendo `brand/README.md`:
 > 1. Copia `brand/icons/` in `apps/web/public/icons/` e `brand/code/site.webmanifest` in `apps/web/public/` (oppure riporta le stesse voci nella config di `vite-plugin-pwa`).

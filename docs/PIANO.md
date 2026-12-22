@@ -1,7 +1,7 @@
 # QG · Quartier Generale — Piano di progetto
 
 > Stato: **approvato il 01/12/2026** · redatto il 01/12/2026
-> Le scelte emerse durante lo sviluppo (ESLint 10 + jsx-a11y-x, `PUBLIC_URL` anticipato) sono nel registro decisioni di `CLAUDE.md`.
+> Le scelte emerse durante lo sviluppo (ESLint 10 + jsx-a11y-x, `PUBLIC_URL` anticipato) sono nel registro delle decisioni.
 > Versioni delle librerie verificate sul registro npm il 01/12/2026.
 
 ---
@@ -215,7 +215,7 @@ hub-personale/
 ├─ e2e/                        test Playwright
 ├─ docs/                       PROMPT.md (specifica originale), PIANO.md
 ├─ Dockerfile · docker-compose.yml · .dockerignore
-├─ .env.example · CLAUDE.md · README.md
+├─ .env.example · README.md
 └─ package.json · pnpm-workspace.yaml · tsconfig.base.json · eslint.config.js
 ```
 
@@ -245,7 +245,7 @@ hub-personale/
 5. **Web:** Vite + React + Tailwind + shadcn, tema chiaro/scuro, client API tipizzato. La "pagina di prova" sarà la pagina **Stato del sistema** (versione, DB, migrazioni, uptime, con stati di caricamento ed errore): resterà nell'app, non è un segnaposto da buttare.
 6. **Test:** Vitest in tutti i pacchetti (env, health, migrazioni, header di sicurezza, fallback della SPA, rendering della pagina di stato), Playwright con uno smoke test.
 7. `Dockerfile` multi-stage (Node 26 slim, utente non-root, `pnpm deploy --prod`), `docker-compose.yml` con volume `/data`, healthcheck e hardening; `.env.example` commentato riga per riga.
-8. `CLAUDE.md` (stack, comandi, convenzioni, registro delle decisioni, stato delle fasi), `README.md` iniziale, copia della specifica in `docs/PROMPT.md`.
+8. File di note del progetto (stack, comandi, convenzioni, registro delle decisioni, stato delle fasi), `README.md` iniziale, copia della specifica in `docs/PROMPT.md`.
 9. **Verifica:** install, typecheck, lint, test, build, avvio in modalità produzione, `docker compose up`, controllo nel browser su desktop e su viewport mobile.
 10. Commit `chore: scaffold monorepo (fase 0)` e l'elenco delle cose da provare tu.
 

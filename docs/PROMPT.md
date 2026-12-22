@@ -1,8 +1,8 @@
-# Prompt per Claude Code — Hub personale
+# Specifica — Hub personale
 
-> **Come usarlo:** crea una cartella vuota per il progetto, salva questo file dentro come `PROMPT.md`, apri Claude Code in quella cartella (meglio in plan mode) e scrivi:
+> **Come usarlo:** crea una cartella vuota per il progetto, salva questo file dentro come `PROMPT.md`, apri l'assistente in quella cartella (meglio in plan mode) e scrivi:
 > `Leggi PROMPT.md e parti dalla Fase 0.`
-> Prima compila i campi `{{...}}` qui sotto, oppure lascia che sia Claude Code a chiederteli.
+> Prima compila i campi `{{...}}` qui sotto, oppure lascia che sia l'assistente a chiederteli.
 
 ---
 
@@ -43,7 +43,7 @@ Sei un senior full-stack engineer. Devi costruire **{{NOME_APP}}**: un'applicazi
 ## Regole di lavoro
 
 1. **Prima di scrivere codice**: leggi tutto il documento, fammi al massimo 5 domande su ciò che è davvero ambiguo, poi proponi un piano (architettura, schema DB, struttura cartelle, librerie) e **aspetta il mio OK**.
-2. Crea un `CLAUDE.md` con stack, comandi (`dev`, `test`, `build`, `migrate`), convenzioni e decisioni prese. Aggiornalo a ogni fase.
+2. Crea un file di note del progetto con stack, comandi (`dev`, `test`, `build`, `migrate`), convenzioni e decisioni prese. Aggiornalo a ogni fase.
 3. Lavora **per fasi**. Alla fine di ogni fase: test verdi, typecheck e lint puliti, commit git con messaggio chiaro, un breve elenco di cosa devo provare io. Poi **fermati** e aspetta.
 4. Nessun segreto nel codice o nel frontend: tutto in `.env`, con un `.env.example` documentato.
 5. Se non sei sicuro che una libreria o un'API funzioni ancora come la ricordi, controlla la documentazione ufficiale prima di usarla.
@@ -164,7 +164,7 @@ La dashboard deve essere **azionabile, non decorativa**: ogni widget porta a un'
 
 | Fase | Contenuto | Fatto quando… |
 |---|---|---|
-| **0 — Piano** | Domande, piano approvato, `CLAUDE.md`, scaffolding monorepo, Docker che parte | `docker compose up` mostra una pagina di prova e i test girano |
+| **0 — Piano** | Domande, piano approvato, file di note del progetto, scaffolding monorepo, Docker che parte | `docker compose up` mostra una pagina di prova e i test girano |
 | **1 — Login e guscio** | Login/logout, rate limit, sessioni, TOTP opzionale, layout (sidebar desktop, bottom bar mobile), Home vuota, PWA | Nessuna pagina o API è raggiungibile senza login; dopo 5 tentativi sbagliati vengo bloccato; il sito si installa sul telefono |
 | **2 — Diario** | Modulo 2 completo | Creo una voce con categoria, 2 tag e un flag; la ritrovo con ricerca testuale + filtro tag; esporto lo ZIP e lo reimporto senza perdite |
 | **3 — Calendario e to-do** | Modulo 3, feed `.ics`, notifiche | Un evento ricorrente lun-ven appare in tutte le viste; il promemoria arriva come notifica; il feed `.ics` si importa nel calendario del telefono |

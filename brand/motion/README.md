@@ -19,7 +19,7 @@ Dodici animazioni costruite con il logo "Tre livelli". Sono tutte in CSS puro, p
 
 `index.html` è la pagina demo per provarle tutte (aprila con un piccolo server locale, perché carica i due CSS vicini).
 
-## Istruzioni per Claude Code
+## Istruzioni per l'integrazione
 
 > Integra le animazioni in `brand/motion/` seguendo `brand/motion/README.md`:
 > 1. Importa `brand/motion/qg-motion.css` nel CSS globale, subito dopo `qg-theme.css`.

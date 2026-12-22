@@ -18,7 +18,7 @@
 
 `index.html` è la demo da provare (anche dal telefono).
 
-## Istruzioni per Claude Code
+## Istruzioni per l'integrazione
 
 > Aggiungi le animazioni di navigazione in `brand/motion/navigation/` seguendo questo README.
 > 1. Installa `motion` (`pnpm add motion --filter web`) e importa `qg-nav.css` nel CSS globale dopo `qg-theme.css`.
