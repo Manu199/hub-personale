@@ -95,3 +95,64 @@ test('the server sends the security headers on the SPA too', async ({ request })
   expect(headers['x-frame-options']).toBe('DENY');
   expect(headers['x-robots-tag']).toContain('noindex');
 });
+
+test('phone: a swipe holds the next page beside the current one', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'swipes are only on phones');
+  await login(page);
+  const greeting = page.getByRole('heading', {
+    level: 1,
+    name: /Buongiorno|Buon pomeriggio|Buonasera/,
+  });
+  const pages = page.locator('.qg-page');
+  // A finger on the title, moved in small steps; Playwright has no swipe of its own.
+  const finger = (type: string, x: number, y = 90) =>
+    page.evaluate(
+      ([name, clientX, clientY]) => {
+        document.querySelector('.qg-page h1')?.dispatchEvent(
+          new PointerEvent(name, {
+            bubbles: true,
+            pointerId: 7,
+            isPrimary: true,
+            pointerType: 'touch',
+            clientX,
+            clientY,
+          }),
+        );
+      },
+      [type, x, y] as const,
+    );
+  const drag = async (from: number, to: number) => {
+    await finger('pointerdown', from);
+    for (let step = 1; step <= 8; step += 1) {
+      await finger('pointermove', from + ((to - from) * step) / 8);
+      await page.waitForTimeout(20);
+    }
+  };
+
+  // The Diary shows up next to the Home while the finger is still down.
+  await drag(320, 230);
+  await expect(pages).toHaveCount(2);
+  await expect(page.locator('.qg-page h1', { hasText: 'Diario' })).toBeInViewport();
+  await expect(greeting).toBeInViewport();
+  // Let go after a pause and before the middle: back to the Home.
+  await page.waitForTimeout(150);
+  await finger('pointerup', 230);
+  await expect(pages).toHaveCount(1);
+  await expect(page).toHaveURL('/');
+  await expect(greeting).toBeInViewport();
+
+  // Past the middle: the Diary stays.
+  await drag(340, 60);
+  await page.waitForTimeout(150);
+  await finger('pointerup', 60);
+  await expect(pages).toHaveCount(1);
+  await expect(page).toHaveURL('/diario');
+  await expect(page.getByRole('heading', { level: 1, name: 'Diario' })).toBeInViewport();
+
+  // And back, from the left.
+  await drag(60, 340);
+  await finger('pointerup', 340);
+  await expect(page).toHaveURL('/');
+  await expect(pages).toHaveCount(1);
+  await expect(greeting).toBeInViewport();
+});

@@ -25,7 +25,7 @@ import { useLiveConnection } from '@/lib/live';
 import { QGTopProgress } from '@/components/qg-motion';
 import { IconSwap, MotionProvider, SelectionIndicator } from '@/lib/motion';
 import { QGPageTransition, QGTabIndicator } from '@/lib/page-transition';
-import { useIsMobile, useSwipeTabs, useTabOrder } from '@/lib/tabs';
+import { useIsMobile, useTabOrder } from '@/lib/tabs';
 import { PullToRefresh } from '@/lib/pull-to-refresh';
 import { usePageReloads, useReloadOnReselect } from '@/lib/page-reload';
 import { toggleSidebar, useSidebarCollapsed } from '@/lib/sidebar';
@@ -66,12 +66,12 @@ function Shell() {
   const pageKey = `${section}#${String(reloads)}`;
   const mobile = useIsMobile();
   const goTo = useCallback(
-    (to: string) => {
-      void navigate(to);
+    (to: string | -1, options?: { replace?: boolean }) => {
+      if (to === -1) void navigate(to);
+      else void navigate(to, options);
     },
     [navigate],
   );
-  useSwipeTabs(mobile, pathname, goTo);
   return (
     <div className="flex h-dvh flex-col overflow-hidden md:flex-row">
       <a
@@ -90,11 +90,10 @@ function Shell() {
           <QGPageTransition
             pageKey={pageKey}
             pathname={pathname}
+            navigate={goTo}
             renderPage={(outlet, leaving) => (
               <main
                 id={leaving ? undefined : 'main'}
-                inert={leaving}
-                aria-hidden={leaving || undefined}
                 data-page={section === '' ? 'home' : section}
                 className={cn(
                   'qg-page-body @container mx-auto w-full max-w-6xl px-4 pt-4 md:px-8 md:pt-8 xl:px-10',

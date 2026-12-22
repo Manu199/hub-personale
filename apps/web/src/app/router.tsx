@@ -2,6 +2,7 @@ import { Navigate, createBrowserRouter, type RouteObject } from 'react-router';
 import { HomePage } from '@/features/home/home-page';
 import { AppShell } from './app-shell';
 import { RequireAuth } from './require-auth';
+import { setSectionLoader } from '@/lib/tabs';
 import { NotFound, RouteError } from './route-error';
 
 /*
@@ -346,5 +347,18 @@ export const routes: RouteObject[] = [
     ],
   },
 ];
+
+/** Downloads the code of a section's first page; the browser keeps it for when it opens. */
+setSectionLoader((to) => {
+  const sections = routes
+    .flatMap((route) => route.children ?? [])
+    .flatMap((it) => it.children ?? []);
+  const section = sections.find((route) => route.path === to.slice(1));
+  const load = section?.lazy ?? section?.children?.find((route) => route.index)?.lazy;
+  if (typeof load !== 'function') return;
+  load().catch(() => {
+    // Offline: tried again when the section is opened.
+  });
+});
 
 export const createAppRouter = () => createBrowserRouter(routes);

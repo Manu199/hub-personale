@@ -1,4 +1,4 @@
-import { useEffect, useSyncExternalStore } from 'react';
+import { useSyncExternalStore } from 'react';
 import { NAV_ITEMS } from '@/app/nav-items';
 
 /**
@@ -66,6 +66,27 @@ export function tabRank(pathname: string): number {
   return index === -1 ? order.length : index;
 }
 
+/**
+ * The tab a swipe leads to: 1 = the next one, -1 = the previous one. From a section of «Altro»
+ * a swipe right goes back to the last tab.
+ */
+export function neighbourTab(pathname: string, towards: 1 | -1): string | null {
+  const rank = Math.min(tabRank(pathname), order.length);
+  return order[rank + towards] ?? null;
+}
+
+let loadSection: ((to: string) => void) | null = null;
+
+/** The router says how to load the code of a section (it cannot be imported from here). */
+export function setSectionLoader(loader: (to: string) => void): void {
+  loadSection = loader;
+}
+
+/** Loads the code of the tabs ahead of time, so a swipe finds the next page ready. */
+export function preloadSections(): void {
+  for (const to of order) loadSection?.(to);
+}
+
 const MOBILE_QUERY = '(max-width: 767.98px)';
 
 function subscribeMobile(listener: () => void) {
@@ -93,56 +114,3 @@ export function lockGestures(locked: boolean): void {
 
 /** The scroll element of the page on screen (the newest one while two are animating). */
 export const currentPage: { current: HTMLElement | null } = { current: null };
-
-/**
- * Horizontal swipe on the page to go to the next or previous tab (phones only). Gestures that
- * start on `[data-no-swipe]` (calendar, charts, editor, horizontal scrollers), on form fields,
- * or within 24 px of the screen edges (Safari's back/forward gesture) are ignored.
- */
-export function useSwipeTabs(enabled: boolean, pathname: string, navigate: (to: string) => void) {
-  useEffect(() => {
-    if (!enabled) return;
-    const pages = document.querySelector('.qg-pages');
-    if (!pages) return;
-    let startX: number | null = null;
-    let startY = 0;
-    let startTime = 0;
-    const down = (event: Event) => {
-      if (!(event instanceof PointerEvent) || event.pointerType === 'mouse') return;
-      const target = event.target instanceof Element ? event.target : null;
-      if (target?.closest('[data-no-swipe], input, textarea, select, [contenteditable]')) return;
-      if (event.clientX < 24 || event.clientX > window.innerWidth - 24) return;
-      startX = event.clientX;
-      startY = event.clientY;
-      startTime = performance.now();
-    };
-    const up = (event: PointerEvent) => {
-      if (startX === null) return;
-      const dx = event.clientX - startX;
-      const dy = event.clientY - startY;
-      const elapsed = performance.now() - startTime;
-      startX = null;
-      if (gestureLock.current) return;
-      if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 2 || elapsed > 600) return;
-      const rank = tabRank(pathname);
-      if (rank >= order.length) {
-        // A section of «Altro»: a swipe right goes back to the last tab.
-        if (dx > 0) navigate(order[order.length - 1] ?? '/');
-        return;
-      }
-      const next = order[rank + (dx < 0 ? 1 : -1)];
-      if (next) navigate(next);
-    };
-    const cancel = () => {
-      startX = null;
-    };
-    pages.addEventListener('pointerdown', down);
-    window.addEventListener('pointerup', up);
-    window.addEventListener('pointercancel', cancel);
-    return () => {
-      pages.removeEventListener('pointerdown', down);
-      window.removeEventListener('pointerup', up);
-      window.removeEventListener('pointercancel', cancel);
-    };
-  }, [enabled, pathname, navigate]);
-}

@@ -247,6 +247,8 @@ function EntryForm({ categories, entry }: { categories: Category[]; entry?: Entr
   return (
     <form
       className="space-y-5"
+      // A stray swipe must not leave what is being written.
+      data-no-swipe
       onSubmit={(event) => {
         event.preventDefault();
         save();
