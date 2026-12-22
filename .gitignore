@@ -42,3 +42,6 @@ LINK.md
 
 # Real addresses and ids of the owner's homelab (never committed)
 docs/LOCALE.md
+
+# Fire TV screensaver: built app, signing key, adb key
+infra/fire-tv/.state/

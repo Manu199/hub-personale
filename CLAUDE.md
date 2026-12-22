@@ -374,3 +374,7 @@ sogi-agenda.json`); `school.spec.ts` fills it and leaves only a September event.
   count for the lockout. `QG_SECRET_KEY` stays required. `e2e/setup.spec.ts` starts its own empty server.
 - **Greeting name**: setting `home.userName` (null = the Home still asks «Come ti chiami?», empty = declined), returned by
   `/api/home`, changed in Impostazioni → Home. Never in tracked files.
+- **Fire TV screensaver** (`infra/fire-tv/`, Fire OS 7): a plain-Java app (`DreamService` + WebView on the `/schermo#…` link)
+  built and installed by `fire-tv.ps1` inside a Debian 11 container (packages from archive.debian.org, no Android SDK on the
+  PC). The link is sent over adb to `LinkReceiver` (needs `DUMP`, so only adb can) and never ends up in the APK; key, APK and
+  the previous screensaver's name stay in the gitignored `.state/`. On the screen page the Homelab box lists every service.
