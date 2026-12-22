@@ -25,16 +25,17 @@ function text(value: unknown): string {
   return typeof value === 'string' ? value : '';
 }
 
-function mapState(state: string | undefined): MarketState | null {
+export function mapState(state: string | undefined): MarketState | null {
   switch (state) {
     case 'REGULAR':
       return 'open';
     case 'PRE':
-    case 'PREPRE':
       return 'pre';
     case 'POST':
-    case 'POSTPOST':
       return 'post';
+    // Before the pre-market and after the after-hours: nothing is traded.
+    case 'PREPRE':
+    case 'POSTPOST':
     case 'CLOSED':
       return 'closed';
     default:

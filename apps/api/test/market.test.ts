@@ -28,6 +28,18 @@ async function setup(options: TestAppOptions = {}) {
 }
 
 describe('watchlist', () => {
+  it('has no after-hours on an exchange without them', async () => {
+    // 23:00 in Italy: Milan is closed, New York is in its after-hours.
+    const { ctx, call } = await setup({ clockStart: Date.UTC(2026, 11, 2, 22) });
+    for (const symbol of ['AAPL', 'ENI.MI']) {
+      const price = ctx.market.prices.get(symbol);
+      if (price) price.marketState = 'post';
+      await call('POST', '/api/market/watchlist', { symbol });
+    }
+    const list = watchlistSchema.parse((await call('GET', '/api/market/watchlist')).json());
+    expect(list.items.map((item) => item.quote?.marketState)).toEqual(['post', 'closed']);
+  });
+
   it('adds validated symbols with their price, reorders and removes them', async () => {
     const { call } = await setup();
     let res = await call('POST', '/api/market/watchlist', { symbol: 'aapl' });

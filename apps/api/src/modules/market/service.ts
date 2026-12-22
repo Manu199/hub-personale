@@ -160,12 +160,25 @@ export class MarketService {
       change,
       changePercent,
       currency: input.currency,
-      marketState: input.marketState ?? this.defaultState(input.symbol, exchange),
+      marketState: this.stateOf(input.symbol, exchange, input.marketState),
       provider: input.provider,
       delayed: input.delayed,
       asOf: input.time === null ? null : new Date(input.time).toISOString(),
       stale: input.stale,
     };
+  }
+
+  /** The provider's word, but no pre-market or after-hours where the exchange has none. */
+  private stateOf(
+    symbol: string,
+    exchange: ReturnType<typeof exchangeFor>,
+    given: Quote['marketState'] | null,
+  ): Quote['marketState'] {
+    const byClock = this.defaultState(symbol, exchange);
+    if (given === null) return byClock;
+    return exchange && (given === 'pre' || given === 'post') && byClock === 'closed'
+      ? 'closed'
+      : given;
   }
 
   private defaultState(
