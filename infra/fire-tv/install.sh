@@ -51,5 +51,6 @@ tv 'settings put secure screensaver_enabled 1'
   echo 'Questa Fire TV non accetta un altro salvaschermo.'
   exit 1
 }
-echo 'Impostato. Lo avvio adesso per prova: guarda la TV.'
-tv 'am start -n com.android.systemui/.Somnambulator' > /dev/null || true
+echo 'Impostato. Apro la schermata per prova: guarda la TV, poi chiudila con Indietro.'
+# Fire OS has no command to start the screensaver itself: the same page opens as an app.
+tv "am start -n $PACKAGE/.ScreenActivity" > /dev/null

@@ -66,7 +66,7 @@ imposta come salvaschermo. Servono **Docker Desktop** aperto e PC e Fire TV sull
    ```
 
 5. Scrivi l'IP. Sulla TV compare una richiesta: scegli **Consenti sempre**.
-6. Incolla il link: non si vede mentre lo incolli. Alla fine il salvaschermo parte per prova.
+6. Incolla il link: non si vede mentre lo incolli. Alla fine la schermata si apre per prova: chiudila con Indietro.
 7. In **Impostazioni → Display e suoni → Salvaschermo → Ora di inizio** scegli dopo quanto deve partire.
    Non toccare le altre voci: potrebbero rimettere quello di Amazon.
 8. Spegni il **Debug ADB**: serve solo per installare.
