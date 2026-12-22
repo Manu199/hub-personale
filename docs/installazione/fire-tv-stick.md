@@ -74,7 +74,22 @@ imposta come salvaschermo. Servono **Docker Desktop** aperto e PC e Fire TV sull
 Il link resta solo nella Fire TV, non nel file dell'app. Se crei un link nuovo, ripeti dal punto 4. Un
 aggiornamento della Fire TV può rimettere il salvaschermo di Amazon: anche in quel caso ripeti.
 
-Per tornare a quello di Amazon e togliere l'app:
+### Lo schermo si spegne dopo 20-30 minuti
+
+La Fire TV spegne tutto dopo circa 20 minuti senza telecomando, anche col salvaschermo acceso, e nei
+menu non c'è la voce per cambiarlo. Con il **Debug ADB** attivo:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\infra\fire-tv\fire-tv.ps1 spegnimento
+```
+
+Scrivi l'IP e dopo quante ore deve spegnersi (0 = mai). Meglio qualche ora che mai: la TV consuma, e
+sugli OLED un'immagine ferma può lasciare il segno. Se si spegne ancora, controlla il risparmio
+energetico nelle impostazioni **della TV**. Un aggiornamento può rimettere i 20 minuti: ripeti.
+
+### Tornare a quello di Amazon
+
+Rimette salvaschermo e tempi di prima, e toglie l'app:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\infra\fire-tv\fire-tv.ps1 ripristina

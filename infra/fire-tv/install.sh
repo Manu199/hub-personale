@@ -1,10 +1,11 @@
 #!/bin/bash
-# install.sh installa | ripristina — run by fire-tv.ps1 inside the container.
+# install.sh installa | spegnimento | ripristina — run by fire-tv.ps1 inside the container.
 set -euo pipefail
 PACKAGE=app.qg.screen
 DREAM=$PACKAGE/$PACKAGE.ScreenDream
 export HOME=/state # adb keeps here the key the TV is asked to trust
 SAVED=/state/salvaschermo-di-prima.txt
+SAVED_SLEEP=/state/spegnimento-di-prima.txt
 
 read -rp 'Indirizzo IP della Fire TV: ' IP
 [[ $IP =~ ^[0-9]+(\.[0-9]+){3}$ ]] || { echo 'Non è un indirizzo IP.'; exit 1; }
@@ -22,7 +23,29 @@ done
 }
 tv() { adb -s "$DEVICE" shell "$@" < /dev/null | tr -d '\r'; }
 
+if [ "${1:-}" = spegnimento ]; then
+  # Fire OS turns the picture off after 20 minutes without a key press, screensaver included.
+  BEFORE=$(tv settings get secure sleep_timeout)
+  read -rp 'Dopo quante ore senza telecomando deve spegnersi? (1-24, 0 = mai): ' HOURS
+  [[ $HOURS =~ ^(0|[1-9]|1[0-9]|2[0-4])$ ]] || { echo 'Scrivi un numero da 0 a 24.'; exit 1; }
+  VALUE=$((HOURS * 3600000))
+  [ -f "$SAVED_SLEEP" ] || echo "$BEFORE" > "$SAVED_SLEEP"
+  tv "settings put secure sleep_timeout $VALUE"
+  [ "$(tv settings get secure sleep_timeout)" = "$VALUE" ] || {
+    echo 'Questa Fire TV non accetta un altro tempo di spegnimento.'
+    exit 1
+  }
+  echo "Fatto (prima: $BEFORE millisecondi, adesso: $VALUE)."
+  exit 0
+fi
+
 if [ "${1:-}" = ripristina ]; then
+  if [ -f "$SAVED_SLEEP" ]; then
+    SLEEP=$(cat "$SAVED_SLEEP")
+    if [ "$SLEEP" = null ]; then tv 'settings delete secure sleep_timeout' > /dev/null
+    else tv "settings put secure sleep_timeout $SLEEP"; fi
+    rm "$SAVED_SLEEP"
+  fi
   [ -f "$SAVED" ] || { echo 'Non ho salvato il salvaschermo di prima.'; exit 1; }
   tv "settings put secure screensaver_components '$(cat "$SAVED")'"
   adb -s "$DEVICE" uninstall "$PACKAGE" > /dev/null || true

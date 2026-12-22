@@ -1,7 +1,8 @@
 # Mette la schermata di QG come salvaschermo della Fire TV Stick (Fire OS 7).
 #   .\infra\fire-tv\fire-tv.ps1             installa
-#   .\infra\fire-tv\fire-tv.ps1 ripristina  rimette il salvaschermo di Amazon
-param([ValidateSet('installa', 'ripristina', 'costruisci')][string]$Azione = 'installa')
+#   .\infra\fire-tv\fire-tv.ps1 spegnimento cambia dopo quanto si spegne lo schermo
+#   .\infra\fire-tv\fire-tv.ps1 ripristina  rimette il salvaschermo e i tempi di Amazon
+param([ValidateSet('installa', 'spegnimento', 'ripristina', 'costruisci')][string]$Azione = 'installa')
 $ErrorActionPreference = 'Continue'
 $state = Join-Path $PSScriptRoot '.state'
 New-Item -ItemType Directory -Force $state | Out-Null
