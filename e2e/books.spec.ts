@@ -15,6 +15,9 @@ test('books: upload a PDF, turn its pages, find the same page again', async ({ p
   });
   const tile = page.getByRole('link', { name: /Viaggio di prova/ });
   await expect(tile).toContainText('Da iniziare');
+  // Its first page becomes the cover, with the title still written below.
+  await expect(tile.locator('img')).toHaveAttribute('src', /^data:image\/jpeg/);
+  await expect(tile).toContainText('Viaggio di prova');
   await tile.click();
 
   await expect(page.getByText('Pagina 1 di 12')).toBeVisible();

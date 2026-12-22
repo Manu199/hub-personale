@@ -22,6 +22,7 @@ import {
   type SetupRequest,
   type TotpConfirmRequest,
 } from '@qg/shared';
+import { forgetCovers } from '@/lib/book-cover-store';
 import { apiRequest } from '@/lib/api';
 
 export const authQueryKeys = {
@@ -57,6 +58,7 @@ export function useSessionState() {
  */
 export function markLoggedOut(queryClient: QueryClient, options: { explicit?: boolean } = {}) {
   const loggedOut: SessionState = { authenticated: false };
+  forgetCovers();
   queryClient.setQueryData(authQueryKeys.explicitLogout, options.explicit === true);
   // Update the session before dropping the rest: removing a query that has observers (the
   // route guard) would detach them, and they would never see the change.

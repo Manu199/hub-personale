@@ -10,7 +10,9 @@ import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { uploadManager } from '@/features/drive/upload-manager';
 import { StaggerItem } from '@/lib/motion';
+import { useInView } from '@/lib/use-in-view';
 import { bookKeys, useBooks } from './api';
+import { useCover } from './cover';
 
 /** «Libri»: the PDFs of the cloud's «Libri» folder, the last read first. */
 export function BooksPage() {
@@ -91,22 +93,38 @@ export function BooksPage() {
 const GRID = 'grid grid-cols-2 gap-x-4 gap-y-6 @md:grid-cols-3 @3xl:grid-cols-5';
 
 function BookTile({ book }: { book: Book }) {
+  const { ref, inView } = useInView<HTMLAnchorElement>();
+  const cover = useCover(book, inView);
   const percent =
     book.page !== null && book.pages ? Math.round((book.page / book.pages) * 100) : null;
   return (
     <Link
+      ref={ref}
       to={`/libri/${String(book.id)}`}
       className="group block space-y-2 rounded-lg outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
     >
-      {/* A cloth cover: spine on the left, the title printed on it. */}
+      {/* The PDF's first page; until it is drawn, a cloth cover with the title printed on it. */}
       <div className="relative flex aspect-[2/3] flex-col overflow-hidden rounded-l-sm rounded-r-lg bg-primary p-4 pl-7 text-primary-foreground shadow-md transition-transform duration-200 group-hover:-translate-y-1 group-active:scale-98">
         <span
           className="absolute inset-y-0 left-0 w-4 border-r border-black/20 bg-black/15"
           aria-hidden
         />
-        <span className="line-clamp-6 font-semibold text-balance break-words">{book.title}</span>
-        {book.folder && <span className="mt-auto truncate text-xs">{book.folder}</span>}
+        {cover ? (
+          <img
+            src={cover}
+            alt=""
+            className="absolute inset-0 size-full animate-in object-cover duration-300 fade-in"
+          />
+        ) : (
+          <>
+            <span className="line-clamp-6 font-semibold text-balance break-words">
+              {book.title}
+            </span>
+            {book.folder && <span className="mt-auto truncate text-xs">{book.folder}</span>}
+          </>
+        )}
       </div>
+      {cover && <p className="line-clamp-2 text-sm font-medium break-words">{book.title}</p>}
       {percent === null ? (
         <p className="text-xs text-muted-foreground">Da iniziare</p>
       ) : (
