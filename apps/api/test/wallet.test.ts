@@ -311,6 +311,56 @@ describe('Wallet: copy QG expenses', () => {
     expect(wallet.records[0]).toMatchObject({ amount: -3, categoryId: 'cat-trasporti' });
   });
 
+  it('does not create an expense twice when the answer of Wallet gets lost', async () => {
+    const { ctx, wallet, call } = await withCopy();
+    // The same expense, already copied: it must not be mistaken for the lost one.
+    await addExpense(call, { amountCents: 120, category: 'Cibo', note: 'caffè' });
+    await ctx.app.qg.wallet.push();
+    const answer = wallet.fetch;
+    const loseAnswers = () => {
+      wallet.fetch = async (input: string | URL | Request, init?: RequestInit) => {
+        const response = await answer(input, init);
+        if (init?.method === 'POST') throw new TypeError('timeout');
+        return response;
+      };
+    };
+
+    loseAnswers();
+    await addExpense(call, { amountCents: 120, category: 'Cibo', note: 'caffè' });
+    await ctx.app.qg.wallet.push();
+    wallet.fetch = answer;
+    await ctx.app.qg.wallet.push();
+    await ctx.app.qg.wallet.push();
+    expect(wallet.records).toHaveLength(2);
+    const { expenses } = expenseMonthSchema.parse((await call('GET', '/api/expenses')).json());
+    expect(expenses.map((expense) => expense.walletState)).toEqual(['synced', 'synced']);
+
+    // Changed in QG before the next round: the record Wallet created is updated.
+    loseAnswers();
+    const edited = await addExpense(call, { amountCents: 500, category: 'Cibo', note: 'pizza' });
+    await ctx.app.qg.wallet.push();
+    wallet.fetch = answer;
+    ctx.clock.advance(1000);
+    await call('PUT', `/api/expenses/${String(edited.id)}`, {
+      amountCents: 650,
+      category: 'Cibo',
+      note: 'pizza',
+      date: '2026-12-15',
+    });
+    await ctx.app.qg.wallet.push();
+    expect(wallet.records.map((record) => record.amount)).toEqual([-1.2, -1.2, -6.5]);
+  });
+
+  it('sends an expense again when the request never reached Wallet', async () => {
+    const { ctx, wallet, call } = await withCopy();
+    wallet.offline = true;
+    await addExpense(call, { amountCents: 800, category: 'Cibo' });
+    await ctx.app.qg.wallet.push();
+    wallet.offline = false;
+    await ctx.app.qg.wallet.push();
+    expect(wallet.records).toHaveLength(1);
+  });
+
   it('does not send the expenses again after a restart', async () => {
     const { ctx, wallet, call } = await withCopy();
     await addExpense(call, { amountCents: 700, category: 'Cibo' });

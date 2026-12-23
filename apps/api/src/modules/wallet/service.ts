@@ -46,6 +46,7 @@ const KEYS = {
   overview: 'wallet.overview',
   categories: 'wallet.categories',
   lastError: 'wallet.lastError',
+  sending: 'wallet.sending',
   month: (month: string) => `wallet.month.${month}`,
 } as const;
 
@@ -108,6 +109,24 @@ interface PendingExpense {
   wallet_record_id: string | null;
 }
 
+/**
+ * The new expenses being sent, saved before the request: if the answer gets lost, Wallet may have
+ * created them, and the next round looks for them instead of creating them twice.
+ */
+const sendingSchema = z.object({
+  accountId: z.string(),
+  items: z.array(
+    z.object({
+      id: z.number(),
+      date: z.string(),
+      updatedAt: z.number(),
+      amount: z.number(),
+      note: z.string(),
+      recordDate: z.string(),
+    }),
+  ),
+});
+
 /** Decimal amount → cents, without float noise (12.3 → 1230). */
 function cents(value: number): number {
   return Math.round(value * 100);
@@ -155,6 +174,10 @@ export class WalletService {
 
   private save(key: string, value: unknown): void {
     setSetting(this.db, key, value, new Date(this.deps.now()));
+  }
+
+  private forgetSending(): void {
+    this.sqlite.prepare('DELETE FROM settings WHERE key = ?').run(KEYS.sending);
   }
 
   private recordError(error: string | null): void {
@@ -486,6 +509,7 @@ export class WalletService {
     try {
       await this.pushDeletions(client);
       if (settings.enabled && settings.accountId) {
+        await this.findSent(client);
         await this.pushCreates(client, settings, settings.accountId);
         await this.pushUpdates(client, settings);
       }
@@ -526,7 +550,7 @@ export class WalletService {
   }
 
   private applyResults(
-    expenses: PendingExpense[],
+    expenses: Pick<PendingExpense, 'id' | 'date' | 'updated_at'>[],
     results: WalletWriteResult[],
     created: boolean,
   ): void {
@@ -566,6 +590,41 @@ export class WalletService {
     });
   }
 
+  /** After a lost answer: links the expenses Wallet did create, so they are not sent again. */
+  private async findSent(client: WalletClient): Promise<void> {
+    const sending = getSetting(this.db, KEYS.sending, sendingSchema.nullable(), null);
+    if (!sending) return;
+    const times = sending.items.map((item) => Date.parse(item.recordDate));
+    const records = await client.records(
+      new Date(Math.min(...times)).toISOString(),
+      new Date(Math.max(...times) + 1000).toISOString(),
+    );
+    const known = this.sqlite.prepare(
+      `SELECT 1 FROM expenses WHERE wallet_record_id = @id
+       UNION SELECT 1 FROM wallet_deletions WHERE record_id = @id`,
+    );
+    const free = records.filter(
+      (record) =>
+        record.accountId === sending.accountId && !record.void && !known.get({ id: record.id }),
+    );
+    const results = sending.items.map((item): WalletWriteResult => {
+      const index = free.findIndex(
+        (record) =>
+          cents(record.amount) === cents(item.amount) &&
+          record.recordedAt === Date.parse(item.recordDate) &&
+          record.note.trim() === item.note.trim(),
+      );
+      const [found] = index === -1 ? [] : free.splice(index, 1);
+      return { ok: found !== undefined, id: found?.id ?? null, error: null, permanent: false };
+    });
+    this.applyResults(
+      sending.items.map(({ id, date, updatedAt }) => ({ id, date, updated_at: updatedAt })),
+      results,
+      true,
+    );
+    this.forgetSending();
+  }
+
   private async pushCreates(
     client: WalletClient,
     settings: WalletSyncSettings,
@@ -578,13 +637,33 @@ export class WalletService {
       .all() as PendingExpense[];
     for (let start = 0; start < rows.length; start += CREATE_BATCH) {
       const batch = rows.slice(start, start + CREATE_BATCH);
-      const results = await client.createRecords(
-        batch.map((expense) => {
-          const { categoryId, ...fields } = this.recordFields(settings, expense);
-          return { accountId, ...fields, ...(categoryId ? { categoryId } : {}) };
-        }),
-      );
+      const records = batch.map((expense) => {
+        const { categoryId, ...fields } = this.recordFields(settings, expense);
+        return { accountId, ...fields, ...(categoryId ? { categoryId } : {}) };
+      });
+      this.save(KEYS.sending, {
+        accountId,
+        items: batch.map(({ id, date, updated_at }, index) => ({
+          id,
+          date,
+          updatedAt: updated_at,
+          amount: records[index]?.amount,
+          note: records[index]?.note,
+          recordDate: records[index]?.recordDate,
+        })),
+      });
+      let results: WalletWriteResult[];
+      try {
+        results = await client.createRecords(records);
+      } catch (error) {
+        // Refused before doing anything: nothing to look for.
+        if (error instanceof WalletError && error.kind !== 'offline') {
+          this.forgetSending();
+        }
+        throw error;
+      }
       this.applyResults(batch, results, true);
+      this.forgetSending();
     }
   }
 
