@@ -216,6 +216,7 @@ export class EntryService {
         entryId = Number(result.lastInsertRowid);
       } else {
         entryId = id;
+        if (data.isPrivate) this.dropPlainCopies(id);
         this.sqlite
           .prepare(
             `UPDATE entries SET title = @title, body = @body, title_key = @title_key,
@@ -239,6 +240,33 @@ export class EntryService {
       this.pruneTags();
       return entryId;
     })();
+  }
+
+  /**
+   * What was made from an entry while it was public would stay readable: its review cards and
+   * unfinished uploads go. Files already on Nextcloud cannot be encrypted in place, so they must
+   * be removed (and attached again) before the entry becomes private.
+   */
+  private dropPlainCopies(entryId: number): void {
+    const { files } = this.sqlite
+      .prepare(
+        `SELECT count(*) AS files FROM attachments a JOIN entries e ON e.id = a.entry_id
+         WHERE e.id = ? AND e.is_private = 0 AND a.encrypted = 0`,
+      )
+      .get(entryId) as { files: number };
+    if (files > 0) {
+      throw new AppError(
+        400,
+        'BAD_REQUEST',
+        'Questa voce ha allegati non cifrati: eliminali, rendi privata la voce e poi allegali di nuovo.',
+      );
+    }
+    this.sqlite.prepare('DELETE FROM cards WHERE entry_id = ?').run(entryId);
+    this.sqlite
+      .prepare(
+        "UPDATE uploads SET status = 'aborted', updated_at = ? WHERE entry_id = ? AND encrypted = 0 AND status = 'active'",
+      )
+      .run(this.now(), entryId);
   }
 
   private replaceTags(entryId: number, inline: string[], manual: string[]): void {

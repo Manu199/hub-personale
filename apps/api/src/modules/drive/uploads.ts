@@ -53,6 +53,8 @@ export const attachmentNameContext = (id: string) => `qg:attachment-meta:${id}`;
  * Attachments of private diary entries are encrypted on the way, block by block.
  */
 export class UploadService {
+  private readonly completing = new Map<string, Promise<Upload>>();
+
   constructor(
     private readonly deps: {
       database: DatabaseHandle;
@@ -231,8 +233,21 @@ export class UploadService {
     return this.get(id);
   }
 
-  /** Assembles the file on Nextcloud and checks its final size. */
-  async complete(id: string, sessionId: string): Promise<Upload> {
+  /**
+   * Assembles the file on Nextcloud and checks its final size. Safe to repeat: when the answer got
+   * lost, a second call joins the first one or finds its result.
+   */
+  complete(id: string, sessionId: string): Promise<Upload> {
+    const running = this.completing.get(id);
+    if (running) return running;
+    const work = this.assemble(id, sessionId).finally(() => this.completing.delete(id));
+    this.completing.set(id, work);
+    return work;
+  }
+
+  private async assemble(id: string, sessionId: string): Promise<Upload> {
+    const previous = this.row(id);
+    if (previous.status === 'done') return this.completed(previous, sessionId);
     const row = this.active(id);
     const received = new Set(JSON.parse(row.received) as number[]);
     const missing: number[] = [];
@@ -256,7 +271,13 @@ export class UploadService {
       }
       await client.put(row.dest_path, { stream: bytes, length: bytes.length });
     } else {
-      await client.finishChunked(row.id, row.dest_path, total, row.last_modified);
+      try {
+        await client.finishChunked(row.id, row.dest_path, total, row.last_modified);
+      } catch (error) {
+        // The chunks are gone once assembled: an earlier attempt may have got that far.
+        if (!(error instanceof AppError && error.statusCode === 404)) throw error;
+        if ((await client.stat(row.dest_path))?.size !== total) throw error;
+      }
     }
     const stored = await client.stat(row.dest_path);
     if (stored?.size !== total) {
@@ -268,16 +289,23 @@ export class UploadService {
       );
     }
     const now = this.deps.now();
-    this.sqlite
-      .prepare("UPDATE uploads SET status = 'done', updated_at = ? WHERE id = ?")
-      .run(now, id);
-    const done = this.row(id);
-    if (done.entry_id !== null) this.deps.onAttachmentUploaded(done, sessionId);
+    // Together: if the entry cannot take the file (private entries locked meanwhile), the upload
+    // stays open and can be completed again.
+    this.sqlite.transaction(() => {
+      this.active(id); // not cancelled while Nextcloud was working
+      this.sqlite
+        .prepare("UPDATE uploads SET status = 'done', updated_at = ? WHERE id = ?")
+        .run(now, id);
+      const done = this.row(id);
+      if (done.entry_id !== null) this.deps.onAttachmentUploaded(done, sessionId);
+    })();
+    return this.completed(this.row(id), sessionId);
+  }
+
+  private completed(row: UploadRow, sessionId: string): Upload {
     return this.toUpload(
-      done,
-      done.encrypted === 1
-        ? this.plainName(done, this.deps.vault.requireKey(sessionId))
-        : undefined,
+      row,
+      row.encrypted === 1 ? this.plainName(row, this.deps.vault.requireKey(sessionId)) : undefined,
     );
   }
 

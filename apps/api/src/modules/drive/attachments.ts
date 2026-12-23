@@ -1,4 +1,4 @@
-import { Readable } from 'node:stream';
+import { pipeline, Readable } from 'node:stream';
 import type { ReadableStream as WebReadableStream } from 'node:stream/web';
 import type { FastifyBaseLogger } from 'fastify';
 import { baseName, type Attachment } from '@qg/shared';
@@ -148,7 +148,13 @@ export class AttachmentService {
     let stream = Readable.fromWeb(response.body as WebReadableStream<Uint8Array>);
     const headers: Record<string, string> = {};
     if (dek) {
-      stream = stream.pipe(decryptStream(attachmentKey(dek, keyIdOf(row)), keyIdOf(row)));
+      // Not pipe(): it leaves an error of the source (Nextcloud gone halfway) unhandled, which
+      // would stop the whole server. The error reaches the reader through the decrypted stream.
+      stream = pipeline(
+        stream,
+        decryptStream(attachmentKey(dek, keyIdOf(row)), keyIdOf(row)),
+        () => undefined,
+      );
       headers['Content-Length'] = String(row.size);
     } else {
       for (const name of ['Content-Length', 'Content-Range', 'Accept-Ranges']) {

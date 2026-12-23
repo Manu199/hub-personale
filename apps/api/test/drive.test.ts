@@ -441,4 +441,113 @@ describe('diary attachments', () => {
     }>();
     expect(hidden.attachments[0]?.fileName).toBe('Allegato privato');
   });
+
+  it('attaches the file even when Nextcloud disappears right after assembling it', async () => {
+    const { call, nc, createEntry } = await diarySetup();
+    const entry = await createEntry(false);
+    const created = uploadSchema.parse(
+      (
+        await call('POST', '/api/drive/uploads', {
+          folder: '/',
+          fileName: 'foto.png',
+          size: 8,
+          lastModified: 1,
+          fingerprint: 'foto',
+          entryUid: entry.id,
+        })
+      ).json(),
+    );
+    await call('PUT', `/api/drive/uploads/${created.id}/chunks/1`, Buffer.from('IMMAGINE'), {
+      'content-type': 'application/octet-stream',
+    });
+    const answer = nc.fetch;
+    nc.fetch = async (input: string | URL | Request, init?: RequestInit) => {
+      const response = await answer(input, init);
+      if (init?.method === 'MOVE') nc.offline = true;
+      return response;
+    };
+    const complete = () => call('POST', `/api/drive/uploads/${created.id}/complete`);
+    expect((await complete()).statusCode).toBe(503);
+    nc.offline = false;
+    nc.fetch = answer;
+    // Twice at once and once more later: always the same result, one attachment.
+    const answers = [...(await Promise.all([complete(), complete()])), await complete()];
+    expect(answers.map((response) => response.statusCode)).toEqual([200, 200, 200]);
+    const list = (await call('GET', `/api/diary/entries/${entry.id}/attachments`)).json<{
+      attachments: unknown[];
+    }>();
+    expect(list.attachments).toHaveLength(1);
+  });
+
+  it('survives Nextcloud breaking off while a private attachment is read', async () => {
+    const { ctx, call, nc, upload, createEntry } = await diarySetup();
+    await call('POST', '/api/diary/vault/setup', { passphrase: 'una passphrase lunga e segreta' });
+    const entry = await createEntry(true);
+    await upload('/', 'grande.bin', randomBytes(300_000), { entryUid: entry.id });
+    const session = ctx.database.sqlite.prepare('SELECT id FROM sessions').get() as { id: string };
+    const { id } = ctx.database.sqlite.prepare('SELECT id FROM attachments').get() as {
+      id: number;
+    };
+    const answer = nc.fetch;
+    nc.fetch = async (input: string | URL | Request, init?: RequestInit) => {
+      const bytes = new Uint8Array(await (await answer(input, init)).arrayBuffer());
+      let pulls = 0;
+      return new Response(
+        new ReadableStream<Uint8Array>({
+          pull(controller) {
+            pulls += 1;
+            if (pulls === 1) controller.enqueue(bytes.slice(0, 70_000));
+            else controller.error(new TypeError('terminated'));
+          },
+        }),
+      );
+    };
+    // An unhandled stream error would make Vitest (and the real server) fail.
+    const file = await ctx.app.qg.attachments.open(id, session.id);
+    await expect(file.stream.toArray()).rejects.toThrow('terminated');
+  });
+
+  it('leaves nothing readable when an entry becomes private', async () => {
+    const { ctx, call, upload, createEntry } = await diarySetup();
+    await call('POST', '/api/diary/vault/setup', { passphrase: 'una passphrase lunga e segreta' });
+    const entry = await createEntry(false);
+    ctx.database.sqlite.prepare('UPDATE categories SET srs_enabled = 1').run();
+    const card = await call('POST', '/api/review/cards', {
+      entryId: entry.id,
+      kind: 'basic',
+      front: 'Domanda',
+      back: 'Risposta',
+    });
+    expect(card.statusCode).toBe(201);
+    await upload('/', 'foto.png', Buffer.from('IMMAGINE'), { entryUid: entry.id });
+    const makePrivate = () =>
+      call('PUT', `/api/diary/entries/${entry.id}`, {
+        title: 'Gita',
+        body: 'testo',
+        occurredAt: entry.occurredAt,
+        categoryId: entry.categoryId,
+        tags: [],
+        important: false,
+        pinned: false,
+        review: false,
+        private: true,
+        expectedUpdatedAt: entry.updatedAt,
+      });
+    const refused = await makePrivate();
+    expect(refused.statusCode).toBe(400);
+    expect(apiErrorSchema.parse(refused.json()).error.message).toContain('allegati non cifrati');
+    // Refused as a whole: the card is still there.
+    expect(
+      (await call('GET', '/api/review/cards')).json<{ cards: unknown[] }>().cards,
+    ).toHaveLength(1);
+
+    const { id } = ctx.database.sqlite.prepare('SELECT id FROM attachments').get() as {
+      id: number;
+    };
+    await call('DELETE', `/api/diary/attachments/${String(id)}`);
+    expect((await makePrivate()).statusCode).toBe(200);
+    expect(
+      (await call('GET', '/api/review/cards')).json<{ cards: unknown[] }>().cards,
+    ).toHaveLength(0);
+  });
 });

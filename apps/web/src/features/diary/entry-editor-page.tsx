@@ -376,6 +376,7 @@ function EntryForm({ categories, entry }: { categories: Category[]; entry?: Entr
         <p className="text-sm text-muted-foreground">
           Titolo e testo verranno cifrati con la tua passphrase. Categoria, data, flag e tag
           aggiunti qui sopra restano visibili; gli #hashtag nel testo no.
+          {entry && ' Le schede di ripasso create da questa voce verranno eliminate.'}
         </p>
       )}
 
