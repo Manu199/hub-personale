@@ -184,6 +184,7 @@ describe('home', () => {
       folder: null,
       path: '/Libri/Ventimila leghe.pdf',
       size: 1000,
+      version: 'v1',
       page: 41,
       pages: 300,
       lastReadAt: '2026-12-02T09:00:00.000Z',

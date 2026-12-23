@@ -33,6 +33,22 @@ async function setup() {
 }
 
 describe('books', () => {
+  it('opens a book just listed without asking Nextcloud again', async () => {
+    const { ctx, call } = await setup();
+    const nc = ctx.http.nextcloud;
+    nc.addFile('/Libri/Verne.pdf', '%PDF-1.4');
+    const [book] = bookListSchema.parse((await call('GET', '/api/books')).json()).books;
+    if (!book) throw new Error('missing book');
+    const url = `/api/books/${String(book.id)}`;
+    await call('PUT', `${url}/progress`, { page: 7, pages: 9 });
+    const asked = nc.log.length;
+    expect(bookDetailSchema.parse((await call('GET', url)).json())).toMatchObject({
+      path: '/Libri/Verne.pdf',
+      page: 7,
+    });
+    expect(nc.log.length).toBe(asked);
+  });
+
   it('has no books until the folder exists', async () => {
     const { call } = await setup();
     expect(bookListSchema.parse((await call('GET', '/api/books')).json()).books).toEqual([]);

@@ -123,7 +123,7 @@ export const driveRoutes: FastifyPluginAsyncZod<{
       },
     },
     async (request, reply) => {
-      const entry = await drive.client.stat(request.query.path);
+      const entry = await drive.file(request.query.path, request.headers.range !== undefined);
       if (entry?.kind !== 'file')
         throw new AppError(404, 'NOT_FOUND', 'File non trovato su Nextcloud.');
       const response = await drive.client.download(entry.path, request.headers.range);

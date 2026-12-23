@@ -72,6 +72,7 @@ export class BookService {
       found.push(...entries.filter(isPdf));
       folders = entries.filter((entry) => entry.kind === 'folder').map((entry) => entry.path);
     }
+    for (const file of found) this.deps.drive.remember(file);
     return found;
   }
 
@@ -83,6 +84,7 @@ export class BookService {
       folder: folder === '' ? null : folder,
       path: file.path,
       size: file.size,
+      version: file.etag,
       page: progress?.page ?? null,
       pages: progress?.pages ?? null,
       lastReadAt: progress?.lastReadAt.toISOString() ?? null,
@@ -156,7 +158,15 @@ export class BookService {
   }
 
   async detail(id: number): Promise<BookDetail> {
-    const book = (await this.list()).find((item) => item.id === id);
+    // Opened from the shelf or the Home, which have just listed the books: no need to ask again.
+    const file = this.deps.drive.recall((entry) => entry.fileId === id);
+    const book =
+      file && isPdf(file)
+        ? this.toBook(
+            file,
+            this.db.select().from(bookProgress).where(eq(bookProgress.fileId, id)).get(),
+          )
+        : (await this.list()).find((item) => item.id === id);
     if (!book) throw new AppError(404, 'NOT_FOUND', 'Libro non trovato nella cartella Libri.');
     return { ...book, bookmarks: this.bookmarks(id) };
   }

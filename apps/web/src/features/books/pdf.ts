@@ -2,11 +2,17 @@ import {
   getDocument,
   GlobalWorkerOptions,
   PasswordException,
+  PDFDataRangeTransport,
   type PDFDocumentProxy,
 } from 'pdfjs-dist/legacy/build/pdf.mjs';
-// The "legacy" build also runs on Safari versions a few years old.
-import workerUrl from 'pdfjs-dist/legacy/build/pdf.worker.min.mjs?url';
+// The "legacy" build also runs on Safari versions a few years old; the worker is the same one
+// with a shortcut to find a page (vite.config.ts).
+import workerUrl from 'virtual:pdf-worker-url';
+import type { Book } from '@qg/shared';
+import { fileUrl } from '@/features/drive/api';
+import { openPieces } from '@/lib/book-piece-store';
 import type { Size } from './fold';
+import { FilePieces, PIECE_SIZE } from './pieces';
 
 GlobalWorkerOptions.workerSrc = workerUrl;
 
@@ -14,6 +20,40 @@ GlobalWorkerOptions.workerSrc = workerUrl;
 const KEEP = 4;
 /** Safari refuses canvases that are too big, and a book never needs more. */
 const MAX_PIXELS = 8_000_000;
+
+/** Gives pdf.js the parts of the file it asks for. */
+class PieceTransport extends PDFDataRangeTransport {
+  /** Set once the book is open: from then on a lost connection only delays a page. */
+  patient = false;
+  /** Rejects when a part needed to open the book cannot be read. */
+  readonly failure: Promise<never>;
+  private fail: (error: unknown) => void = () => undefined;
+
+  constructor(
+    private readonly pieces: FilePieces,
+    size: number,
+  ) {
+    super(size, null);
+    this.failure = new Promise((_, reject) => {
+      this.fail = reject;
+    });
+    this.failure.catch(() => undefined);
+  }
+
+  override requestDataRange(begin: number, end: number): void {
+    const reading = this.pieces.read(begin, end).catch((error: unknown) => {
+      if (this.patient) return this.pieces.readPatiently(begin, end);
+      throw error;
+    });
+    reading.then((bytes) => {
+      this.onDataRange(begin, bytes);
+    }, this.fail);
+  }
+
+  override abort(): void {
+    this.pieces.close();
+  }
+}
 
 /** A PDF open for reading: draws pages as canvases and keeps the ones around the current page. */
 export class PdfBook {
@@ -27,11 +67,22 @@ export class PdfBook {
     readonly ratio: number,
   ) {}
 
-  static async open(url: string): Promise<PdfBook> {
-    const document = await getDocument({
-      url,
+  /** `keep`: the parts read stay on this device, for the next opening. */
+  static async open(
+    { id, path, size, version }: Pick<Book, 'id' | 'path' | 'size' | 'version'>,
+    keep: boolean,
+  ): Promise<PdfBook> {
+    const pieces = new FilePieces(
+      fileUrl(path, true),
+      size,
+      keep ? openPieces(id, version) : Promise.resolve(null),
+    );
+    pieces.warmUp();
+    const transport = new PieceTransport(pieces, size);
+    const task = getDocument({
+      range: transport,
       // Only the pieces of the file the pages on screen need: a 200 MB scan opens at once.
-      rangeChunkSize: 512 * 1024,
+      rangeChunkSize: PIECE_SIZE,
       disableAutoFetch: true,
       disableStream: true,
       // Files published by the `pdfjsAssets` plugin (vite.config.ts). No WebAssembly: the
@@ -40,9 +91,21 @@ export class PdfBook {
       wasmUrl: '/pdfjs/wasm/',
       cMapUrl: '/pdfjs/cmaps/',
       standardFontDataUrl: '/pdfjs/standard_fonts/',
-    }).promise;
-    const first = (await document.getPage(1)).getViewport({ scale: 1 });
-    return new PdfBook(document, first.width / first.height);
+    });
+    try {
+      const open = async () => {
+        const document = await task.promise;
+        const first = (await document.getPage(1)).getViewport({ scale: 1 });
+        return new PdfBook(document, first.width / first.height);
+      };
+      const book = await Promise.race([open(), transport.failure]);
+      transport.patient = true;
+      return book;
+    } catch (error) {
+      pieces.close();
+      void task.destroy();
+      throw error;
+    }
   }
 
   get pages(): number {

@@ -13,6 +13,8 @@ export const bookSchema = z.object({
   folder: z.string().nullable(),
   path: z.string(),
   size: z.number(),
+  /** Changes when the content of the file does. */
+  version: z.string(),
   /** Page reached (1-based) and total; null until the first reading. */
   page: z.number().int().nullable(),
   pages: z.number().int().nullable(),

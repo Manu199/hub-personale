@@ -3,6 +3,7 @@ import {
   baseName,
   joinPath,
   quickFoldersInputSchema,
+  type DriveEntry,
   type DriveList,
   type DriveStatus,
   type QuickFolder,
@@ -13,6 +14,10 @@ import type { DatabaseHandle } from '../../db/client';
 import { AppError } from '../../lib/errors';
 import type { NextcloudClient, OcsShare } from '../../integrations/nextcloud/client';
 import { getSetting, setSetting } from '../settings/repo';
+
+/** A book is read in many small ranges: Nextcloud is not asked again about the file each time. */
+const KNOWN_FILE_MS = 2 * 60_000;
+const MAX_KNOWN_FILES = 500;
 
 const QUICK_FOLDERS_KEY = 'drive.quickFolders';
 /** Nextcloud creates "Documents" and "Photos" for every user. */
@@ -70,6 +75,9 @@ export function nextFreeName(name: string, taken: (candidate: string) => boolean
 
 /** Browsing and managing the user's Nextcloud files. */
 export class DriveService {
+  /** Files seen a moment ago, by path. Their content always comes from Nextcloud. */
+  private readonly known = new Map<string, { entry: DriveEntry; until: number }>();
+
   constructor(
     private readonly deps: {
       database: DatabaseHandle;
@@ -127,6 +135,29 @@ export class DriveService {
     }
   }
 
+  remember(entry: DriveEntry): void {
+    if (this.known.size >= MAX_KNOWN_FILES) this.known.clear();
+    this.known.set(entry.path, { entry, until: this.deps.now() + KNOWN_FILE_MS });
+  }
+
+  /** A file seen in the last two minutes. */
+  recall(matches: (entry: DriveEntry) => boolean): DriveEntry | null {
+    const now = this.deps.now();
+    for (const { entry, until } of this.known.values()) {
+      if (until > now && matches(entry)) return entry;
+    }
+    return null;
+  }
+
+  /** Name and type of a file to send; for a piece of it, what was seen a moment ago is enough. */
+  async file(path: string, piece: boolean): Promise<DriveEntry | null> {
+    const seen = piece ? this.known.get(path) : undefined;
+    if (seen && seen.until > this.deps.now()) return seen.entry;
+    const entry = await this.client.stat(path);
+    if (piece && entry?.kind === 'file') this.remember(entry);
+    return entry;
+  }
+
   list(path: string): Promise<DriveList> {
     return this.client.list(path);
   }
@@ -165,6 +196,7 @@ export class DriveService {
       throw new AppError(400, 'BAD_REQUEST', 'Non puoi spostare una cartella dentro sé stessa.');
     }
     await this.client.move(from, to);
+    this.known.clear();
     const moved = await this.client.stat(to);
     if (!moved)
       throw new AppError(502, 'SERVICE_UNAVAILABLE', 'Nextcloud non ha spostato l’elemento.');
@@ -175,6 +207,7 @@ export class DriveService {
   async remove(path: string): Promise<void> {
     this.assertModifiable(path);
     await this.client.remove(path);
+    this.known.clear();
   }
 
   /** A name not taken in `folder` (creating the folder if missing). */

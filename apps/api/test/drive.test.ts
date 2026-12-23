@@ -177,6 +177,29 @@ describe('browsing and managing files', () => {
     expect((await call('GET', '/api/drive/preview?path=/Doc/a.pdf')).statusCode).toBe(404);
   });
 
+  it('asks Nextcloud about a file once while it is read in pieces', async () => {
+    const { call, nc, ctx } = await setup();
+    nc.addFile('/Doc/a.pdf', 'PDFDATA');
+    const piece = (range: string) =>
+      call('GET', '/api/drive/file?path=/Doc/a.pdf&inline=1', undefined, { range });
+    const asked = () => nc.log.filter((line) => line.startsWith('PROPFIND')).length;
+    const before = asked();
+    expect((await piece('bytes=0-2')).body).toBe('PDF');
+    const second = await piece('bytes=3-6');
+    expect(second.body).toBe('DATA');
+    expect(second.headers['content-type']).toBe('application/pdf');
+    expect(asked() - before).toBe(1);
+
+    // Minutes later it is checked again.
+    ctx.clock.advance(3 * 60_000);
+    await piece('bytes=0-2');
+    expect(asked() - before).toBe(2);
+
+    // Deleted from QG: nothing is left to serve.
+    await call('DELETE', '/api/drive/item?path=/Doc/a.pdf');
+    expect((await piece('bytes=0-2')).statusCode).toBe(404);
+  });
+
   it('creates and removes public links', async () => {
     const { call, nc } = await setup();
     nc.addFile('/Doc/relazione.pdf', 'x');

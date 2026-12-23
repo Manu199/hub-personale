@@ -27,7 +27,6 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
-import { fileUrl } from '@/features/drive/api';
 import { isTyping } from '@/lib/is-typing';
 import { bookKeys, saveProgress, useBook, useDeleteBookmark, useSaveBookmark } from './api';
 import type { Size } from './fold';
@@ -81,7 +80,7 @@ function TopBar({ title, children }: { title: string; children?: React.ReactNode
 }
 
 /** Opens the PDF and closes it on leaving. */
-function usePdf(path: string) {
+function usePdf({ id, path, size, version }: BookDetail) {
   const [state, setState] = useState<{ book: PdfBook | null; error: unknown }>({
     book: null,
     error: null,
@@ -89,7 +88,7 @@ function usePdf(path: string) {
   useEffect(() => {
     let left = false;
     let opened: PdfBook | null = null;
-    PdfBook.open(fileUrl(path, true)).then(
+    PdfBook.open({ id, path, size, version }, true).then(
       (book) => {
         opened = book;
         if (left) book.close();
@@ -103,7 +102,7 @@ function usePdf(path: string) {
       left = true;
       opened?.close();
     };
-  }, [path]);
+  }, [id, path, size, version]);
   return state;
 }
 
@@ -175,7 +174,7 @@ function layoutBook(room: Size, ratio: number): { size: Size; spread: boolean } 
 }
 
 function Reader({ detail }: { detail: BookDetail }) {
-  const { book, error } = usePdf(detail.path);
+  const { book, error } = usePdf(detail);
   const [page, setPage] = useState(detail.page ?? 1);
   const [zoomed, setZoomed] = useState(false);
   const [listOpen, setListOpen] = useState(false);

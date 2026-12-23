@@ -45,8 +45,46 @@ const pdfjsFiles = ['standard_fonts', 'cmaps', 'wasm'].flatMap((folder) =>
     .filter((file) => !file.endsWith('.wasm') && !file.startsWith('quickjs'))
     .map((file) => `${folder}/${file}`),
 );
+
+/**
+ * pdf.js finds a page by reading the header of every page before it, and checks the last one at
+ * each opening: in a scanned book, where headers lie between the pictures, that is the whole file.
+ * When a node has as many children as pages, each child is a page: the right one is read directly.
+ */
+const PAGE_WALK =
+  'for(let e=h.length-1;e>=0;e--){const n=h[e];t.push(n);a===this.toplevelPagesDict&&';
+const PAGE_SHORTCUT =
+  'if(c===h.length){const n=h[e-l];if(n instanceof Ref){const t=await r.fetchAsync(n);' +
+  'if(t instanceof Dict&&!t.has("Kids")){s.has(n)||s.put(n,1);i.has(n)||i.put(n,e);return[t,n]}}}';
+function pdfWorkerSource(): string {
+  const source = readFileSync(path.join(PDFJS_ROOT, 'legacy/build/pdf.worker.min.mjs'), 'utf8');
+  const parts = source.split(PAGE_WALK);
+  if (parts.length !== 2)
+    throw new Error('pdfjs-dist changed: review PAGE_WALK and PAGE_SHORTCUT in vite.config.ts');
+  return parts.join(PAGE_SHORTCUT + PAGE_WALK);
+}
+const PDF_WORKER_MODULE = 'virtual:pdf-worker-url';
+const PDF_WORKER_DEV = 'pdf.worker.mjs';
+let building = false;
+
 const pdfjsAssets: Plugin = {
   name: 'qg-pdfjs-assets',
+  configResolved(config) {
+    building = config.command === 'build';
+  },
+  resolveId(id) {
+    return id === PDF_WORKER_MODULE ? `\0${id}` : undefined;
+  },
+  load(id) {
+    if (id !== `\0${PDF_WORKER_MODULE}`) return undefined;
+    if (!building) return `export default '/pdfjs/${PDF_WORKER_DEV}'`;
+    const file = this.emitFile({
+      type: 'asset',
+      name: 'pdf.worker.mjs',
+      source: pdfWorkerSource(),
+    });
+    return `export default import.meta.ROLLUP_FILE_URL_${file}`;
+  },
   generateBundle() {
     for (const file of pdfjsFiles) {
       this.emitFile({
@@ -59,6 +97,11 @@ const pdfjsAssets: Plugin = {
   configureServer(server) {
     server.middlewares.use('/pdfjs', (request, response, next) => {
       const file = (request.url ?? '').split('?')[0]?.slice(1) ?? '';
+      if (file === PDF_WORKER_DEV) {
+        response.setHeader('Content-Type', 'text/javascript');
+        response.end(pdfWorkerSource());
+        return;
+      }
       if (!pdfjsFiles.includes(file) || !existsSync(path.join(PDFJS_ROOT, file))) {
         next();
         return;

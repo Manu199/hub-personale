@@ -1,6 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
 import type { Book } from '@qg/shared';
-import { fileUrl } from '@/features/drive/api';
 import { readCover, saveCover } from '@/lib/book-cover-store';
 
 /** Pixels of a cover: 2:3 like the tile, sharp on a phone's dense screen. */
@@ -10,10 +9,10 @@ const HEIGHT = 720;
 /** One PDF at a time: a full shelf must not fill the memory of a phone. */
 let last: Promise<unknown> = Promise.resolve();
 
-async function drawCover(path: string): Promise<string> {
+async function drawCover(file: Book): Promise<string> {
   // pdf.js is big: it is loaded only when a cover has to be drawn.
   const { PdfBook } = await import('./pdf');
-  const book = await PdfBook.open(fileUrl(path, true));
+  const book = await PdfBook.open(file, false);
   try {
     const page = await book.draw(1, { width: WIDTH, height: HEIGHT });
     const canvas = document.createElement('canvas');
@@ -37,10 +36,11 @@ async function drawCover(path: string): Promise<string> {
   }
 }
 
-async function loadCover({ id, size, path }: Book): Promise<string> {
+async function loadCover(book: Book): Promise<string> {
+  const { id, size } = book;
   const saved = await readCover(id, size);
   if (saved) return saved;
-  const drawing = last.then(() => drawCover(path));
+  const drawing = last.then(() => drawCover(book));
   last = drawing.catch(() => undefined);
   const image = await drawing;
   await saveCover(id, size, image);

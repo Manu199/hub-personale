@@ -10,7 +10,7 @@ const MAX_PAGES = 30;
 export async function pdfText(file: File): Promise<{ text: string; pages: TextPiece[][] }> {
   const [{ getDocument, GlobalWorkerOptions }, worker] = await Promise.all([
     import('pdfjs-dist/legacy/build/pdf.mjs'),
-    import('pdfjs-dist/legacy/build/pdf.worker.min.mjs?url'),
+    import('virtual:pdf-worker-url'),
   ]);
   GlobalWorkerOptions.workerSrc = worker.default;
   const document = await getDocument({
