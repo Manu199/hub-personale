@@ -137,7 +137,7 @@ Non c'è niente da scaricare da uno store: si installa dal browser.
 ## Com'è fatto
 
 ```mermaid
-flowchart LR
+flowchart TB
   D["Telefono · PC · TV"] -->|HTTPS| P["Proxy<br>(Nginx Proxy Manager)"]
   P --> Q["QG<br>un solo container"]
   Q --- DB[("SQLite")]
