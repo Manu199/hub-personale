@@ -20,13 +20,24 @@ describe('isPrivateAddress', () => {
       'fc00::1',
       'fd12:3456::1',
       '::ffff:192.168.1.1',
+      // The same kind of address as a browser or `new URL()` writes it.
+      '::ffff:7f00:1',
+      '::ffff:c0a8:101',
+      '::7f00:1',
+      '64:ff9b::c0a8:101',
     ]) {
       expect(isPrivateAddress(address), address).toBe(true);
     }
   });
 
   it('lets public addresses through', () => {
-    for (const address of ['93.184.215.14', '1.1.1.1', '172.32.0.1', '2606:4700::1111']) {
+    for (const address of [
+      '93.184.215.14',
+      '1.1.1.1',
+      '172.32.0.1',
+      '2606:4700::1111',
+      '::ffff:1.1.1.1',
+    ]) {
       expect(isPrivateAddress(address), address).toBe(false);
     }
   });

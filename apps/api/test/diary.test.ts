@@ -545,6 +545,17 @@ describe('private entries (vault)', () => {
     expect(blocked.statusCode).toBe(429);
   });
 
+  it('gives no more tries to passphrases sent all at once', async () => {
+    const { call } = await withVault();
+    await call('POST', '/api/diary/vault/lock');
+    const guesses = await Promise.all(
+      Array.from({ length: 8 }, () =>
+        call('POST', '/api/diary/vault/unlock', { passphrase: 'sbagliata ma lunga' }),
+      ),
+    );
+    expect(guesses.filter((response) => response.statusCode === 401)).toHaveLength(5);
+  });
+
   it('changes the passphrase without re-encrypting entries', async () => {
     const { call, create, get } = await withVault();
     const entry = await create({ title: 'Privata', body: 'contenuto', private: true });

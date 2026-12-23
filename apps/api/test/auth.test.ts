@@ -291,6 +291,16 @@ describe('progressive lockout', () => {
     expect(errorOf(again).message).toContain('Restano 4 tentativi');
   });
 
+  it('gives no more tries to guesses sent all at once', async () => {
+    const { app } = await setup();
+    const guesses = await Promise.all(
+      Array.from({ length: 12 }, () => postLogin(app, { password: 'sbagliata-ma-lunga' })),
+    );
+    // Four wrong passwords, the fifth locks: nothing is said about the others.
+    expect(guesses.filter((response) => response.statusCode === 401)).toHaveLength(4);
+    expect((await postLogin(app)).statusCode).toBe(429);
+  });
+
   it('is per IP: other clients are not locked out', async () => {
     const { app } = await setup();
     for (let i = 0; i < 5; i += 1) {

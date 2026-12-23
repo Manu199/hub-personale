@@ -103,17 +103,7 @@ export class VaultService {
 
   async unlock(sessionId: string, input: VaultUnlock): Promise<VaultStatus> {
     const row = this.requireRow();
-    const now = this.deps.now();
-    const failure = this.failures.get(sessionId);
-    if (failure && failure.lockedUntil > now) {
-      const minutes = Math.ceil((failure.lockedUntil - now) / 60_000);
-      throw new AppError(
-        429,
-        'RATE_LIMITED',
-        `Troppi tentativi sbagliati: riprova tra ${String(minutes)} minuti.`,
-        Math.ceil((failure.lockedUntil - now) / 1000),
-      );
-    }
+    this.assertNotLocked(sessionId);
 
     let dek: Buffer | null;
     try {
@@ -130,8 +120,12 @@ export class VaultService {
     } catch {
       dek = null;
     }
+    // Checked again: other attempts sent at the same moment may have used up the tries.
+    this.assertNotLocked(sessionId);
 
     if (dek === null) {
+      const now = this.deps.now();
+      const failure = this.failures.get(sessionId);
       // After an expired lockout the count starts again from scratch.
       const expiredLock =
         failure !== undefined && failure.lockedUntil > 0 && failure.lockedUntil <= now;
@@ -149,6 +143,17 @@ export class VaultService {
     this.failures.delete(sessionId);
     this.remember(sessionId, dek);
     return this.status(sessionId);
+  }
+
+  private assertNotLocked(sessionId: string): void {
+    const remaining = (this.failures.get(sessionId)?.lockedUntil ?? 0) - this.deps.now();
+    if (remaining <= 0) return;
+    throw new AppError(
+      429,
+      'RATE_LIMITED',
+      `Troppi tentativi sbagliati: riprova tra ${String(Math.ceil(remaining / 60_000))} minuti.`,
+      Math.ceil(remaining / 1000),
+    );
   }
 
   lock(sessionId: string): void {

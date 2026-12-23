@@ -162,8 +162,10 @@ export class AuthService {
     await this.applyGlobalBrake();
     this.assertNotLocked(client);
 
-    const hash = this.requirePasswordHash();
-    if (!(await verifyPassword(hash, password))) {
+    const valid = await verifyPassword(this.requirePasswordHash(), password);
+    // Checked again: other attempts sent at the same moment may have used up the tries.
+    this.assertNotLocked(client);
+    if (!valid) {
       this.fail(client, 'bad_password', 'Password non corretta.');
     }
 
@@ -508,7 +510,9 @@ export class AuthService {
     totpCode: string | undefined,
   ): Promise<void> {
     this.assertNotLocked(client);
-    if (!(await verifyPassword(this.requirePasswordHash(), password))) {
+    const valid = await verifyPassword(this.requirePasswordHash(), password);
+    this.assertNotLocked(client);
+    if (!valid) {
       this.fail(client, 'bad_password', 'La password attuale non è corretta.');
     }
     if (this.totpEnabled()) {
