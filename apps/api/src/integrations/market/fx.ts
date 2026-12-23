@@ -6,6 +6,8 @@ const FX_KEY = 'market.fx';
 const FX_URL = 'https://api.frankfurter.dev/v1/latest?base=EUR';
 /** ECB reference rates change once a day; checking hourly is plenty. */
 const REFRESH_MS = 60 * 60 * 1000;
+/** After a failure the saved rates are used for this long before asking again. */
+const RETRY_MS = 5 * 60 * 1000;
 
 const ratesSchema = z.object({
   date: z.string(),
@@ -20,6 +22,7 @@ export type FxRates = z.infer<typeof ratesSchema>;
  */
 export class FxService {
   private inflight: Promise<FxRates | null> | null = null;
+  private failedAt = -Infinity;
 
   constructor(
     private readonly db: DrizzleDb,
@@ -35,10 +38,13 @@ export class FxService {
   async rates(): Promise<FxRates | null> {
     const stored = this.stored();
     if (stored && this.now() - stored.fetchedAt < REFRESH_MS) return stored;
+    if (stored && this.now() - this.failedAt < RETRY_MS) return stored;
     this.inflight ??= this.fetchRates().finally(() => {
       this.inflight = null;
     });
-    return (await this.inflight) ?? stored;
+    const fresh = await this.inflight;
+    if (!fresh) this.failedAt = this.now();
+    return fresh ?? stored;
   }
 
   private async fetchRates(): Promise<FxRates | null> {

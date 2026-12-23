@@ -345,6 +345,23 @@ describe('portfolio', () => {
   });
 });
 
+describe('exchange rates', () => {
+  it('uses the saved rates for 5 minutes when the service does not answer', async () => {
+    const { ctx, call } = await setup();
+    const asked = () => ctx.http.to('api.frankfurter.dev').length;
+    await call('GET', '/api/market/portfolio');
+    const before = asked();
+    ctx.http.unreachable('api.frankfurter.dev');
+    ctx.clock.advance(61 * 60_000);
+    await call('GET', '/api/market/portfolio');
+    await call('GET', '/api/market/portfolio');
+    expect(asked()).toBe(before + 1);
+    ctx.clock.advance(5 * 60_000);
+    await call('GET', '/api/market/portfolio');
+    expect(asked()).toBe(before + 2);
+  });
+});
+
 describe('price alerts', () => {
   it('notifies once when crossed, and again only after re-arming', async () => {
     const { ctx, call } = await setup();
@@ -398,6 +415,31 @@ describe('price alerts', () => {
     ctx.market.failing = true;
     await tick(250);
     expect(pushes()).toBe(3);
+  });
+
+  it('waits for a new crossing when it is switched back on past the threshold', async () => {
+    const { ctx, call } = await setup();
+    await call('POST', '/api/market/watchlist', { symbol: 'AAPL' });
+    const { id } = (
+      await call('POST', '/api/market/alerts', {
+        symbol: 'AAPL',
+        kind: 'above',
+        threshold: '195',
+        rearm: true,
+      })
+    ).json<{ id: number }>();
+    const alerts = ctx.app.qg.priceAlerts;
+    const tick = async (price: number) => {
+      ctx.market.set('AAPL', price, 190);
+      await ctx.app.qg.market.refresh();
+    };
+    alerts.setActive(id, false);
+    alerts.setActive(id, true);
+    await tick(201);
+    expect(alerts.get(id).lastTriggeredAt).toBeNull();
+    await tick(194);
+    await tick(196);
+    expect(alerts.get(id).lastTriggeredAt).not.toBeNull();
   });
 });
 

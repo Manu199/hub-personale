@@ -90,9 +90,6 @@ export class AlertService {
 
   async create(input: AlertInputData): Promise<PriceAlert> {
     if (!this.deps.market.quote(input.symbol)) await this.deps.market.describe(input.symbol);
-    const quote = this.deps.market.quote(input.symbol);
-    // Already true when created: it waits for the condition to stop first, or it would fire at once.
-    const armed = !(quote && !quote.stale && conditionMet(input.kind, input.threshold, quote));
     const result = this.sqlite
       .prepare(
         `INSERT INTO price_alerts (symbol, kind, threshold, rearm, active, armed, created_at)
@@ -103,10 +100,16 @@ export class AlertService {
         input.kind,
         new Big(input.threshold).toString(),
         input.rearm ? 1 : 0,
-        armed ? 1 : 0,
+        this.startsArmed(input) ? 1 : 0,
         this.deps.now(),
       );
     return this.get(Number(result.lastInsertRowid));
+  }
+
+  /** Already true when switched on: it waits for the condition to stop, or it would fire at once. */
+  private startsArmed(alert: Pick<PriceAlert, 'symbol' | 'kind' | 'threshold'>): boolean {
+    const quote = this.deps.market.quote(alert.symbol);
+    return !(quote && !quote.stale && conditionMet(alert.kind, alert.threshold, quote));
   }
 
   get(id: number): PriceAlert {
@@ -117,10 +120,10 @@ export class AlertService {
   }
 
   setActive(id: number, active: boolean): PriceAlert {
-    this.get(id);
+    const armed = this.startsArmed(this.get(id));
     this.sqlite
-      .prepare('UPDATE price_alerts SET active = ?, armed = 1 WHERE id = ?')
-      .run(active ? 1 : 0, id);
+      .prepare('UPDATE price_alerts SET active = ?, armed = ? WHERE id = ?')
+      .run(active ? 1 : 0, armed ? 1 : 0, id);
     return this.get(id);
   }
 

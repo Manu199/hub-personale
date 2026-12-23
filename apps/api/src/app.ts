@@ -416,7 +416,7 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
     workDir: path.join(config.dataDir, 'backups'),
   });
   entries.onPurged = (uids) => {
-    for (const uid of uids) void attachments.removeEntryFolder(uid);
+    void attachments.removeEntryFolders(uids);
   };
   app.decorate('qg', {
     auth,
@@ -454,6 +454,7 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
     auth.cleanup();
     vault.cleanup();
     entries.purgeExpiredTrash();
+    void attachments.removePendingFolders();
     events.purgeExpiredTrash();
     tasks.purgeExpiredTrash();
     reminders.cleanup();

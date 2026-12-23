@@ -411,6 +411,21 @@ describe('diary attachments', () => {
     expect(nc.files.has(`/QG/Diario/Allegati/${entry.id}`)).toBe(false);
   });
 
+  it('deletes the files of a purged entry later when Nextcloud is down', async () => {
+    const { ctx, call, nc, upload, createEntry } = await diarySetup();
+    const entry = await createEntry(false);
+    await upload('/', 'foto.png', Buffer.from('IMMAGINE'), { entryUid: entry.id });
+    await call('DELETE', `/api/diary/entries/${entry.id}`);
+    nc.offline = true;
+    await call('DELETE', `/api/diary/trash/${entry.id}`);
+    await new Promise((resolve) => setImmediate(resolve));
+    nc.offline = false;
+    const file = `/QG/Diario/Allegati/${entry.id}/foto.png`;
+    expect(nc.files.has(file)).toBe(true);
+    await ctx.app.qg.attachments.removePendingFolders();
+    expect(nc.files.has(file)).toBe(false);
+  });
+
   it('encrypts the attachments of private entries', async () => {
     const { call, nc, upload, createEntry } = await diarySetup();
     await call('POST', '/api/diary/vault/setup', { passphrase: 'una passphrase lunga e segreta' });
