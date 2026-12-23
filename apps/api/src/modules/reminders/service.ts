@@ -15,7 +15,8 @@ export const PLAN_HORIZON_MS = 2 * DAY;
 const MAX_OFFSET_MS = 7 * DAY;
 /** A reminder found overdue by more than this (server was down) is not sent any more. */
 export const MISSED_GRACE_MS = 60 * MINUTE;
-const MAX_ATTEMPTS = 3;
+/** The first attempts follow one another (15 s apart), then one a minute until the grace ends. */
+const QUICK_ATTEMPTS = 3;
 const DISPATCH_BATCH = 50;
 /** Handled reminders are kept this long (diagnostics), then deleted. */
 const HISTORY_RETENTION_MS = 30 * DAY;
@@ -28,6 +29,7 @@ interface QueueRow {
   minutes_before: number;
   fire_at: number;
   attempts: number;
+  last_error: string | null;
 }
 
 const timeFormat = new Intl.DateTimeFormat('it-IT', {
@@ -183,9 +185,12 @@ export class ReminderService {
       .all(now, DISPATCH_BATCH) as QueueRow[];
     for (const row of rows) {
       if (row.fire_at < now - MISSED_GRACE_MS) {
-        this.finish(row, 'missed', null);
+        if (row.attempts > 0) this.finish(row, 'failed', row.last_error);
+        else this.finish(row, 'missed', null);
         continue;
       }
+      const slowAttempts = row.attempts - QUICK_ATTEMPTS + 1;
+      if (slowAttempts > 0 && now < row.fire_at + slowAttempts * MINUTE) continue;
       const notification = this.buildNotification(row, now);
       if (!notification) {
         this.finish(row, 'cancelled', null);
@@ -198,8 +203,6 @@ export class ReminderService {
       const report = await this.deps.notifications.send(notification);
       if (report.push.sent > 0 || report.ntfy === 'sent') {
         this.finish(row, 'sent', report.error);
-      } else if (row.attempts + 1 >= MAX_ATTEMPTS) {
-        this.finish(row, 'failed', report.error);
       } else {
         this.sqlite
           .prepare('UPDATE reminder_queue SET attempts = attempts + 1, last_error = ? WHERE id = ?')

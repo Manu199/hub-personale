@@ -596,6 +596,41 @@ describe('reminders and notifications', () => {
     expect(devices.devices).toHaveLength(0);
   });
 
+  it('keeps devices and reminders through an internet outage', async () => {
+    const { ctx, call } = await setup();
+    await call('POST', '/api/notifications/subscriptions', SUBSCRIPTION);
+    const due = ctx.clock.now() + 30 * 60_000;
+    const created = await call('POST', '/api/tasks', {
+      title: 'Medico',
+      notes: '',
+      dueDate: null,
+      dueAt: new Date(due).toISOString(),
+      priority: 0,
+      project: null,
+      reminders: [10],
+      parentUid: null,
+    });
+    expect(created.statusCode).toBe(201);
+    ctx.app.qg.reminders.planAll();
+    ctx.clock.current = due - 10 * 60_000;
+    ctx.http.unreachable('push.example.net');
+    // Twenty minutes offline, checked every 15 seconds: at first often, then once a minute.
+    for (let i = 0; i < 80; i += 1) {
+      await ctx.app.qg.reminders.dispatchDue();
+      ctx.clock.advance(15_000);
+    }
+    const tried = ctx.http.to('push.example.net').length;
+    expect(tried).toBeGreaterThan(10);
+    expect(tried).toBeLessThan(30);
+    expect(ctx.app.qg.notifications.hasChannels()).toBe(true);
+
+    ctx.http.reachable('push.example.net');
+    ctx.clock.advance(60_000);
+    await ctx.app.qg.reminders.dispatchDue();
+    await ctx.app.qg.reminders.dispatchDue();
+    expect(ctx.http.to('push.example.net')).toHaveLength(tried + 1);
+  });
+
   it('alerts on a login from a new browser, not from a known one', async () => {
     const { ctx, call } = await setup();
     await call('POST', '/api/notifications/subscriptions', SUBSCRIPTION);

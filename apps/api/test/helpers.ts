@@ -79,6 +79,10 @@ export class FakeHttp {
     this.failing.add(host);
   }
 
+  reachable(host: string): void {
+    this.failing.delete(host);
+  }
+
   fetch = (async (input: string | URL | Request, init?: RequestInit): Promise<Response> => {
     const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
     const host = new URL(url).host;

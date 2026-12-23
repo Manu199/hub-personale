@@ -295,15 +295,16 @@ export class NotificationService {
             return;
           }
           lastError = `Il servizio push ha risposto ${String(response.status)}.`;
-          this.recordPushFailure(row);
+          // Busy or broken for now (429, 5xx): not a reason to give up on this device.
+          if (response.status < 500 && response.status !== 429) this.recordPushFailure(row);
           this.deps.log.warn(
             { status: response.status, service: new URL(row.endpoint).hostname },
             'push failed',
           );
         } catch (error) {
           failed += 1;
+          // Our own connection may be down: the subscription is still good.
           lastError = 'Servizio push non raggiungibile.';
-          this.recordPushFailure(row);
           this.deps.log.warn(
             { err: error, service: new URL(row.endpoint).hostname },
             'push failed',
