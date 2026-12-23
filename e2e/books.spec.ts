@@ -105,6 +105,29 @@ test('curiosities: choose the languages and look at yesterday', async ({ page })
   await expect(page.getByRole('button', { name: 'Giorno dopo' })).toBeEnabled();
 });
 
+test('curiosities: choose what the Home box shows', async ({ page }) => {
+  await login(page);
+  const words = page.getByRole('list', { name: 'Parole del giorno' });
+  await expect(words.getByRole('listitem')).toHaveCount(4);
+  await page.getByRole('button', { name: 'Scegli cosa mostrare nelle curiosità' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Che cosa mostrare nella Home' });
+  // A long press inside the dialog must not pick the card up.
+  await dialog.getByText('Spagnolo').click({ delay: 500 });
+  await dialog.getByRole('checkbox', { name: 'Curiosità del giorno' }).click();
+  await dialog.getByRole('button', { name: 'Salva' }).click();
+  await expect(dialog).toBeHidden();
+  await expect(words.getByRole('listitem')).toHaveCount(3);
+  await page.reload();
+  await expect(words.getByRole('listitem')).toHaveCount(3);
+  await expect(words.getByText('Spagnolo')).toBeHidden();
+  // As it was, for the next run.
+  await page.getByRole('button', { name: 'Scegli cosa mostrare nelle curiosità' }).click();
+  await dialog.getByText('Spagnolo').click();
+  await dialog.getByRole('checkbox', { name: 'Curiosità del giorno' }).click();
+  await dialog.getByRole('button', { name: 'Salva' }).click();
+  await expect(words.getByRole('listitem')).toHaveCount(4);
+});
+
 test('weather: add a city and show it on the Home', async ({ page }) => {
   await login(page);
   await goToSection(page, 'Meteo');

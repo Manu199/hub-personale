@@ -1,9 +1,14 @@
 import {
+  curiosityHomeChoiceSchema,
   curiositySettingsSchema,
   FACT_TOPICS,
   WORD_LANGUAGES,
   type Curiosities,
+  type CuriosityHomeChoice,
   type CuriositySettings,
+  type DailyFact,
+  type HomeCuriosities,
+  type WordLanguage,
 } from '@qg/shared';
 import type { DrizzleDb } from '../../db/client';
 import { AppError } from '../../lib/errors';
@@ -13,6 +18,7 @@ import { FACTS } from './facts';
 import { WORDS } from './words';
 
 const SETTING_KEY = 'curiosities.settings';
+const HOME_KEY = 'curiosities.home';
 
 /** One item a day, in order: nothing comes back until the whole list has been seen. */
 function ofDay<T>(items: readonly T[], date: string): T | undefined {
@@ -52,13 +58,49 @@ export class CuriosityService {
     const date = requested ?? today;
     if (date > today) throw new AppError(400, 'BAD_REQUEST', 'Le curiosità di domani? Domani.');
     const settings = this.settings();
-    const facts = FACTS.filter((fact) => settings.topics.includes(fact.topic));
     return {
       date,
       today,
-      words: settings.languages.flatMap((language) => ofDay(WORDS[language], date) ?? []),
-      fact: ofDay(facts, date) ?? null,
+      words: this.words(settings.languages, date),
+      fact: this.fact(date),
       settings,
     };
+  }
+
+  /** Today's items for the Home box: its languages do not depend on the page's ones. */
+  home(): HomeCuriosities {
+    const choice = getSetting(this.db, HOME_KEY, curiosityHomeChoiceSchema, {
+      fact: true,
+      languages: [...WORD_LANGUAGES],
+    });
+    const today = localDateOf(this.now());
+    return {
+      words: this.words(choice.languages, today),
+      fact: choice.fact ? this.fact(today) : null,
+      choice,
+    };
+  }
+
+  setHome(value: CuriosityHomeChoice): HomeCuriosities {
+    const clean: CuriosityHomeChoice = {
+      fact: value.fact,
+      languages: WORD_LANGUAGES.filter((language) => value.languages.includes(language)),
+    };
+    setSetting(this.db, HOME_KEY, clean, new Date(this.now()));
+    return this.home();
+  }
+
+  private words(languages: readonly WordLanguage[], date: string) {
+    return languages.flatMap((language) => ofDay(WORDS[language], date) ?? []);
+  }
+
+  private fact(date: string): DailyFact | null {
+    const { topics } = this.settings();
+    return (
+      ofDay(
+        FACTS.filter((fact) => topics.includes(fact.topic)),
+        date,
+      ) ?? null
+    );
   }
 }

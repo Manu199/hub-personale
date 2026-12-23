@@ -1,6 +1,11 @@
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
-import { curiositiesSchema, curiositySettingsSchema } from '@qg/shared';
+import {
+  curiositiesSchema,
+  curiosityHomeChoiceSchema,
+  curiositySettingsSchema,
+  homeCuriositiesSchema,
+} from '@qg/shared';
 import type { CuriosityService } from './service';
 
 export const curiosityRoutes: FastifyPluginAsyncZod<{ curiosities: CuriosityService }> = async (
@@ -22,5 +27,15 @@ export const curiosityRoutes: FastifyPluginAsyncZod<{ curiosities: CuriosityServ
     '/settings',
     { schema: { body: curiositySettingsSchema, response: { 200: curiositySettingsSchema } } },
     async (request) => curiosities.setSettings(request.body),
+  );
+
+  app.get('/home', { schema: { response: { 200: homeCuriositiesSchema } } }, async () =>
+    curiosities.home(),
+  );
+
+  app.put(
+    '/home',
+    { schema: { body: curiosityHomeChoiceSchema, response: { 200: homeCuriositiesSchema } } },
+    async (request) => curiosities.setHome(request.body),
   );
 };

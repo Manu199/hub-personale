@@ -1,5 +1,4 @@
 import {
-  ArrowRight,
   BookMarked,
   BriefcaseBusiness,
   GraduationCap,
@@ -29,7 +28,6 @@ import {
 import { QueryState } from '@/components/query-state';
 import { Sensitive } from '@/components/sensitive';
 import { Button } from '@/components/ui/button';
-import { Card, CardAction, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -48,50 +46,9 @@ import { cn } from '@/lib/utils';
 import { SCHOOL_KINDS } from '@/features/school/kinds';
 import { agendaItems, type AgendaItem } from './agenda-items';
 import { useCapture, useWeather } from './api';
+import { Empty, WidgetCard } from './widget-card';
 import { temperature, weatherIcon } from '@/features/weather/icons';
-import { QGAnimatedMark, QGSaving } from '@/components/qg-motion';
-
-function WidgetCard({
-  title,
-  link,
-  children,
-  className,
-}: {
-  title: string;
-  link?: { to: string; label: string };
-  children: React.ReactNode;
-  className?: string;
-}) {
-  return (
-    <Card className={cn('gap-3', className)}>
-      <CardHeader>
-        <CardTitle className="text-base">
-          <h2>{title}</h2>
-        </CardTitle>
-        {link && (
-          <CardAction>
-            <Button variant="ghost" size="sm" asChild>
-              <Link to={link.to}>
-                {link.label}
-                <ArrowRight aria-hidden />
-              </Link>
-            </Button>
-          </CardAction>
-        )}
-      </CardHeader>
-      <CardContent>{children}</CardContent>
-    </Card>
-  );
-}
-
-function Empty({ children }: { children: React.ReactNode }) {
-  return (
-    <div className="flex items-center gap-3">
-      <QGAnimatedMark variant="idle" size={22} />
-      <p className="text-sm text-muted-foreground">{children}</p>
-    </div>
-  );
-}
+import { QGSaving } from '@/components/qg-motion';
 
 // --- Capture ---------------------------------------------------------------------------------
 

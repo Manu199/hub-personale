@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import {
   HOME_WIDGET_IDS,
+  type HomeCuriosities,
   addDays,
   type HomeData,
   type SchoolEvent,
@@ -140,6 +141,14 @@ const WEATHER: Weather = {
   stale: false,
 };
 
+const CURIOSITIES: HomeCuriosities = {
+  words: [
+    { language: 'en', word: 'gist', reading: null, meaning: 'succo', example: '', translation: '' },
+  ],
+  fact: { topic: 'storia', title: 'La guerra più breve', text: 'Durò meno di un’ora.' },
+  choice: { fact: true, languages: ['en'] },
+};
+
 const homeApi = (extra: Parameters<typeof loggedInApi>[0] = {}) =>
   loggedInApi({
     'GET /api/home': jsonResponse(HOME),
@@ -150,6 +159,7 @@ const homeApi = (extra: Parameters<typeof loggedInApi>[0] = {}) =>
       ],
     }),
     'GET /api/market/watchlist': jsonResponse({ items: [] }),
+    'GET /api/curiosities/home': jsonResponse(CURIOSITIES),
     ...extra,
   });
 
@@ -219,6 +229,29 @@ describe('home', () => {
       'href',
       'https://musica.example.org/',
     );
+  });
+
+  it('shows the fact and the words of the day, and lets the owner choose them', async () => {
+    const chosen = {
+      ...CURIOSITIES,
+      fact: null,
+      choice: { fact: false, languages: ['en', 'pa'] },
+    };
+    const fetchMock = homeApi({ 'PUT /api/curiosities/home': jsonResponse(chosen) });
+    renderRoute('/');
+    expect(await screen.findByText('La guerra più breve')).toBeInTheDocument();
+    expect(screen.getByText('gist')).toBeInTheDocument();
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Scegli cosa mostrare nelle curiosità' }),
+    );
+    await userEvent.click(await screen.findByRole('checkbox', { name: 'Curiosità del giorno' }));
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Punjabi' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Salva' }));
+    await waitFor(() => expect(screen.queryByText('La guerra più breve')).not.toBeInTheDocument());
+    expect(findCall(fetchMock, 'PUT', '/api/curiosities/home')?.body).toEqual({
+      fact: false,
+      languages: ['en', 'pa'],
+    });
   });
 
   it('hides the widgets turned off in the settings', async () => {

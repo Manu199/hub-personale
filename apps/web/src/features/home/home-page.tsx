@@ -11,7 +11,7 @@ import { SortableContext, arrayMove, rectSortingStrategy, useSortable } from '@d
 import { CSS } from '@dnd-kit/utilities';
 import { ArrowRight, ShieldAlert } from 'lucide-react';
 import * as m from 'motion/react-m';
-import { useState } from 'react';
+import { useState, type SyntheticEvent } from 'react';
 import { Link } from 'react-router';
 import { toast } from 'sonner';
 import type { HomeData, HomeWidgetId } from '@qg/shared';
@@ -46,6 +46,7 @@ import {
   WalletWidget,
   WorkWidget,
 } from './widgets';
+import { CuriositiesWidget } from './curiosities-widget';
 import { MonthWidget } from './month-widget';
 import { TodayHighlights } from './today-highlights';
 import { QGEmpty } from '@/components/qg-motion';
@@ -198,6 +199,7 @@ function Widgets({ home }: { home: HomeData }) {
     expenses: () => <ExpensesWidget home={home} />,
     homelab: () => <HomelabWidget home={home} />,
     reading: () => <ReadingWidget home={home} />,
+    curiosities: () => <CuriositiesWidget />,
   };
   const shown = order.filter((id) => ids.includes(id));
 
@@ -303,6 +305,12 @@ function SortableWidget({
   children: React.ReactNode;
 }) {
   const { setNodeRef, listeners, isDragging, transform, transition } = useSortable({ id });
+  // A dialog opened by a card bubbles here through React, but is not inside it.
+  const press = (name: 'onMouseDown' | 'onTouchStart') => (event: SyntheticEvent) => {
+    if (event.target instanceof Node && event.currentTarget.contains(event.target)) {
+      listeners?.[name]?.(event);
+    }
+  };
   return (
     <StaggerItem
       index={index}
@@ -311,10 +319,12 @@ function SortableWidget({
     >
       {/* Three layers, each with its own transform: entrance, shift while dragging, wiggle. No
           iOS callout or text selection on a long press: it picks the card up instead. */}
+      {/* eslint-disable-next-line jsx-a11y-x/no-static-element-interactions */}
       <div
         ref={setNodeRef}
         data-home-card
-        {...listeners}
+        onMouseDown={press('onMouseDown')}
+        onTouchStart={press('onTouchStart')}
         style={{ transform: CSS.Translate.toString(transform), transition }}
         className="grid touch-manipulation select-none [-webkit-touch-callout:none]"
       >

@@ -55,6 +55,22 @@ export const curiositySettingsSchema = z.object({
 });
 export type CuriositySettings = z.infer<typeof curiositySettingsSchema>;
 
+/** What the Home box shows; the fact is taken from the topics chosen in the page. */
+export const curiosityHomeChoiceSchema = z.object({
+  fact: z.boolean(),
+  languages: z.array(z.enum(WORD_LANGUAGES)),
+});
+export type CuriosityHomeChoice = z.infer<typeof curiosityHomeChoiceSchema>;
+
+/** The Home box, always about today. */
+export const homeCuriositiesSchema = z.object({
+  words: z.array(dailyWordSchema),
+  /** Null when hidden, or without topics. */
+  fact: dailyFactSchema.nullable(),
+  choice: curiosityHomeChoiceSchema,
+});
+export type HomeCuriosities = z.infer<typeof homeCuriositiesSchema>;
+
 export const curiositiesSchema = z.object({
   date: z.iso.date(),
   /** Today in Italy: the last day that can be opened. */

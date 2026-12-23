@@ -14,6 +14,7 @@ export const SCREEN_WIDGET_IDS: readonly HomeWidgetId[] = [
   'wallet',
   'homelab',
   'reading',
+  'curiosities',
 ];
 
 /** Money and working hours: switched off when a profile gets its link, the owner may add them. */

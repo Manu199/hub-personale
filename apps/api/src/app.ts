@@ -545,6 +545,7 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
     market,
     work,
     wallet,
+    curiosities,
     now,
   });
   await app.register(screenRoutes, { prefix: '/api/screen', screen });

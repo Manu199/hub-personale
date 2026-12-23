@@ -20,6 +20,7 @@ export const HOME_WIDGET_IDS = [
   'homelab',
   'reading',
   'wallet',
+  'curiosities',
 ] as const;
 export type HomeWidgetId = (typeof HOME_WIDGET_IDS)[number];
 export const HOME_WIDGET_LABELS: Record<HomeWidgetId, string> = {
@@ -37,6 +38,7 @@ export const HOME_WIDGET_LABELS: Record<HomeWidgetId, string> = {
   wallet: 'Conti Wallet',
   homelab: 'Stato homelab',
   reading: 'Da leggere',
+  curiosities: 'Curiosità e parole del giorno',
 };
 
 export const homeWidgetSchema = z.object({ id: z.enum(HOME_WIDGET_IDS), visible: z.boolean() });

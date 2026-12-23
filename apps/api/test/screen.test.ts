@@ -88,6 +88,8 @@ describe('screen link', () => {
       { label: 'Domani', text: 'Comprare il latte', value: null, tone: 'muted' },
     ]);
 
+    expect(data.cards.find((card) => card.id === 'curiosities')?.lines).toHaveLength(5);
+
     // The owner can add the expenses on purpose.
     const widgets = profile.widgets.map((widget) => ({
       ...widget,

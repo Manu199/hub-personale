@@ -16,7 +16,6 @@ import { QueryState } from '@/components/query-state';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Checkbox } from '@/components/ui/checkbox';
 import {
   Dialog,
   DialogContent,
@@ -27,6 +26,7 @@ import {
 } from '@/components/ui/dialog';
 import { formatCalendarDate } from '@/lib/format';
 import { useCuriosities, useSaveCuriositySettings } from './api';
+import { Choices } from './choices';
 
 /** «Curiosità»: the word of the day in the chosen languages and a fact to remember. */
 export function CuriositiesPage() {
@@ -193,35 +193,5 @@ function ChoiceDialog({ saved, onClose }: { saved: CuriositySettings; onClose: (
         </DialogFooter>
       </DialogContent>
     </Dialog>
-  );
-}
-
-function Choices<T extends string>({
-  legend,
-  options,
-  selected,
-  onToggle,
-}: {
-  legend: string;
-  options: { id: T; label: string }[];
-  selected: T[];
-  onToggle: (id: T) => void;
-}) {
-  return (
-    <fieldset>
-      <legend className="mb-1 font-medium">{legend}</legend>
-      <div className="grid grid-cols-2 gap-x-4">
-        {options.map(({ id, label }) => (
-          <label key={id} htmlFor={`choice-${id}`} className="flex min-h-11 items-center gap-3">
-            <Checkbox
-              id={`choice-${id}`}
-              checked={selected.includes(id)}
-              onCheckedChange={() => onToggle(id)}
-            />
-            {label}
-          </label>
-        ))}
-      </div>
-    </fieldset>
   );
 }

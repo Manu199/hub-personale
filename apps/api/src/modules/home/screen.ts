@@ -2,10 +2,12 @@ import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import {
   addDays,
   APP_TIMEZONE,
+  FACT_TOPIC_LABELS,
   SCREEN_WIDGET_IDS,
   formatEuro,
   formatWorkMinutes,
   screenSchema,
+  WORD_LANGUAGE_LABELS,
   type HomeData,
   type HomeWidgetId,
   type Screen,
@@ -14,6 +16,7 @@ import {
   type Service,
 } from '@qg/shared';
 import { AppError } from '../../lib/errors';
+import type { CuriosityService } from '../curiosities/service';
 import type { ServiceMonitor } from '../homelab/monitor';
 import type { MarketService } from '../market/service';
 import type { WalletService } from '../wallet/service';
@@ -58,6 +61,7 @@ export interface ScreenDeps {
   market: MarketService;
   work: WorkService;
   wallet: WalletService;
+  curiosities: Pick<CuriosityService, 'home'>;
   now: () => number;
 }
 
@@ -192,6 +196,21 @@ export class ScreenService {
         const lines = home.reading.latest.map((item) => line(item.title));
         return { title, lines: lines.length > 0 ? lines : nothing('Niente da leggere.') };
       }
+      case 'curiosities': {
+        const { fact, words } = this.deps.curiosities.home();
+        const lines = [
+          ...(fact ? [line(fact.title, { label: FACT_TOPIC_LABELS[fact.topic] })] : []),
+          ...words.map((item) =>
+            line(
+              `${item.reading ? `${item.word} (${item.reading})` : item.word}: ${item.meaning}`,
+              {
+                label: WORD_LANGUAGE_LABELS[item.language],
+              },
+            ),
+          ),
+        ];
+        return lines.length > 0 ? { title, lines } : null;
+      }
       default:
         return null;
     }
@@ -254,6 +273,7 @@ const TITLES: Partial<Record<HomeWidgetId, string>> = {
   wallet: 'Conti',
   homelab: 'Homelab',
   reading: 'Da leggere',
+  curiosities: 'Curiosità e parole',
 };
 
 /**

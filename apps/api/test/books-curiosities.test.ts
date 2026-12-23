@@ -5,6 +5,7 @@ import {
   bookListSchema,
   currentBookSchema,
   curiositiesSchema,
+  homeCuriositiesSchema,
   WORD_LANGUAGES,
 } from '@qg/shared';
 import { FACTS } from '../src/modules/curiosities/facts';
@@ -211,5 +212,25 @@ describe('curiosities', () => {
 
     await call('PUT', '/api/curiosities/settings', { languages: [], topics: [] });
     expect(await day()).toMatchObject({ words: [], fact: null });
+  });
+
+  it('shows on the Home only what was chosen for it, whatever the page shows', async () => {
+    const { call } = await setup();
+    const home = async () =>
+      homeCuriositiesSchema.parse((await call('GET', '/api/curiosities/home')).json());
+    const first = await home();
+    expect(first.fact).not.toBeNull();
+    expect(first.words.map((item) => item.language)).toEqual(['en', 'es', 'it', 'pa']);
+
+    await call('PUT', '/api/curiosities/home', { fact: false, languages: ['pa', 'en', 'en'] });
+    await call('PUT', '/api/curiosities/settings', { languages: ['it'], topics: ['spazio'] });
+    const chosen = await home();
+    expect(chosen.fact).toBeNull();
+    expect(chosen.words.map((item) => item.language)).toEqual(['en', 'pa']);
+    const page = curiositiesSchema.parse((await call('GET', '/api/curiosities')).json());
+    expect(page.words.map((item) => item.language)).toEqual(['it']);
+
+    await call('PUT', '/api/curiosities/home', { fact: true, languages: [] });
+    expect(await home()).toMatchObject({ words: [], fact: { topic: 'spazio' } });
   });
 });
