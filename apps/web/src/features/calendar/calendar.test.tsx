@@ -5,7 +5,6 @@ import { describe, expect, it } from 'vitest';
 import { defaultRecurrence } from '@qg/shared';
 import {
   FormProblem,
-  addDaysToDate,
   formToApi,
   newEventForm,
   reminderLabel,
@@ -63,7 +62,6 @@ describe('event form helpers', () => {
     expect(() => formToApi({ ...form, endTime: '17:00' })).toThrow(
       'La fine deve essere dopo l’inizio.',
     );
-    expect(addDaysToDate('2026-12-31', 1)).toBe('2027-01-01');
   });
 
   it('labels reminders', () => {

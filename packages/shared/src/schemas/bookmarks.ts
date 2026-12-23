@@ -93,7 +93,6 @@ export const bookmarkListQuerySchema = z.object({
   tag: z.string().trim().max(60).optional(),
   q: z.string().trim().max(200).optional(),
 });
-export type BookmarkListQuery = z.input<typeof bookmarkListQuerySchema>;
 
 export const bookmarkListSchema = z.object({
   bookmarks: z.array(bookmarkSchema),

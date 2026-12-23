@@ -86,7 +86,6 @@ export const musicStatusSchema = z.object({
   /** NAVIDROME_* variables are set in .env. */
   configured: z.boolean(),
 });
-export type MusicStatus = z.infer<typeof musicStatusSchema>;
 
 export const musicHomeSchema = z.object({
   /** Added most recently. */
@@ -99,7 +98,6 @@ export const musicHomeSchema = z.object({
 export type MusicHome = z.infer<typeof musicHomeSchema>;
 
 export const musicArtistsSchema = z.object({ artists: z.array(artistSummarySchema) });
-export type MusicArtists = z.infer<typeof musicArtistsSchema>;
 
 export const musicSearchQuerySchema = z.object({ q: z.string().trim().min(1).max(200) });
 

@@ -1,9 +1,8 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
-import type { Task } from '@qg/shared';
+import { addDays, type Task } from '@qg/shared';
 import { romeToday } from '@/lib/rome-time';
-import { addDaysToDate } from '@/features/calendar/event-form';
 import { findCall, jsonResponse, loggedInApi, renderRoute } from '@/test/render';
 
 function task(overrides: Partial<Task> = {}): Task {
@@ -32,7 +31,7 @@ const TASKS = [
   task({
     uid: '01937a00-0000-7000-8000-000000000001',
     title: 'Pagare la bolletta',
-    dueDate: addDaysToDate(today, -2),
+    dueDate: addDays(today, -2),
     priority: 3,
   }),
   task({

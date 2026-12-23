@@ -31,6 +31,7 @@ import { useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { toast } from 'sonner';
 import {
+  addDays,
   APP_TIMEZONE,
   eventDetailSchema,
   taskSchema,
@@ -70,7 +71,6 @@ import { usePersistentState } from '@/lib/use-persistent-state';
 import { calendarKeys, useCalendars, useOccurrences, useUpdateEvent } from './api';
 import { CalendarsDialog } from './calendars-dialog';
 import { EventDialog, type EventDialogTarget } from './event-dialog';
-import { addDaysToDate } from './event-form';
 import { ScopeDialog } from './scope-dialog';
 import { taskKeys } from '@/features/tasks/api';
 
@@ -267,7 +267,7 @@ export function CalendarPage() {
         ? info.event.endStr.slice(0, 10)
         : info.event.endStr
       : allDay
-        ? addDaysToDate(start, 1)
+        ? addDays(start, 1)
         : new Date(Date.parse(start) + 60 * 60_000).toISOString();
     const move: PendingMove = {
       occurrence: props.occurrence,

@@ -117,7 +117,6 @@ export type TotpSetupResponse = z.infer<typeof totpSetupResponseSchema>;
 export const totpEnableRequestSchema = z.object({ code: totpCodeSchema });
 
 export const recoveryCodesResponseSchema = z.object({ codes: z.array(z.string()) });
-export type RecoveryCodesResponse = z.infer<typeof recoveryCodesResponseSchema>;
 
 /** Disabling 2FA or regenerating recovery codes needs both factors. */
 export const totpConfirmRequestSchema = z.object({
@@ -171,7 +170,6 @@ export const loginLogEntrySchema = z.object({
   userAgent: z.string(),
   outcome: loginOutcomeSchema,
 });
-export type LoginLogEntry = z.infer<typeof loginLogEntrySchema>;
 
 export const loginLogPageSchema = z.object({
   entries: z.array(loginLogEntrySchema),

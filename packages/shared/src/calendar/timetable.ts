@@ -3,10 +3,10 @@
  * days a timetable skips, and dates read from the text of a school calendar (a PDF).
  */
 
+import { addDays } from '../dates';
+
 export const TIMETABLE_WEEKDAYS = ['MO', 'TU', 'WE', 'TH', 'FR'] as const;
 export type TimetableWeekday = (typeof TIMETABLE_WEEKDAYS)[number];
-
-const DAY_MS = 86_400_000;
 
 function toDate(date: string): Date {
   const [year = 1970, month = 1, day = 1] = date.split('-').map(Number);
@@ -15,10 +15,6 @@ function toDate(date: string): Date {
 
 function fromDate(date: Date): string {
   return date.toISOString().slice(0, 10);
-}
-
-export function addDaysTo(date: string, days: number): string {
-  return fromDate(new Date(toDate(date).getTime() + days * DAY_MS));
 }
 
 /** "MO".."SU" of a calendar date. */
@@ -53,7 +49,7 @@ export function italianHolidays(year: number): { date: string; name: string }[] 
     { date: `${y}-01-01`, name: 'Capodanno' },
     { date: `${y}-01-06`, name: 'Epifania' },
     { date: easter, name: 'Pasqua' },
-    { date: addDaysTo(easter, 1), name: 'Lunedì dell’Angelo' },
+    { date: addDays(easter, 1), name: 'Lunedì dell’Angelo' },
     { date: `${y}-04-25`, name: 'Festa della Liberazione' },
     { date: `${y}-05-01`, name: 'Festa del lavoro' },
     { date: `${y}-06-02`, name: 'Festa della Repubblica' },
@@ -83,7 +79,7 @@ export function excludedSchoolDays(period: TimetablePeriod): { date: string; rea
     }
   }
   const result: { date: string; reason: string }[] = [];
-  for (let date = period.startDate; date <= period.endDate; date = addDaysTo(date, 1)) {
+  for (let date = period.startDate; date <= period.endDate; date = addDays(date, 1)) {
     const weekday = weekdayCode(date);
     if (weekday === 'SA' || weekday === 'SU') continue;
     const inBreak = period.breaks.find((item) => item.from <= date && date <= item.to);
@@ -96,7 +92,7 @@ export function excludedSchoolDays(period: TimetablePeriod): { date: string; rea
 /** Monday-to-Friday days of the period, lessons or not. */
 export function weekdaysInPeriod(startDate: string, endDate: string): number {
   let count = 0;
-  for (let date = startDate; date <= endDate; date = addDaysTo(date, 1)) {
+  for (let date = startDate; date <= endDate; date = addDays(date, 1)) {
     const weekday = weekdayCode(date);
     if (weekday !== 'SA' && weekday !== 'SU') count += 1;
   }
@@ -322,14 +318,14 @@ function toPeriods(name: string, dates: readonly string[]): FoundBreak[] {
   const periods: FoundBreak[] = [];
   for (const date of [...dates].sort()) {
     const last = periods.at(-1);
-    let next = last ? addDaysTo(last.to, 1) : date;
-    while (next < date && isWeekend(next)) next = addDaysTo(next, 1);
+    let next = last ? addDays(last.to, 1) : date;
+    while (next < date && isWeekend(next)) next = addDays(next, 1);
     if (last && next === date) last.to = date;
     else periods.push({ name, from: date, to: date });
   }
   // A lone Saturday or Sunday takes no lesson away.
   return periods.filter((period) => {
-    for (let date = period.from; date <= period.to; date = addDaysTo(date, 1)) {
+    for (let date = period.from; date <= period.to; date = addDays(date, 1)) {
       if (!isWeekend(date)) return true;
     }
     return false;

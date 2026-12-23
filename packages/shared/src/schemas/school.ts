@@ -47,7 +47,6 @@ export const schoolEventSchema = z.object({
 export type SchoolEvent = z.infer<typeof schoolEventSchema>;
 
 export const schoolEventListSchema = z.object({ events: z.array(schoolEventSchema) });
-export type SchoolEventList = z.infer<typeof schoolEventListSchema>;
 
 const localDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, { error: 'Data non valida.' });
 

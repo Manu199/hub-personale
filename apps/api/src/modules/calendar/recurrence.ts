@@ -1,6 +1,6 @@
 import { RRuleTemporal } from 'rrule-temporal';
 import { Temporal } from 'temporal-polyfill';
-import { RECURRENCE_FREQUENCIES, rruleParts } from '@qg/shared';
+import { addDays, daysBetween, RECURRENCE_FREQUENCIES, rruleParts } from '@qg/shared';
 import { AppError } from '../../lib/errors';
 
 /**
@@ -49,14 +49,6 @@ const DAY_MS = 86_400_000;
 
 export function startOfDayMs(date: string, timeZone: string): number {
   return Temporal.PlainDate.from(date).toZonedDateTime({ timeZone }).epochMilliseconds;
-}
-
-export function addDays(date: string, days: number): string {
-  return Temporal.PlainDate.from(date).add({ days }).toString();
-}
-
-export function daysBetween(from: string, to: string): number {
-  return Temporal.PlainDate.from(from).until(Temporal.PlainDate.from(to)).days;
 }
 
 export function localDateIn(ms: number, timeZone: string): string {

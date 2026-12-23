@@ -1,7 +1,7 @@
 import { MapPin, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
-import type { Calendar, EditScope, EventDetail } from '@qg/shared';
+import { addDays, type Calendar, type EditScope, type EventDetail } from '@qg/shared';
 import { Field } from '@/components/field';
 import { FormError } from '@/components/form-error';
 import { Button } from '@/components/ui/button';
@@ -36,7 +36,6 @@ import {
 } from './api';
 import {
   FormProblem,
-  addDaysToDate,
   formFromEvent,
   formToApi,
   newEventForm,
@@ -125,7 +124,7 @@ function moveStart(
       0,
       (Date.parse(values.endDate) - Date.parse(values.startDate)) / 86_400_000,
     );
-    return { ...next, endDate: addDaysToDate(next.startDate, days) };
+    return { ...next, endDate: addDays(next.startDate, days) };
   }
   const oldStart = fromRomeInputValue(`${values.startDate}T${values.startTime}`);
   const oldEnd = fromRomeInputValue(`${values.endDate}T${values.endTime}`);

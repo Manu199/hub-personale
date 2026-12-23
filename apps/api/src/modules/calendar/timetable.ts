@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import {
+  addDays,
   APP_TIMEZONE,
   excludedSchoolDays,
   weekdayCode,
@@ -10,7 +11,7 @@ import {
 import type { DatabaseHandle } from '../../db/client';
 import { getSetting, setSetting } from '../settings/repo';
 import type { EventService } from './events';
-import { addDays, wallTimeMs } from './recurrence';
+import { wallTimeMs } from './recurrence';
 
 type TimetableData = z.output<typeof timetableInputSchema>;
 type Slot = Timetable['slots'][number];

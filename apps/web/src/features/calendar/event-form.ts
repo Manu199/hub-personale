@@ -1,4 +1,5 @@
 import {
+  addDays,
   buildRecurrence,
   parseRecurrence,
   type EventOccurrence,
@@ -6,12 +7,6 @@ import {
   type RecurrenceSpec,
 } from '@qg/shared';
 import { fromRomeInputValue, toRomeInputValue } from '@/lib/rome-time';
-
-/** "2026-12-07" + n days (calendar arithmetic, no time zones involved). */
-export function addDaysToDate(date: string, days: number): string {
-  const [year = 1970, month = 1, day = 1] = date.split('-').map(Number);
-  return new Date(Date.UTC(year, month - 1, day + days)).toISOString().slice(0, 10);
-}
 
 export type RecurrenceState =
   | { mode: 'none' }
@@ -43,7 +38,7 @@ export function timingToForm(timing: Timed) {
       allDay: true,
       startDate: timing.start,
       startTime: '09:00',
-      endDate: addDaysToDate(timing.end, -1),
+      endDate: addDays(timing.end, -1),
       endTime: '10:00',
     };
   }
@@ -114,7 +109,7 @@ export function formToApi(values: EventFormValues): {
       throw new FormProblem('La data di fine deve essere uguale o successiva all’inizio.');
     }
     start = values.startDate;
-    end = addDaysToDate(values.endDate, 1);
+    end = addDays(values.endDate, 1);
   } else {
     const startIso = fromRomeInputValue(`${values.startDate}T${values.startTime}`);
     const endIso = fromRomeInputValue(`${values.endDate}T${values.endTime}`);

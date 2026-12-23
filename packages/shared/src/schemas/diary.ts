@@ -160,7 +160,6 @@ export const entryListQuerySchema = entryFilterSchema.extend({
     .optional()
     .transform((value) => value === 'true'),
 });
-export type EntryListQuery = z.input<typeof entryListQuerySchema>;
 
 export const entryPageSchema = z.object({
   entries: z.array(entrySummarySchema),

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { addDays } from '../dates';
 import { timetableInputSchema } from '../schemas/timetable';
 import {
-  addDaysTo,
   easterDate,
   excludedSchoolDays,
   findSchoolBreaks,
@@ -87,7 +87,7 @@ function gridPieces(labels: Record<string, string>, title = 'CALENDARIO a.s. 202
   for (let day = 1; day <= 31; day += 1) {
     pieces.push({ x: 7, y: 418 - day * 8, text: String(day) });
   }
-  for (let date = '2026-09-01'; date <= '2027-06-30'; date = addDaysTo(date, 1)) {
+  for (let date = '2026-09-01'; date <= '2027-06-30'; date = addDays(date, 1)) {
     const [, month = 0, day = 0] = date.split('-').map(Number);
     const x = 15 + ((month + 3) % 12) * 60;
     const y = 418 - day * 8;
@@ -109,7 +109,7 @@ describe('readSchoolGrid', () => {
     '2027-03-09': "MOBILITA' 3",
     '2027-06-08': 'Fine',
   };
-  for (let date = '2026-12-23'; date <= '2027-01-06'; date = addDaysTo(date, 1)) {
+  for (let date = '2026-12-23'; date <= '2027-01-06'; date = addDays(date, 1)) {
     // Sundays have no label in the table.
     if (new Date(date).getUTCDay() !== 0) labels[date] = 'Natale';
   }

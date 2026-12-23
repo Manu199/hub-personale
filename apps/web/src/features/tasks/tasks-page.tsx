@@ -2,7 +2,7 @@ import { ArrowDown, ArrowUp, CalendarDays, Flag, MoreHorizontal, Pencil, Plus } 
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { toast } from 'sonner';
-import { TASK_PRIORITY_LABELS, type Task } from '@qg/shared';
+import { addDays, TASK_PRIORITY_LABELS, type Task } from '@qg/shared';
 import { QueryState } from '@/components/query-state';
 import { Badge } from '@/components/ui/badge';
 import { SortHint, SortableList } from '@/components/sortable-list';
@@ -22,7 +22,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { addDaysToDate } from '@/features/calendar/event-form';
 import { errorMessage } from '@/lib/api';
 import { formatCalendarDate, formatDateTime, formatTime } from '@/lib/format';
 import { romeToday, toRomeInputValue } from '@/lib/rome-time';
@@ -58,8 +57,8 @@ function groupOf(task: Task, today: string, now: number): Group {
   if (day === '') return 'undated';
   if (task.dueAt ? Date.parse(task.dueAt) < now : day < today) return 'overdue';
   if (day === today) return 'today';
-  if (day === addDaysToDate(today, 1)) return 'tomorrow';
-  if (day <= addDaysToDate(today, 7)) return 'week';
+  if (day === addDays(today, 1)) return 'tomorrow';
+  if (day <= addDays(today, 7)) return 'week';
   return 'later';
 }
 

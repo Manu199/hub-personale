@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
-import { randomToken, safeEqual, seal, sha256Hex, unseal } from './crypto';
+import { randomToken, seal, sha256Hex, unseal } from './crypto';
 
 const key = randomBytes(32);
 
@@ -31,12 +31,9 @@ describe('helpers', () => {
     expect(randomToken()).not.toBe(token);
   });
 
-  it('hashes with SHA-256 and compares in constant time', () => {
+  it('hashes with SHA-256', () => {
     expect(sha256Hex('abc')).toBe(
       'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad',
     );
-    expect(safeEqual('abc', 'abc')).toBe(true);
-    expect(safeEqual('abc', 'abd')).toBe(false);
-    expect(safeEqual('abc', 'abcd')).toBe(false);
   });
 });

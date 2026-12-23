@@ -130,4 +130,3 @@ export type WalletStatus = z.infer<typeof walletStatusSchema>;
 
 /** Where a QG expense stands with Wallet; null = not copied (option off, or older). */
 export const expenseWalletStateSchema = z.enum(['pending', 'synced', 'failed']).nullable();
-export type ExpenseWalletState = z.infer<typeof expenseWalletStateSchema>;

@@ -12,7 +12,6 @@ class LiveStore {
   private quotes = new Map<string, Quote>();
   private version = 0;
   private readonly listeners = new Set<() => void>();
-  connected = false;
 
   subscribe = (listener: () => void) => {
     this.listeners.add(listener);
@@ -36,14 +35,6 @@ class LiveStore {
     if (!this.source && typeof EventSource !== 'undefined') {
       const source = new EventSource('/api/stream', { withCredentials: true });
       this.source = source;
-      source.addEventListener('open', () => {
-        this.connected = true;
-        this.emit();
-      });
-      source.addEventListener('error', () => {
-        this.connected = false;
-        this.emit();
-      });
       source.addEventListener('quotes', (event) => {
         const parsed = streamQuoteEventSchema.safeParse(JSON.parse(String(event.data)));
         if (!parsed.success) return;
@@ -56,7 +47,6 @@ class LiveStore {
       if (this.users === 0) {
         this.source?.close();
         this.source = null;
-        this.connected = false;
       }
     };
   }
@@ -85,9 +75,4 @@ export function useLiveQuote(symbol: string, loaded: Quote | null | undefined): 
   if (!streamed) return loaded ?? null;
   if (!loaded?.asOf || !streamed.asOf) return streamed;
   return Date.parse(streamed.asOf) >= Date.parse(loaded.asOf) ? streamed : loaded;
-}
-
-export function useLiveConnected(): boolean {
-  useSyncExternalStore(live.subscribe, live.getVersion);
-  return live.connected;
 }

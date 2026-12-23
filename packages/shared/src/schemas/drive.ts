@@ -126,7 +126,6 @@ export const uploadCreateSchema = z.object({
   /** Diary attachment: the entry it belongs to (the destination is then chosen by the server). */
   entryUid: z.uuid().optional(),
 });
-export type UploadCreate = z.input<typeof uploadCreateSchema>;
 
 export const uploadSchema = z.object({
   id: z.uuid(),

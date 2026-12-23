@@ -161,21 +161,6 @@ export function QGLoader({ size = 32, label = 'Caricamento' }: { size?: number; 
   );
 }
 
-/** Refresh / sync: the bottom layer climbs back on top, in a loop. */
-export function QGRefresh({
-  size = 32,
-  label = 'Aggiornamento in corso',
-}: {
-  size?: number;
-  label?: string;
-}) {
-  return (
-    <span role="status" className="inline-grid place-items-center">
-      <QGAnimatedMark variant="refresh" size={size} label={label} />
-    </span>
-  );
-}
-
 /** Pull to refresh: `progress` 0→1 while pulling, `refreshing` after the release. */
 export function QGPullRefresh({
   progress,

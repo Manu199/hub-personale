@@ -2,7 +2,6 @@ import { z } from 'zod';
 
 export const SERVICE_NAME_MAX = 40;
 /** Checks run every minute; the history kept and shown covers one day. */
-export const SERVICE_CHECK_INTERVAL_S = 60;
 export const SERVICE_HISTORY_HOURS = 24;
 /** Bars in the history strip (30 minutes each). */
 export const SERVICE_HISTORY_BUCKETS = 48;
@@ -80,7 +79,6 @@ export type ServiceInput = z.input<typeof serviceInputSchema>;
 export const serviceOrderSchema = z.object({ ids: z.array(z.number().int().positive()) });
 
 export const SERVICE_STATUSES = ['up', 'down', 'unknown'] as const;
-export type ServiceStatus = (typeof SERVICE_STATUSES)[number];
 
 export const serviceSchema = z.object({
   id: z.number().int(),
@@ -133,7 +131,6 @@ export const proxmoxNodeSchema = z.object({
   loadAverage: z.array(z.number()),
   version: z.string(),
 });
-export type ProxmoxNode = z.infer<typeof proxmoxNodeSchema>;
 
 export const proxmoxStatusSchema = z.object({
   /** PROXMOX_* variables are set in .env. */

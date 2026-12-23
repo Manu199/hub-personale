@@ -1,5 +1,5 @@
 import { Temporal } from 'temporal-polyfill';
-import { APP_TIMEZONE, type IcsFeed, type IcsFeedInput } from '@qg/shared';
+import { addDays, APP_TIMEZONE, type IcsFeed, type IcsFeedInput } from '@qg/shared';
 import type { DatabaseHandle } from '../../db/client';
 import { randomToken, sha256Hex } from '../../lib/crypto';
 import { AppError } from '../../lib/errors';
@@ -7,7 +7,7 @@ import type { TaskService } from '../tasks/service';
 import type { CalendarService } from './calendars';
 import { rowSeries, type EventService, type EventRow, type OverrideRow } from './events';
 import { dateProperty, escapeText, serializeCalendar, timingProperties, utcStamp } from './ics';
-import { addDays, localDateIn } from './recurrence';
+import { localDateIn } from './recurrence';
 
 interface FeedRow {
   id: number;

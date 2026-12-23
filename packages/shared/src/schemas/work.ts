@@ -21,7 +21,6 @@ export const workDaySchema = z.object({
   /** Worked minutes as the sheet computes them; null on an empty day. */
   minutes: z.number().int().nullable(),
 });
-export type WorkDay = z.infer<typeof workDaySchema>;
 
 /** A box of the sheet's totals (label and value exactly as the sheet shows them). */
 export const workTotalSchema = z.object({
@@ -29,7 +28,6 @@ export const workTotalSchema = z.object({
   label: z.string(),
   value: z.string(),
 });
-export type WorkTotal = z.infer<typeof workTotalSchema>;
 
 export const workMonthSchema = z.object({
   month: workMonthIdSchema,

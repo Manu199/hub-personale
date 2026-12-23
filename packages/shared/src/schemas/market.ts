@@ -130,7 +130,6 @@ export const sessionCandleSchema = z.object({
   low: z.number(),
   close: z.number(),
 });
-export type SessionCandle = z.infer<typeof sessionCandleSchema>;
 
 export const symbolPatternsSchema = z.object({
   symbol: z.string(),

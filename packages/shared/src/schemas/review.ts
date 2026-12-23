@@ -68,7 +68,6 @@ export const cardInputSchema = z.intersection(
   z.object({ entryId: z.uuid({ error: 'Voce non valida.' }) }),
   cardContentSchema,
 );
-export type CardInput = z.input<typeof cardInputSchema>;
 
 export const cardSchema = z.object({
   id: z.number().int(),

@@ -1,5 +1,6 @@
 import { useId } from 'react';
 import {
+  addDays,
   RECURRENCE_COUNT_MAX,
   RECURRENCE_INTERVAL_MAX,
   WEEKDAYS,
@@ -21,7 +22,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { cn } from '@/lib/utils';
-import { addDaysToDate, type RecurrenceState } from './event-form';
+import { type RecurrenceState } from './event-form';
 
 const WEEKDAY_SHORT: Record<Weekday, { short: string; long: string }> = {
   MO: { short: 'L', long: 'lunedì' },
@@ -210,7 +211,7 @@ export function RecurrenceEditor({
               onValueChange={(kind) => {
                 if (kind === 'never') setSpec({ end: { kind: 'never' } });
                 if (kind === 'until')
-                  setSpec({ end: { kind: 'until', date: addDaysToDate(startDate, 90) } });
+                  setSpec({ end: { kind: 'until', date: addDays(startDate, 90) } });
                 if (kind === 'count') setSpec({ end: { kind: 'count', count: 10 } });
               }}
             >
