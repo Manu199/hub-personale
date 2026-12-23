@@ -100,6 +100,7 @@ ogni dispositivo: originale, alta o bassa.
 
 - **Lista** con prezzi e grafici, a linea o a candele, per Milano (`.MI`), Xetra (`.DE`), USA e altre borse.
 - **Segnali:** le figure riconosciute nelle candele dell'ultima seduta chiusa.
+  Cosa vogliono dire: [formule per le azioni](formule-azioni.md).
 - **Portafoglio** in euro e **Avvisi** sopra o sotto un prezzo, o per variazione del giorno.
 - Ogni prezzo dice quanto è fresco: «Tempo reale», «Ritardato» (circa 15 minuti) o «Non aggiornato».
 

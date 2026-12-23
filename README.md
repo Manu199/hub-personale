@@ -124,15 +124,16 @@ Non c'è niente da scaricare da uno store: si installa dal browser.
 
 ## Guide
 
-| Guida                                                | A cosa serve                                                        |
-| ---------------------------------------------------- | ------------------------------------------------------------------- |
-| [Le funzioni](docs/guide/funzioni.md)                | Come si usa ogni sezione                                            |
-| [Collegare i servizi](docs/guide/servizi.md)         | Nextcloud, Navidrome, Finnhub, Proxmox, Wallet, registro scolastico |
-| [Backup e ripristino](docs/guide/backup.md)          | Copie automatiche e come tornare indietro                           |
-| [Sviluppo](docs/guide/sviluppo.md)                   | Modificare il codice, test, struttura                               |
-| [Servizi di contorno](infra/README.md)               | Bot Telegram delle ore, Navidrome, Pi-hole, app per Fire TV         |
-| [Identità grafica](brand/README.md)                  | Logo, icone, colori e caratteri                                     |
-| [Specifica](docs/PROMPT.md) e [piano](docs/PIANO.md) | Come è nato il progetto e perché è fatto così                       |
+| Guida                                                 | A cosa serve                                                        |
+| ----------------------------------------------------- | ------------------------------------------------------------------- |
+| [Le funzioni](docs/guide/funzioni.md)                 | Come si usa ogni sezione                                            |
+| [Formule per le azioni](docs/guide/formule-azioni.md) | Segnali di QG e altre regole di entrata e uscita, spiegate          |
+| [Collegare i servizi](docs/guide/servizi.md)          | Nextcloud, Navidrome, Finnhub, Proxmox, Wallet, registro scolastico |
+| [Backup e ripristino](docs/guide/backup.md)           | Copie automatiche e come tornare indietro                           |
+| [Sviluppo](docs/guide/sviluppo.md)                    | Modificare il codice, test, struttura                               |
+| [Servizi di contorno](infra/README.md)                | Bot Telegram delle ore, Navidrome, Pi-hole, app per Fire TV         |
+| [Identità grafica](brand/README.md)                   | Logo, icone, colori e caratteri                                     |
+| [Specifica](docs/PROMPT.md) e [piano](docs/PIANO.md)  | Come è nato il progetto e perché è fatto così                       |
 
 ## Com'è fatto
 
