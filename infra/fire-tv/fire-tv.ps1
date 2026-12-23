@@ -8,6 +8,7 @@ $state = Join-Path $PSScriptRoot '.state'
 New-Item -ItemType Directory -Force $state | Out-Null
 docker info *> $null
 if ($LASTEXITCODE -ne 0) { throw 'Docker non risponde: apri Docker Desktop e riprova.' }
+Write-Host 'Preparo gli strumenti: la prima volta servono alcuni minuti, poi pochi secondi...'
 docker build -q -t qg-fire-tv $PSScriptRoot | Out-Null
 if ($LASTEXITCODE -ne 0) { throw 'Non riesco a preparare gli strumenti: controlla la connessione a internet.' }
 $mount = "${state}:/state"

@@ -1,5 +1,7 @@
 # Pi-hole — blocco della pubblicità per tutta la casa
 
+[← Servizi di contorno](../README.md)
+
 Pi-hole è un server DNS che risponde `0.0.0.0` ai domini di pubblicità e tracciamento: ogni
 dispositivo che lo usa come DNS smette di caricarli, senza installare niente. Gira nel container
 **110 «pihole»** (Debian 13, `<IP-PIHOLE>`). Interfaccia web: <http://<IP-PIHOLE>/admin>.
@@ -56,7 +58,7 @@ pct exec 110 -- /usr/local/bin/pihole setpassword
 ## Usarlo in tutta la casa (sul router)
 
 1. **Prenota l'indirizzo**: nel DHCP del router associa `<IP-PIHOLE>` al MAC
-   `BC:24:11:91:09:93` (così nessun altro dispositivo riceve quell'IP).
+   `<MAC-PIHOLE>` (così nessun altro dispositivo riceve quell'IP).
 2. **DNS del DHCP**: imposta come DNS primario `<IP-PIHOLE>`. I dispositivi lo prendono al
    rinnovo dell'indirizzo (o subito, staccando e riattaccando il Wi-Fi).
 3. **DNS secondario**: se metti `1.1.1.1` come secondario, quando Pi-hole è spento internet

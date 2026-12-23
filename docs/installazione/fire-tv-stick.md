@@ -1,12 +1,21 @@
 # QG sulla Fire TV Stick
 
+[← Tutte le guide](README.md)
+
 QG si apre in **Silk**, il browser di Amazon, oppure parte da solo come
 [salvaschermo](#come-salvaschermo-fire-os-7). Vedi una schermata
 fatta per la TV, con ora grande, meteo e i riquadri che scegli. Si aggiorna da sola ogni minuto e si
 può solo guardare.
 
-**Non ancora provata su una Fire TV vera:** i nomi delle voci possono cambiare un po' secondo il
-modello e la lingua.
+![La schermata di QG sulla TV](../immagini/tv.jpg)
+
+I nomi delle voci possono cambiare un po' secondo il modello e la lingua.
+
+| Come vuoi usarlo                | Cosa seguire                                                   |
+| ------------------------------- | -------------------------------------------------------------- |
+| Lo apro io quando serve         | Passi 1, 2 e 3                                                 |
+| Parte da solo come salvaschermo | Passo 1, poi [Come salvaschermo](#come-salvaschermo-fire-os-7) |
+| Voglio solo cambiare il link    | [Cambiare il link](#cambiare-il-link)                          |
 
 ## 1. Prepara la schermata (dal telefono o dal PC)
 
@@ -65,14 +74,48 @@ imposta come salvaschermo. Servono **Docker Desktop** aperto e PC e Fire TV sull
    powershell -ExecutionPolicy Bypass -File .\infra\fire-tv\fire-tv.ps1
    ```
 
+   La prima volta prepara gli strumenti e può restare **qualche minuto senza chiedere niente**: vedi
+   [Il comando sembra fermo](#il-comando-sembra-fermo).
+
 5. Scrivi l'IP. Sulla TV compare una richiesta: scegli **Consenti sempre**.
 6. Incolla il link: non si vede mentre lo incolli. Alla fine la schermata si apre per prova: chiudila con Indietro.
 7. In **Impostazioni → Display e suoni → Salvaschermo → Ora di inizio** scegli dopo quanto deve partire.
    Non toccare le altre voci: potrebbero rimettere quello di Amazon.
 8. Spegni il **Debug ADB**: serve solo per installare.
 
-Il link resta solo nella Fire TV, non nel file dell'app. Se crei un link nuovo, ripeti dal punto 4. Un
-aggiornamento della Fire TV può rimettere il salvaschermo di Amazon: anche in quel caso ripeti.
+Il link resta solo nella Fire TV, non nel file dell'app. Un aggiornamento della Fire TV può rimettere il
+salvaschermo di Amazon: in quel caso ripeti dal punto 4.
+
+### Cambiare il link
+
+Per mostrare riquadri diversi **non serve un link nuovo**: modifica il profilo della TV in QG e la schermata
+si aggiorna entro un minuto. Se invece vuoi proprio un altro link:
+
+1. In QG: **Impostazioni → Home**, profilo della TV, **Crea un link nuovo**. Copialo subito: quello di
+   prima smette di funzionare.
+2. Sulla Fire TV riattiva il **Debug ADB**.
+3. Rilancia il comando del punto 4, scrivi l'IP e incolla il link nuovo.
+4. Spegni di nuovo il **Debug ADB**.
+
+### Il comando sembra fermo
+
+La prima volta, o dopo aver svuotato la cache di Docker, il PC scarica gli strumenti per costruire l'app
+(circa 800 MB). Dura qualche minuto e in quel tempo non chiede niente. Per capire se lavora ancora, apri
+un'altra finestra di PowerShell:
+
+```powershell
+docker images qg-fire-tv
+```
+
+Se compare una riga `qg-fire-tv`, gli strumenti ci sono già da una volta precedente. Puoi interrompere con
+**Ctrl + C** e saltare l'attesa, dalla cartella del progetto:
+
+```powershell
+docker run --rm -it -v "${PWD}\infra\fire-tv\.state:/state" qg-fire-tv install.sh installa
+```
+
+Se hai appena aggiornato il progetto, usa invece il comando normale: così l'app viene ricostruita con le
+novità.
 
 ### Lo schermo si spegne dopo 20-30 minuti
 
@@ -99,6 +142,9 @@ powershell -ExecutionPolicy Bypass -File .\infra\fire-tv\fire-tv.ps1 ripristina
 
 | Cosa vedi                             | Cosa fare                                                                                |
 | ------------------------------------- | ---------------------------------------------------------------------------------------- |
+| Il comando non chiede niente          | Sta preparando gli strumenti: vedi [Il comando sembra fermo](#il-comando-sembra-fermo)   |
+| «Docker non risponde»                 | Apri Docker Desktop, aspetta che sia pronto e rilancia                                   |
+| «La Fire TV non risponde»             | Controlla l'IP, che PC e TV siano sulla stessa rete e che il Debug ADB sia attivo        |
 | La pagina di accesso con password     | Hai aperto l'indirizzo senza `/schermo#…`: riscrivi il link per intero                   |
 | Un messaggio che il link non è valido | C'è un errore di battitura, oppure hai creato un link nuovo: quello vecchio non vale più |
 | «Senza collegamento: riprovo da solo» | Controlla il Wi-Fi della Fire TV e che il server sia acceso                              |

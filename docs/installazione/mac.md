@@ -1,5 +1,7 @@
 # QG su Mac
 
+[← Tutte le guide](README.md)
+
 ## Installare con Safari (macOS Sonoma o successivo)
 
 1. Apri `https://qg.tuodominio.it`.

@@ -1,5 +1,7 @@
 # QG su altre TV, tablet a muro e salvaschermo
 
+[← Tutte le guide](README.md)
+
 Funziona su tutto ciò che ha un browser aggiornato. È una schermata da guardare, senza password.
 
 ## 1. Crea il link

@@ -1,5 +1,7 @@
 # Navidrome — la tua musica al posto di Spotify
 
+[← Servizi di contorno](../README.md)
+
 Navidrome è un server musicale (compatibile Subsonic) che gira nel container **107 «navidrome»**
 (Debian 13, `<IP-NAVIDROME>`, pacchetto `.deb` ufficiale, ffmpeg di Debian). Interfaccia web:
 <http://<IP-NAVIDROME>:4533>.

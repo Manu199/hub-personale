@@ -1,5 +1,7 @@
 # QG su Windows
 
+[← Tutte le guide](README.md)
+
 ## Installare con Edge
 
 1. Apri `https://qg.tuodominio.it`.

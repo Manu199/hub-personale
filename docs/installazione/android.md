@@ -1,5 +1,7 @@
 # QG su telefoni e tablet Android
 
+[← Tutte le guide](README.md)
+
 ## Installare
 
 1. Apri **Chrome** e vai su `https://qg.tuodominio.it`.

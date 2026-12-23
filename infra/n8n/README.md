@@ -1,5 +1,7 @@
 # Bot ore di lavoro (n8n + Telegram + Google Sheets)
 
+[← Servizi di contorno](../README.md)
+
 Scrivi al tuo bot Telegram e lui aggiorna gli orari del giorno nel foglio Google «Work hours».
 Gira su n8n self-hosted (nessun limite di esecuzioni) in un container dedicato del Proxmox.
 

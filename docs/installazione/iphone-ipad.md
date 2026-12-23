@@ -1,5 +1,7 @@
 # QG su iPhone e iPad
 
+[← Tutte le guide](README.md)
+
 Serve iOS o iPadOS 16.4 o successivo per avere anche le notifiche.
 
 ## Installare
