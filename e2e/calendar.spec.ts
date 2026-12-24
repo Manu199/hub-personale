@@ -90,5 +90,5 @@ test('to-do: add, complete and find it among the completed ones', async ({ page 
   await checkbox.click();
   await expect(page.getByText('Completata: Comprare il toner')).toBeVisible();
   await page.getByRole('tab', { name: 'Completate' }).click();
-  await expect(page.getByRole('button', { name: 'Comprare il toner' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Comprare il toner', exact: true })).toBeVisible();
 });

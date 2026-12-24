@@ -309,7 +309,7 @@ function TaskRow({
               {task.subtasks.map((subtask) => (
                 <li key={subtask.uid} className="flex items-center gap-2">
                   <Checkbox
-                    checked={subtask.completedAt !== null}
+                    checked={tick.shown(subtask.uid, subtask.completedAt !== null)}
                     onCheckedChange={(checked) =>
                       tick.setCompleted(subtask.uid, checked === true, subtask.title, false)
                     }
@@ -318,7 +318,8 @@ function TaskRow({
                   <span
                     className={cn(
                       'text-sm',
-                      subtask.completedAt !== null && 'text-muted-foreground line-through',
+                      tick.shown(subtask.uid, subtask.completedAt !== null) &&
+                        'text-muted-foreground line-through',
                     )}
                   >
                     {subtask.title}

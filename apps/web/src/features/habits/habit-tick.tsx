@@ -20,7 +20,8 @@ export function HabitTick({ habit }: { habit: Habit }) {
   const setCount = useSetHabitCount();
   const button = useRef<HTMLButtonElement>(null);
   const [taps, setTaps] = useState(0);
-  const { count } = habit.today;
+  // The new count shows at once; if saving fails the old one comes back with a message.
+  const count = setCount.isPending ? setCount.variables.count : habit.today.count;
   const change = (next: number) => {
     setCount.mutate(
       { id: habit.id, date: habit.today.date, count: next },
@@ -46,7 +47,7 @@ export function HabitTick({ habit }: { habit: Habit }) {
         onClick={() => change(count > 0 ? 0 : 1)}
         className={cn(
           'flex size-10 shrink-0 items-center justify-center rounded-full border-2 transition-colors',
-          'focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-60',
+          'focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none ',
           count === 0 && 'text-transparent hover:text-muted-foreground',
         )}
         style={{
@@ -60,7 +61,8 @@ export function HabitTick({ habit }: { habit: Habit }) {
     );
   }
 
-  const progress = habit.frequency === 'weekly' ? habit.periodCount : count;
+  const progress =
+    habit.frequency === 'weekly' ? habit.periodCount + count - habit.today.count : count;
   return (
     <div className="flex shrink-0 items-center gap-2 pr-1">
       <Button

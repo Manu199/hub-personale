@@ -13,6 +13,7 @@ import {
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
 import { QueryState } from '@/components/query-state';
+import { QGHoldButton } from '@/components/qg-hold-button';
 import { Button } from '@/components/ui/button';
 import { errorMessage } from '@/lib/api';
 import { formatDateTime, formatWhen } from '@/lib/format';
@@ -84,7 +85,10 @@ export function CalendarTrashPage() {
           </AlertDialog>
         )}
       </header>
-      <p className="text-sm text-muted-foreground">Eventi e attività restano qui 30 giorni.</p>
+      <p className="text-sm text-muted-foreground">
+        Eventi e attività restano qui 30 giorni. Per eliminare subito tieni premuto il cestino
+        rosso.
+      </p>
       <QueryState query={trash} label="il cestino">
         {(data) =>
           count === 0 ? (
@@ -160,16 +164,16 @@ function TrashRow({
         {pending ? <QGSaving /> : <RotateCcw aria-hidden />}
         Ripristina
       </Button>
-      <Button
+      <QGHoldButton
         variant="ghost"
         size="sm"
         className="text-destructive hover:text-destructive"
         disabled={pending}
-        onClick={onPurge}
-        aria-label={`Elimina per sempre ${title}`}
+        onHeld={onPurge}
+        aria-label={`Tieni premuto per eliminare per sempre ${title}`}
       >
         <Trash2 aria-hidden />
-      </Button>
+      </QGHoldButton>
     </li>
   );
 }

@@ -1,6 +1,6 @@
 import { ListEnd, ListPlus, MoreHorizontal, Music, Pause, Play } from 'lucide-react';
-import { useState } from 'react';
-import { Link } from 'react-router';
+import { useState, type MouseEvent } from 'react';
+import { Link, useNavigate } from 'react-router';
 import type { AlbumSummary, Song } from '@qg/shared';
 import { Button } from '@/components/ui/button';
 import {
@@ -9,6 +9,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { qgCarryAlong } from '@/lib/qg-motion';
 import { cn } from '@/lib/utils';
 import { coverUrl } from './api';
 import { formatAudio, formatClock } from './format';
@@ -20,19 +21,24 @@ export function Cover({
   coverArt,
   size,
   className,
+  shared = false,
 }: {
   coverArt: string | null;
   /** Requested pixel size (the image is shown smaller on screen). */
   size: number;
   className?: string;
+  /** The cover of the album page: it travels there from the grid. */
+  shared?: boolean;
 }) {
   const [failed, setFailed] = useState(false);
   return (
     <div
       className={cn(
         'flex aspect-square shrink-0 items-center justify-center overflow-hidden rounded-md bg-muted text-muted-foreground',
+        shared && 'qg-carried',
         className,
       )}
+      data-cover
     >
       {coverArt && !failed ? (
         <img
@@ -58,26 +64,55 @@ export function AlbumGrid({ albums, label }: { albums: AlbumSummary[]; label: st
     >
       {albums.map((album) => (
         <li key={album.id}>
-          <Link
-            to={`/musica/album/${encodeURIComponent(album.id)}`}
-            className="group block space-y-2 rounded-lg focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-          >
-            <Cover
-              coverArt={album.coverArt}
-              size={300}
-              className="w-full transition-opacity group-hover:opacity-90"
-            />
-            <span className="block">
-              <span className="line-clamp-2 text-sm font-medium">{album.name}</span>
-              <span className="block truncate text-xs text-muted-foreground">
-                {album.artist}
-                {album.year !== null && ` · ${String(album.year)}`}
-              </span>
-            </span>
-          </Link>
+          <AlbumTile album={album} />
         </li>
       ))}
     </ul>
+  );
+}
+
+/** What the album page can draw before its data arrives. */
+export interface AlbumPreview {
+  coverArt: string | null;
+  name: string;
+}
+
+function AlbumTile({ album }: { album: AlbumSummary }) {
+  const to = `/musica/album/${encodeURIComponent(album.id)}`;
+  const navigate = useNavigate();
+  const preview: AlbumPreview = { coverArt: album.coverArt, name: album.name };
+  const open = (event: MouseEvent<HTMLAnchorElement>) => {
+    // Anything but a plain click (a new tab, for instance) is the browser's.
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+      return;
+    }
+    const cover = event.currentTarget.querySelector<HTMLElement>('[data-cover]');
+    const moving = qgCarryAlong(cover, async () => {
+      await navigate(to, { state: preview, flushSync: true });
+    });
+    if (moving) event.preventDefault();
+  };
+  return (
+    <Link
+      to={to}
+      state={preview}
+      onClick={open}
+      className="group block space-y-2 rounded-lg focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+    >
+      <Cover
+        coverArt={album.coverArt}
+        size={300}
+
+        className="w-full transition-opacity group-hover:opacity-90"
+      />
+      <span className="block">
+        <span className="line-clamp-2 text-sm font-medium">{album.name}</span>
+        <span className="block truncate text-xs text-muted-foreground">
+          {album.artist}
+          {album.year !== null && ` · ${String(album.year)}`}
+        </span>
+      </span>
+    </Link>
   );
 }
 

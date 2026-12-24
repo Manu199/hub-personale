@@ -45,7 +45,11 @@ export function useTickOff() {
       },
     );
   };
+  /** Whether to show a to-do as completed: what was just asked, without waiting for the server. */
+  const shown = (uid: string, completed: boolean) =>
+    complete.isPending && complete.variables.uid === uid ? complete.variables.completed : completed;
   return {
+    shown,
     ticked: state !== 'idle',
     folded: state === 'folded',
     pending: complete.isPending,

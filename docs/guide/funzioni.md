@@ -142,11 +142,12 @@ dispositivo. Un profilo può avere un **link di sola lettura** per una TV o un t
 
 ## Scorciatoie
 
-| Tasti o gesto               | Cosa fa                                               |
-| --------------------------- | ----------------------------------------------------- |
-| `Ctrl + K` (`⌘ K` su Mac)   | Cerca in diario, calendario, to-do, file e segnalibri |
-| Scorri di lato sul telefono | Passa alla sezione vicina                             |
-| Trascina verso il basso     | Aggiorna Oggi, Diario e Calendario                    |
-| Tocca la sezione già aperta | Torna in cima; ancora, ricarica                       |
+| Tasti o gesto                  | Cosa fa                                                |
+| ------------------------------ | ------------------------------------------------------ |
+| `Ctrl + K` (`⌘ K` su Mac)      | Cerca in diario, calendario, to-do, file e segnalibri  |
+| Scorri di lato sul telefono    | Passa alla sezione vicina                              |
+| Scorri una riga verso sinistra | Elimina, archivia o toglie quella riga; puoi annullare |
+| Trascina verso il basso        | Aggiorna Oggi, Diario e Calendario                     |
+| Tocca la sezione già aperta    | Torna in cima; ancora, ricarica                        |
 
 Le sezioni nella barra in basso si scelgono in Impostazioni → Barra in basso.

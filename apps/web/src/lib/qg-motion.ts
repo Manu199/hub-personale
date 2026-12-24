@@ -106,7 +106,29 @@ export function qgThemeReveal(apply: () => void, at?: { clientX: number; clientY
   root.setProperty('--qg-vt-x', `${String(x)}px`);
   root.setProperty('--qg-vt-y', `${String(y)}px`);
   root.setProperty('--qg-vt-r', `${String(radius)}px`);
-  document.startViewTransition(() => {
-    flushSync(apply);
+  document.documentElement.classList.add('qg-revealing');
+  void document
+    .startViewTransition(() => {
+      flushSync(apply);
+    })
+    .finished.finally(() => {
+      document.documentElement.classList.remove('qg-revealing');
+    });
+}
+
+/**
+ * Opens a page while `element` (a cover) travels to its place there, marked `.qg-carried`. Only
+ * the element touched is marked: the same cover may be on the page twice. False when the browser
+ * or «riduci movimento» does not allow it: open the page the usual way.
+ */
+export function qgCarryAlong(element: HTMLElement | null, open: () => Promise<void>): boolean {
+  if (!element || typeof document.startViewTransition !== 'function' || motionOff()) return false;
+  element.classList.add('qg-carried');
+  const transition = document.startViewTransition(async () => {
+    element.classList.remove('qg-carried');
+    await open();
   });
+  // Skipped (the page was hidden, another one started): the new page is there anyway.
+  transition.ready.catch(() => undefined);
+  return true;
 }

@@ -112,7 +112,7 @@ export function StaggerItem({
 
 /**
  * Swaps an icon with a small spin and pop when `swapKey` changes (eye → crossed eye, play →
- * pause, copy → tick). The icon keeps its size: the wrapper is an inline box around it.
+ * pause, copy → tick), blurred halfway so the two never look like one drawing. The icon keeps its size: the wrapper is an inline box around it.
  */
 export function IconSwap({ swapKey, children }: { swapKey: string; children: ReactNode }) {
   return (
@@ -120,9 +120,9 @@ export function IconSwap({ swapKey, children }: { swapKey: string; children: Rea
       <m.span
         key={swapKey}
         className="inline-flex"
-        initial={{ opacity: 0, scale: 0.4, rotate: -60 }}
-        animate={{ opacity: 1, scale: 1, rotate: 0 }}
-        exit={{ opacity: 0, scale: 0.4, rotate: 60 }}
+        initial={{ opacity: 0, scale: 0.4, rotate: -60, filter: 'blur(4px)' }}
+        animate={{ opacity: 1, scale: 1, rotate: 0, filter: 'blur(0px)' }}
+        exit={{ opacity: 0, scale: 0.4, rotate: 60, filter: 'blur(4px)' }}
         transition={{ type: 'spring', stiffness: 600, damping: 30 }}
       >
         {children}

@@ -75,10 +75,8 @@ describe('app shell', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Riduci la barra laterale' }));
     // Icons only: the headings go, every section keeps its name for screen readers.
     expect(within(sidebar!).queryByText('Strumenti')).not.toBeInTheDocument();
-    expect(within(sidebar!).getByRole('link', { name: 'Mercati' })).toHaveAttribute(
-      'title',
-      'Mercati (g m)',
-    );
+    await userEvent.hover(within(sidebar!).getByRole('link', { name: 'Mercati' }));
+    expect(await screen.findByRole('tooltip')).toHaveTextContent('Mercati (g m)');
     expect(localStorage.getItem('qg.sidebar.collapsed')).toBe('1');
     await userEvent.keyboard('[[');
     expect(screen.getByRole('button', { name: 'Riduci la barra laterale' })).toBeInTheDocument();

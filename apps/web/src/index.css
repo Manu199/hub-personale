@@ -701,6 +701,38 @@
   }
 }
 
+/* A window is open: the app behind it steps back a little. */
+@media (prefers-reduced-motion: no-preference) {
+  #root {
+    transition: scale 0.35s var(--qg-ease);
+  }
+  body:has(
+      [data-slot='dialog-overlay'][data-state='open'],
+      [data-slot='alert-dialog-overlay'][data-state='open'],
+      .qg-sheet-backdrop
+    )
+    #root {
+    scale: 0.97;
+  }
+}
+
+/* The circle is only for the theme; a page change that carries a cover along just fades. */
+html:not(.qg-revealing)::view-transition-new(root) {
+  animation: qg-page-in 0.25s ease-out;
+}
+@keyframes qg-page-in {
+  from {
+    opacity: 0;
+  }
+}
+html:not(.qg-revealing) .qg-carried {
+  view-transition-name: qg-carried;
+}
+::view-transition-group(qg-carried) {
+  animation-duration: 0.4s;
+  animation-timing-function: var(--qg-ease);
+}
+
 /*
  * Page entrance: the blocks of every page (header, tabs, cards…) come in one after the other,
  * with the kit's `.qg-stagger` timing. The Home staggers its widgets on its own (StaggerItem).

@@ -13,6 +13,7 @@ import { Link, NavLink, useLocation, useNavigate, useNavigation } from 'react-ro
 import { APP_NAME } from '@qg/shared';
 import { QGLogo, QGMark } from '@/components/qg-logo';
 import { Button } from '@/components/ui/button';
+import { Hint, TooltipGroup } from '@/components/ui/tooltip';
 import { QGBottomSheet, QGSheetGrid, QGSheetItem } from '@/components/qg-bottom-sheet';
 import { useLogout } from '@/features/auth/api';
 import { cn } from '@/lib/utils';
@@ -200,67 +201,70 @@ function Sidebar() {
         aria-label="Sezioni"
         className="scrollbar-none -mx-1 min-h-0 flex-1 overflow-y-auto fade-bottom px-1 pt-0.5"
       >
-        <ul className="space-y-0.5">
-          {NAV_ITEMS.map(({ to, label, icon: Icon, end, group, shortcut }) => (
-            <li key={to}>
-              {group &&
-                (collapsed ? (
-                  <div className="mx-2 my-2 border-t" aria-hidden />
-                ) : (
-                  <div className="px-3 pt-5 pb-1.5 text-xs font-medium text-muted-foreground [@media(height<62rem)]:pt-3 [@media(height<62rem)]:pb-1">
-                    {group}
-                  </div>
-                ))}
-              <NavLink
-                to={to}
-                end={end ?? false}
-                onClick={reloadOnReselect(to)}
-                aria-label={collapsed ? label : undefined}
-                title={collapsed ? `${label} (g ${shortcut})` : undefined}
-                className={({ isActive }) =>
-                  cn(
-                    'group/nav relative isolate flex items-center gap-3 rounded-lg text-sm font-medium transition-colors',
-                    'focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
-                    collapsed
-                      ? 'size-9 justify-center'
-                      : // Every section in sight on a laptop's shorter screen too.
-                        'px-3 py-2 [@media(height<62rem)]:py-1',
-                    isActive
-                      ? 'text-sidebar-accent-foreground'
-                      : 'text-muted-foreground hover:bg-sidebar-accent/60 hover:text-foreground',
-                  )
-                }
-              >
-                {({ isActive }) => (
-                  <>
-                    {isActive && (
-                      <SelectionIndicator
-                        layoutId="sidebar-active"
-                        className="rounded-lg bg-sidebar-accent"
-                      />
-                    )}
-                    <Icon
-                      className="size-4 shrink-0 transition-transform duration-200 group-hover/nav:scale-115 group-active/nav:scale-95"
-                      aria-hidden
-                    />
-                    {!collapsed && (
+        <TooltipGroup>
+          <ul className="space-y-0.5">
+            {NAV_ITEMS.map(({ to, label, icon: Icon, end, group, shortcut }) => (
+              <li key={to}>
+                {group &&
+                  (collapsed ? (
+                    <div className="mx-2 my-2 border-t" aria-hidden />
+                  ) : (
+                    <div className="px-3 pt-5 pb-1.5 text-xs font-medium text-muted-foreground [@media(height<62rem)]:pt-3 [@media(height<62rem)]:pb-1">
+                      {group}
+                    </div>
+                  ))}
+                <Hint text={collapsed ? `${label} (g ${shortcut})` : undefined}>
+                  <NavLink
+                    to={to}
+                    end={end ?? false}
+                    onClick={reloadOnReselect(to)}
+                    aria-label={collapsed ? label : undefined}
+                    className={({ isActive }) =>
+                      cn(
+                        'group/nav relative isolate flex items-center gap-3 rounded-lg text-sm font-medium transition-colors',
+                        'focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
+                        collapsed
+                          ? 'size-9 justify-center'
+                          : // Every section in sight on a laptop's shorter screen too.
+                            'px-3 py-2 [@media(height<62rem)]:py-1',
+                        isActive
+                          ? 'text-sidebar-accent-foreground'
+                          : 'text-muted-foreground hover:bg-sidebar-accent/60 hover:text-foreground',
+                      )
+                    }
+                  >
+                    {({ isActive }) => (
                       <>
-                        <span className="flex-1">{label}</span>
-                        {to === '/ripasso' && <ReviewBadge />}
-                        <kbd
-                          className="hidden rounded border bg-background px-1 font-sans text-xs text-muted-foreground group-hover/nav:inline group-focus-visible/nav:inline"
+                        {isActive && (
+                          <SelectionIndicator
+                            layoutId="sidebar-active"
+                            className="rounded-lg bg-sidebar-accent"
+                          />
+                        )}
+                        <Icon
+                          className="size-4 shrink-0 transition-transform duration-200 group-hover/nav:scale-115 group-active/nav:scale-95"
                           aria-hidden
-                        >
-                          g {shortcut}
-                        </kbd>
+                        />
+                        {!collapsed && (
+                          <>
+                            <span className="flex-1">{label}</span>
+                            {to === '/ripasso' && <ReviewBadge />}
+                            <kbd
+                              className="hidden rounded border bg-background px-1 font-sans text-xs text-muted-foreground group-hover/nav:inline group-focus-visible/nav:inline"
+                              aria-hidden
+                            >
+                              g {shortcut}
+                            </kbd>
+                          </>
+                        )}
                       </>
                     )}
-                  </>
-                )}
-              </NavLink>
-            </li>
-          ))}
-        </ul>
+                  </NavLink>
+                </Hint>
+              </li>
+            ))}
+          </ul>
+        </TooltipGroup>
       </nav>
       <div className={cn('space-y-3 border-t pt-4', collapsed ? 'px-0' : 'px-1')}>
         <div className={cn('flex items-center gap-2', collapsed ? 'flex-col' : 'justify-between')}>

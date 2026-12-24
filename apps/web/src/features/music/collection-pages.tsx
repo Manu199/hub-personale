@@ -1,10 +1,11 @@
 import { ArrowLeft } from 'lucide-react';
-import { Link, useParams } from 'react-router';
+import { Link, useLocation, useParams } from 'react-router';
 import { QueryState } from '@/components/query-state';
+import { RowsSkeleton } from '@/components/skeletons';
 import { Button } from '@/components/ui/button';
 import { useAlbum, useArtist, usePlaylist } from './api';
 import { formatTotal } from './format';
-import { AlbumGrid, Cover, LoadingGrid, PlayButtons, SongList } from './parts';
+import { AlbumGrid, Cover, LoadingGrid, PlayButtons, SongList, type AlbumPreview } from './parts';
 
 function BackToMusic() {
   return (
@@ -22,17 +23,41 @@ function songsLabel(count: number, durationS: number): string {
   return durationS > 0 ? `${songs} · ${formatTotal(durationS)}` : songs;
 }
 
+/** The album just touched in the grid: its cover is already here, the songs are on their way. */
+function AlbumOpening({ album }: { album: AlbumPreview }) {
+  return (
+    <div className="space-y-6">
+      <header className="flex flex-col gap-4 sm:flex-row sm:items-end">
+        {/* The picture of the grid: the browser already has it. */}
+        <Cover coverArt={album.coverArt} size={300} shared className="w-48 shadow-sm sm:w-56" />
+        <h1 className="qg-h1">{album.name}</h1>
+      </header>
+      <RowsSkeleton />
+    </div>
+  );
+}
+
 export function AlbumPage() {
   const { id = '' } = useParams();
   const album = useAlbum(id);
+  const preview = useLocation().state as AlbumPreview | null;
   return (
     <div className="space-y-6">
       <BackToMusic />
-      <QueryState query={album} label="l’album" skeleton={<LoadingGrid />}>
+      <QueryState
+        query={album}
+        label="l’album"
+        skeleton={preview ? <AlbumOpening album={preview} /> : <LoadingGrid />}
+      >
         {(data) => (
           <>
             <header className="flex flex-col gap-4 sm:flex-row sm:items-end">
-              <Cover coverArt={data.coverArt} size={600} className="w-48 shadow-sm sm:w-56" />
+              <Cover
+                coverArt={data.coverArt}
+                size={600}
+                shared
+                className="w-48 shadow-sm sm:w-56"
+              />
               <div className="min-w-0 space-y-3">
                 <div className="space-y-1">
                   <h1 className="qg-h1">{data.name}</h1>
