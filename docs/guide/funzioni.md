@@ -105,6 +105,8 @@ ogni dispositivo: originale, alta o bassa.
 ## Mercati
 
 - **Lista** con prezzi e grafici, a linea o a candele, per Milano (`.MI`), Xetra (`.DE`), USA e altre borse.
+- **Grafico in diretta:** a mercato aperto l'ultimo punto si muove a ogni scambio e la linea tratteggiata
+  segna il prezzo di adesso. Tieni premuto sul grafico per leggere i prezzi passati.
 - **Segnali:** le figure riconosciute nelle candele dell'ultima seduta chiusa.
   Cosa vogliono dire: [formule per le azioni](formule-azioni.md).
 - **Portafoglio** in euro e **Avvisi** sopra o sotto un prezzo, o per variazione del giorno.

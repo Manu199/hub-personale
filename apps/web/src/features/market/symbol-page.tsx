@@ -115,13 +115,19 @@ export function SymbolPage() {
                 Nessun dato per questo periodo.
               </p>
             ) : (
-              <PriceChart history={data} intraday={range === '1d' || range === '5d'} kind={kind} />
+              <PriceChart
+                history={data}
+                intraday={data.range === '1d' || data.range === '5d'}
+                kind={kind}
+                quote={quote}
+              />
             )
           }
         </QueryState>
         {item?.exchange === 'Spot' && (
           <p className="text-xs text-muted-foreground">
-            Il grafico mostra il contratto future più vicino: può scostarsi di poco dal prezzo.
+            Il grafico è del contratto future più vicino, la linea tratteggiata è il prezzo di
+            adesso.
           </p>
         )}
       </section>

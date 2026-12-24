@@ -43,6 +43,7 @@ import {
 import { PatternScanPanel } from './patterns-panel';
 import { PortfolioPanel } from './portfolio-panel';
 import { Disclaimer, PriceChange, QuoteState, QuotePrice, Sparkline } from './quote-parts';
+import { liveSparkline } from './live-bar';
 import { QGAnimatedMark } from '@/components/qg-motion';
 
 const TABS = [
@@ -253,7 +254,7 @@ function RowBody({ item, sparkline }: { item: WatchlistItem; sparkline: number[]
         </span>
         <span className="hidden sm:block">
           <Sparkline
-            points={sparkline}
+            points={liveSparkline(sparkline, quote)}
             up={quote?.change === null || quote?.change === undefined ? null : quote.change >= 0}
             label={`Andamento di oggi di ${item.symbol}`}
           />
