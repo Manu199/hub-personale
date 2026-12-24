@@ -4,6 +4,7 @@ import {
   PasswordException,
   PDFDataRangeTransport,
   type PDFDocumentProxy,
+  type PDFPageProxy,
 } from 'pdfjs-dist/legacy/build/pdf.mjs';
 // The "legacy" build also runs on Safari versions a few years old; the worker is the same one
 // with a shortcut to find a page (vite.config.ts).
@@ -13,6 +14,7 @@ import { fileUrl } from '@/features/drive/api';
 import { openPieces } from '@/lib/book-piece-store';
 import type { Size } from './fold';
 import { FilePieces, PIECE_SIZE } from './pieces';
+import type { Area } from './zoom';
 
 GlobalWorkerOptions.workerSrc = workerUrl;
 
@@ -20,6 +22,8 @@ GlobalWorkerOptions.workerSrc = workerUrl;
 const KEEP = 4;
 /** Safari refuses canvases that are too big, and a book never needs more. */
 const MAX_PIXELS = 8_000_000;
+/** Pages kept ready to be drawn larger. */
+const KEEP_ENLARGED = 3;
 
 /** Gives pdf.js the parts of the file it asks for. */
 class PieceTransport extends PDFDataRangeTransport {
@@ -59,6 +63,10 @@ class PieceTransport extends PDFDataRangeTransport {
 export class PdfBook {
   private readonly ready = new Map<number, HTMLCanvasElement>();
   private readonly pending = new Map<number, Promise<HTMLCanvasElement>>();
+  /** Pages enlarged lately: their pictures stay decoded, to draw another part quickly. */
+  private readonly enlarged = new Map<number, PDFPageProxy>();
+  /** The page `prepare` was last called for. */
+  private around = 0;
   private box: Size = { width: 0, height: 0 };
 
   private constructor(
@@ -149,10 +157,13 @@ export class PdfBook {
 
   /** Draws the neighbours in advance, so a turned page is already there; forgets far ones. */
   async prepare(page: number): Promise<void> {
+    this.around = page;
     for (const other of [...this.ready.keys()]) {
       if (Math.abs(other - page) > KEEP) this.ready.delete(other);
     }
     for (const other of [page, page + 1, page + 2, page - 1, page + 3, page - 2]) {
+      // The reader has moved on: the pages around the new place come first.
+      if (this.around !== page) return;
       if (other >= 1 && other <= this.pages) await this.page(other).catch(() => undefined);
     }
   }
@@ -175,7 +186,73 @@ export class PdfBook {
     return canvas;
   }
 
+  /**
+   * A part of a page (in the coordinates of `box`, where the page is centred) drawn `scale`
+   * times larger, placed over the page drawn by `draw`. Null when nothing of the page is there.
+   */
+  async drawPart(
+    number: number,
+    box: Size,
+    part: Area,
+    scale: number,
+    signal: AbortSignal,
+  ): Promise<HTMLCanvasElement | null> {
+    if (number < 1 || number > this.pages) return null;
+    const page = await this.document.getPage(number);
+    signal.throwIfAborted();
+    const natural = page.getViewport({ scale: 1 });
+    const fit = Math.min(box.width / natural.width, box.height / natural.height);
+    const width = natural.width * fit;
+    const height = natural.height * fit;
+    const pageLeft = (box.width - width) / 2;
+    const pageTop = (box.height - height) / 2;
+    const left = Math.max(pageLeft, part.x);
+    const top = Math.max(pageTop, part.y);
+    const shownWidth = Math.min(pageLeft + width, part.x + part.width) - left;
+    const shownHeight = Math.min(pageTop + height, part.y + part.height) - top;
+    if (shownWidth <= 1 || shownHeight <= 1) return null;
+    this.enlarged.delete(number);
+    this.enlarged.set(number, page);
+    for (const [other, old] of this.enlarged) {
+      if (this.enlarged.size <= KEEP_ENLARGED) break;
+      this.enlarged.delete(other);
+      old.cleanup();
+    }
+    const density = Math.min(
+      scale * Math.min(window.devicePixelRatio, 3),
+      Math.sqrt(MAX_PIXELS / (shownWidth * shownHeight)),
+    );
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(shownWidth * density);
+    canvas.height = Math.round(shownHeight * density);
+    Object.assign(canvas.style, {
+      position: 'absolute',
+      left: `${String(left)}px`,
+      top: `${String(top)}px`,
+      width: `${String(shownWidth)}px`,
+      height: `${String(shownHeight)}px`,
+    });
+    const viewport = page.getViewport({
+      scale: fit * density,
+      offsetX: (pageLeft - left) * density,
+      offsetY: (pageTop - top) * density,
+    });
+    const task = page.render({ canvas, viewport });
+    const cancel = () => {
+      task.cancel();
+    };
+    signal.addEventListener('abort', cancel, { once: true });
+    try {
+      await task.promise;
+    } finally {
+      signal.removeEventListener('abort', cancel);
+    }
+    return canvas;
+  }
+
   close(): void {
+    this.around = 0;
+    this.enlarged.clear();
     this.ready.clear();
     this.pending.clear();
     void this.document.loadingTask.destroy();

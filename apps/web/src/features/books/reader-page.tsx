@@ -3,9 +3,11 @@ import {
   ArrowLeft,
   Bookmark,
   BookmarkCheck,
+  BookOpen,
   ChevronLeft,
   ChevronRight,
   List,
+  ScrollText,
   Trash2,
   ZoomIn,
   ZoomOut,
@@ -30,8 +32,11 @@ import { Input } from '@/components/ui/input';
 import { isTyping } from '@/lib/is-typing';
 import { bookKeys, saveProgress, useBook, useDeleteBookmark, useSaveBookmark } from './api';
 import type { Size } from './fold';
-import { OpenBook, type OpenBookHandle } from './open-book';
+import { PaperBook, type ReadingHandle } from './paper-book';
 import { PdfBook, pdfErrorMessage } from './pdf';
+import { PlainPages } from './plain-pages';
+import { setReadingMode, useReadingMode } from './reading-mode';
+import { MARGIN } from './zoom';
 
 /** Full-screen reader, above the app shell (the music keeps playing underneath). */
 export function ReaderPage() {
@@ -173,23 +178,30 @@ function layoutBook(room: Size, ratio: number): { size: Size; spread: boolean } 
   return { size: { width: pageWidth, height: Math.floor(pageWidth / ratio) }, spread };
 }
 
+/** The plain PDF: pages as wide as the screen, not wider than they can be read. */
+function layoutColumn(room: Size, ratio: number): { size: Size; spread: boolean } {
+  const width = Math.floor(Math.max(120, Math.min(900, room.width - 2 * MARGIN)));
+  return { size: { width, height: Math.floor(width / ratio) }, spread: false };
+}
+
 function Reader({ detail }: { detail: BookDetail }) {
   const { book, error } = usePdf(detail);
   const [page, setPage] = useState(detail.page ?? 1);
   const [zoomed, setZoomed] = useState(false);
   const [listOpen, setListOpen] = useState(false);
   const { ref: roomRef, room } = useRoom();
-  const bookRef = useRef<OpenBookHandle>(null);
+  const mode = useReadingMode();
+  const viewRef = useRef<ReadingHandle>(null);
   const save = useSaveBookmark(detail.id);
   const remove = useDeleteBookmark(detail.id);
   const pages = book?.pages ?? detail.pages ?? null;
   const current = book ? Math.min(page, book.pages) : page;
   const layout = useMemo(() => {
     if (!book || !room) return null;
-    const result = layoutBook(room, book.ratio);
+    const result = (mode === 'plain' ? layoutColumn : layoutBook)(room, book.ratio);
     book.resize(result.size);
     return result;
-  }, [book, room]);
+  }, [book, room, mode]);
   // With two facing pages the last one may be the right one: the book is finished all the same.
   const reached =
     layout?.spread && book && current % 2 === 0 ? Math.min(current + 1, book.pages) : current;
@@ -210,14 +222,9 @@ function Reader({ detail }: { detail: BookDetail }) {
     },
     [book],
   );
-  const step = useCallback(
-    (forward: boolean) => {
-      if (zoomed) goTo(current + (forward ? 1 : -1));
-      else if (forward) bookRef.current?.next();
-      else bookRef.current?.previous();
-    },
-    [zoomed, current, goTo],
-  );
+  const step = useCallback((forward: boolean) => {
+    viewRef.current?.step(forward);
+  }, []);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -233,15 +240,36 @@ function Reader({ detail }: { detail: BookDetail }) {
     };
   }, [step, listOpen]);
 
+  // Another shape of the screen (a phone turned round) starts again from the whole page.
+  const viewKey = room ? `${String(room.width)}x${String(room.height)}` : '';
+  const viewProps = {
+    ref: viewRef,
+    page: current,
+    marked,
+    onPageChange: goTo,
+    onZoomChange: setZoomed,
+  };
+
   return (
     <>
       <TopBar title={detail.title}>
         <Button
           variant="ghost"
           size="icon"
-          aria-label={zoomed ? 'Torna al libro' : 'Ingrandisci la pagina'}
+          aria-label={mode === 'plain' ? 'Passa al libro da sfogliare' : 'Passa al PDF semplice'}
+          onClick={() => {
+            setZoomed(false);
+            setReadingMode(mode === 'plain' ? 'book' : 'plain');
+          }}
+        >
+          {mode === 'plain' ? <BookOpen aria-hidden /> : <ScrollText aria-hidden />}
+        </Button>
+        <Button
+          variant="ghost"
+          size="icon"
+          aria-label={zoomed ? 'Torna alla pagina intera' : 'Ingrandisci la pagina'}
           disabled={!book}
-          onClick={() => setZoomed(!zoomed)}
+          onClick={() => viewRef.current?.toggleZoom()}
         >
           {zoomed ? <ZoomOut aria-hidden /> : <ZoomIn aria-hidden />}
         </Button>
@@ -278,20 +306,17 @@ function Reader({ detail }: { detail: BookDetail }) {
           <div className="flex size-full items-center justify-center">
             <Opening />
           </div>
-        ) : zoomed ? (
-          <ZoomedPage book={book} page={current} room={room} />
+        ) : mode === 'plain' ? (
+          <PlainPages key={viewKey} {...viewProps} book={book} size={layout.size} room={room} />
         ) : (
-          <div className="flex size-full items-center justify-center">
-            <OpenBook
-              ref={bookRef}
-              book={book}
-              page={current}
-              size={layout.size}
-              spread={layout.spread}
-              marked={marked}
-              onPageChange={goTo}
-            />
-          </div>
+          <PaperBook
+            key={viewKey}
+            {...viewProps}
+            book={book}
+            size={layout.size}
+            room={room}
+            spread={layout.spread}
+          />
         )}
       </div>
       <FormError error={save.error ?? remove.error} />
@@ -370,31 +395,6 @@ function PageSlider({
         Pagina {shown}
         {pages !== null && ` di ${String(pages)}`}
       </p>
-    </div>
-  );
-}
-
-/** One page enlarged, to scroll around in: for small print. */
-function ZoomedPage({ book, page, room }: { book: PdfBook; page: number; room: Size }) {
-  const host = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    let current = true;
-    const width = Math.min(room.width * 2, 1600);
-    book.draw(page, { width, height: Number.MAX_SAFE_INTEGER }).then(
-      (canvas) => {
-        if (!current || !host.current) return;
-        host.current.replaceChildren(canvas);
-        host.current.parentElement?.scrollTo({ top: 0, left: 0 });
-      },
-      () => undefined,
-    );
-    return () => {
-      current = false;
-    };
-  }, [book, page, room.width]);
-  return (
-    <div className="size-full overflow-auto overscroll-contain">
-      <div ref={host} className="mx-auto w-fit" role="img" aria-label={`Pagina ${String(page)}`} />
     </div>
   );
 }

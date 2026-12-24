@@ -76,6 +76,93 @@ test('books: upload a PDF, turn its pages, find the same page again', async ({ p
   await expect(resume).toBeVisible();
 });
 
+test('books: enlarge with two fingers, move with one, scroll the plain PDF', async ({
+  page,
+  browserName,
+}) => {
+  await login(page);
+  await goToSection(page, 'Libri');
+  await page.getByLabel('Scegli i libri da caricare').setInputFiles({
+    name: 'Zoom_di_prova.pdf',
+    mimeType: 'application/pdf',
+    buffer: samplePdf(12),
+  });
+  await page.getByRole('link', { name: /Zoom di prova/ }).click();
+  const sheet = (number: number) =>
+    page.getByRole('img', { name: `Pagina ${String(number)}`, exact: true });
+  const boxOf = async (number: number) => {
+    const box = await sheet(number).boundingBox();
+    if (!box) throw new Error(`Page ${String(number)} is not on screen`);
+    return box;
+  };
+  const slider = page.getByRole('slider', { name: 'Pagina' });
+  await expect(sheet(1).locator('canvas')).toBeVisible();
+  const whole = await boxOf(1);
+
+  // The button enlarges and goes back; an enlarged page stays so on the next one.
+  await page.getByRole('button', { name: 'Ingrandisci la pagina' }).click();
+  await expect.poll(async () => (await boxOf(1)).width / whole.width).toBeCloseTo(2, 1);
+  await page.getByRole('button', { name: 'Pagina successiva' }).click();
+  await expect(slider).toHaveValue('2');
+  await expect.poll(async () => (await boxOf(2)).width / whole.width).toBeCloseTo(2, 1);
+  await page.getByRole('button', { name: 'Torna alla pagina intera' }).click();
+  await expect.poll(async () => (await boxOf(2)).width / whole.width).toBeCloseTo(1, 1);
+
+  // Two fingers: only Chromium can be given real touches.
+  if (browserName === 'chromium') {
+    const touch = await page.context().newCDPSession(page);
+    const send = (type: string, ...points: [number, number][]) =>
+      touch.send('Input.dispatchTouchEvent', {
+        type: type as 'touchStart',
+        touchPoints: points.map(([x, y], id) => ({ x, y, id })),
+      });
+    const before = await boxOf(2);
+    const [x, y] = [before.x + before.width / 2, before.y + before.height / 2];
+    await send('touchStart', [x - 40, y]);
+    await send('touchStart', [x - 40, y], [x + 40, y]);
+    for (let step = 1; step <= 6; step += 1) {
+      await send(
+        'touchMove',
+        [x - 40 - step * 10, y + step * 5],
+        [x + 40 + step * 10, y + step * 5],
+      );
+    }
+    await send('touchEnd');
+    await expect.poll(async () => (await boxOf(2)).width / before.width).toBeCloseTo(2.5, 1);
+    // The middle of the page followed the middle of the fingers.
+    const large = await boxOf(2);
+    expect(Math.abs(large.x + large.width / 2 - x)).toBeLessThan(3);
+    expect(Math.abs(large.y + large.height / 2 - y - 30)).toBeLessThan(3);
+
+    await send('touchStart', [x, y]);
+    for (let step = 1; step <= 5; step += 1) await send('touchMove', [x - step * 12, y]);
+    await send('touchEnd');
+    await expect.poll(async () => large.x - (await boxOf(2)).x).toBeGreaterThan(40);
+    // Moving an enlarged page does not turn it.
+    await expect(slider).toHaveValue('2');
+    await page.getByRole('button', { name: 'Torna alla pagina intera' }).click();
+    await expect.poll(async () => (await boxOf(2)).width / whole.width).toBeCloseTo(1, 1);
+  }
+
+  // The plain PDF: pages one under the other, kept for the next time.
+  await page.getByRole('button', { name: 'Passa al PDF semplice' }).click();
+  await expect(sheet(2).locator('canvas')).toBeVisible();
+  await expect(sheet(3)).toBeAttached();
+  const [second, third] = [await boxOf(2), await boxOf(3)];
+  expect(third.y).toBeGreaterThan(second.y + second.height);
+  await page.getByRole('button', { name: 'Pagina successiva' }).click();
+  await expect(slider).toHaveValue('3');
+  if (browserName === 'chromium') {
+    await page.mouse.move(second.x + 50, second.y + 100);
+    await page.mouse.wheel(0, second.height * 2);
+    await expect.poll(async () => Number(await slider.inputValue())).toBeGreaterThan(3);
+  }
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'Passa al libro da sfogliare' })).toBeVisible();
+  await page.getByRole('button', { name: 'Passa al libro da sfogliare' }).click();
+  await expect(page.getByRole('button', { name: 'Passa al PDF semplice' })).toBeVisible();
+});
+
 test('bottom bar: choose its sections on the phone', async ({ page, isMobile }) => {
   test.skip(!isMobile, 'the bar is only on phones');
   await login(page);

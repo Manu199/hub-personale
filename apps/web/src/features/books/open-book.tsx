@@ -20,6 +20,7 @@ import {
   type Size,
 } from './fold';
 import type { PdfBook } from './pdf';
+import { Sheet } from './sheet';
 
 const TURN_MS = 750;
 /** Finger travel before a touch becomes a page turn. */
@@ -32,8 +33,11 @@ const CAST_SHADOWS = [1, 2.5, 4.5, 7];
 const SHADOW_ROOM = 12;
 
 export interface OpenBookHandle {
-  next: () => void;
-  previous: () => void;
+  /** `atOnce`: without the sheet turning. */
+  next: (atOnce: boolean) => void;
+  previous: (atOnce: boolean) => void;
+  /** Another gesture begins: a sheet held by the finger falls back where it was. */
+  letGo: () => void;
 }
 
 /**
@@ -50,6 +54,7 @@ export function OpenBook({
   size,
   spread,
   marked,
+  details,
   onPageChange,
 }: {
   ref: Ref<OpenBookHandle>;
@@ -59,6 +64,8 @@ export function OpenBook({
   spread: boolean;
   /** Pages with a bookmark: a ribbon hangs from them. */
   marked: ReadonlySet<number>;
+  /** Parts drawn again larger, by page. */
+  details: ReadonlyMap<number, HTMLCanvasElement>;
   onPageChange: (page: number) => void;
 }) {
   const { width, height } = size;
@@ -182,9 +189,9 @@ export function OpenBook({
     frame.current = requestAnimationFrame(step);
   };
 
-  const turnByItself = (forward: boolean, corner: Corner = 'bottom') => {
+  const turnByItself = (forward: boolean, corner: Corner = 'bottom', atOnce = false) => {
     if (turn || !canTurn(forward)) return;
-    if (reducedMotion) {
+    if (reducedMotion || atOnce) {
       onPageChange(firstPageOf(forward ? view + 1 : view - 1));
       return;
     }
@@ -193,11 +200,18 @@ export function OpenBook({
   };
 
   useImperativeHandle(ref, () => ({
-    next: () => {
-      turnByItself(true);
+    next: (atOnce) => {
+      turnByItself(true, 'bottom', atOnce);
     },
-    previous: () => {
-      turnByItself(false);
+    previous: (atOnce) => {
+      turnByItself(false, 'bottom', atOnce);
+    },
+    letGo: () => {
+      const current = drag.current;
+      drag.current = null;
+      if (current?.moved) {
+        settle(current.forward ? view : view - 1, current.corner, !current.forward);
+      }
     },
   }));
 
@@ -297,12 +311,24 @@ export function OpenBook({
 
       {spread && (
         <div className="absolute top-0 left-0" style={box}>
-          <Sheet book={book} page={left} size={size} marked={marked.has(left)} />
+          <Sheet
+            book={book}
+            page={left}
+            size={size}
+            marked={marked.has(left)}
+            detail={details.get(left)}
+          />
           <Spine side="left" />
         </div>
       )}
       <div className="absolute top-0" style={{ ...box, left: origin }}>
-        <Sheet book={book} page={rightOf(under)} size={size} marked={marked.has(rightOf(under))} />
+        <Sheet
+          book={book}
+          page={rightOf(under)}
+          size={size}
+          marked={marked.has(rightOf(under))}
+          detail={details.get(rightOf(under))}
+        />
         <Spine side="right" />
       </div>
 
@@ -333,59 +359,6 @@ export function OpenBook({
             <div ref={backShadeRef} className="absolute inset-0" />
           </div>
         </div>
-      )}
-    </div>
-  );
-}
-
-/** One side of a sheet. Page 0 or past the end: blank paper (or nothing beyond the covers). */
-function Sheet({
-  book,
-  page,
-  size,
-  marked,
-}: {
-  book: PdfBook;
-  page: number;
-  size: Size;
-  marked: boolean;
-}) {
-  const host = useRef<HTMLDivElement>(null);
-  const exists = page >= 1 && page <= book.pages;
-  // The drawn canvas moves from one sheet to the next: a page is in a single place at a time.
-  useLayoutEffect(() => {
-    const element = host.current;
-    if (!element || !exists) {
-      element?.replaceChildren();
-      return;
-    }
-    let current = true;
-    const ready = book.peek(page);
-    element.replaceChildren(...(ready ? [ready] : []));
-    if (!ready) {
-      book.page(page).then(
-        (canvas) => {
-          if (current) element.replaceChildren(canvas);
-        },
-        () => undefined,
-      );
-    }
-    return () => {
-      current = false;
-    };
-  }, [book, page, size, exists]);
-  return (
-    <div className="absolute inset-0 overflow-hidden bg-paper">
-      <div
-        ref={host}
-        className="flex size-full items-center justify-center"
-        {...(exists ? { role: 'img', 'aria-label': `Pagina ${String(page)}` } : {})}
-      />
-      {marked && (
-        <span
-          className="absolute top-0 right-5 h-9 w-4 bg-destructive [clip-path:polygon(0_0,100%_0,100%_100%,50%_78%,0_100%)]"
-          aria-hidden
-        />
       )}
     </div>
   );

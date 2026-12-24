@@ -87,8 +87,12 @@ I PDF della cartella `/Libri` di Nextcloud, con la prima pagina come copertina.
 
 - **Aggiungere:** **Carica**, oppure **Da un link** con il collegamento diretto a un PDF libero (fino a
   100 MB).
-- **Leggere:** trascina la pagina per voltarla, usa le frecce o il cursore in basso. La lente ingrandisce, il
-  segnalibro salva la pagina con una nota.
+- **Leggere:** trascina la pagina per voltarla, usa le frecce o il cursore in basso. Il segnalibro salva la
+  pagina con una nota.
+- **Ingrandire:** allarga due dita per ingrandire fino a 6 volte e spostati con un dito. Un doppio tocco al centro,
+  o la lente, ingrandisce e torna alla pagina intera.
+- **PDF semplice:** il pulsante accanto alla lente toglie l'animazione dei fogli e mette le pagine in colonna, da
+  scorrere. Ogni dispositivo ricorda la sua scelta.
 - QG ricorda dove sei arrivato e lo propone nella pagina Oggi.
 
 ## Musica
