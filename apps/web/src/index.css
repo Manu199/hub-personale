@@ -701,6 +701,11 @@
   }
 }
 
+/* A price moving several times a second: it only flashes, the digits stay readable. */
+.qg-tick.is-quick .qg-tick-value {
+  animation: none;
+}
+
 /* A window is open: the app behind it steps back a little. */
 @media (prefers-reduced-motion: no-preference) {
   #root {

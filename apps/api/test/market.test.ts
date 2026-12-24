@@ -475,6 +475,14 @@ describe('live stream', () => {
     await ctx.app.qg.market.refresh();
     await readUntil('"price":210');
     expect(text).toContain('"price":210');
+
+    // A trade is on the page within half a second, together with the ones just before it.
+    const at = Date.now();
+    ctx.app.qg.market.onTrade('AAPL', 211, at);
+    ctx.app.qg.market.onTrade('AAPL', 212, at);
+    await readUntil('"price":212');
+    expect(Date.now() - at).toBeLessThan(500);
+    expect(text).not.toContain('"price":211');
     await reader.cancel();
 
     // Without a session: refused like every other API.

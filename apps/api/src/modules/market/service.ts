@@ -58,8 +58,8 @@ const NEWS_TTL_MS = 10 * 60_000;
 const PATTERNS_TTL_MS = 15 * 60_000;
 /** Symbols asked to Yahoo at the same time while scanning the list. */
 const SCAN_CONCURRENCY = 4;
-/** Real-time updates are grouped and pushed to the browsers at most once a second. */
-const EMIT_EVERY_MS = 1_000;
+/** Real-time updates are grouped and pushed to the browsers at most four times a second. */
+const EMIT_EVERY_MS = 250;
 /** While someone has a page open, delayed prices are fetched this often instead of every minute. */
 const VIEWER_REFRESH_MS = 15_000;
 /** A streamed price older than this no longer wins over a polled one. */

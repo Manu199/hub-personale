@@ -10,7 +10,6 @@ class LiveStore {
   private source: EventSource | null = null;
   private users = 0;
   private quotes = new Map<string, Quote>();
-  private version = 0;
   private readonly listeners = new Set<() => void>();
 
   subscribe = (listener: () => void) => {
@@ -18,10 +17,7 @@ class LiveStore {
     return () => this.listeners.delete(listener);
   };
 
-  getVersion = () => this.version;
-
   private emit(): void {
-    this.version += 1;
     for (const listener of this.listeners) listener();
   }
 
@@ -67,11 +63,10 @@ export function useLiveConnection(): void {
 
 /**
  * The freshest quote: the live one if it is newer than the one loaded with the page.
- * Re-renders on every live update.
+ * Re-renders only when this symbol moves: live updates come up to four times a second.
  */
 export function useLiveQuote(symbol: string, loaded: Quote | null | undefined): Quote | null {
-  useSyncExternalStore(live.subscribe, live.getVersion);
-  const streamed = live.quote(symbol);
+  const streamed = useSyncExternalStore(live.subscribe, () => live.quote(symbol));
   if (!streamed) return loaded ?? null;
   if (!loaded?.asOf || !streamed.asOf) return streamed;
   return Date.parse(streamed.asOf) >= Date.parse(loaded.asOf) ? streamed : loaded;

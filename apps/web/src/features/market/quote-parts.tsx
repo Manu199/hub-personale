@@ -18,16 +18,30 @@ export function PriceChange({ quote, className }: { quote: Quote | null; classNa
   );
 }
 
+/** Moves closer than this do not roll the number in: it would never stand still to be read. */
+const QUICK_MS = 1_000;
+
 /** The price: a green or red flash and the new number rolling in every time it moves. */
 export function QuotePrice({ quote, className }: { quote: Quote | null; className?: string }) {
   const price = quote?.price ?? null;
+  const time = quote?.asOf ? Date.parse(quote.asOf) : 0;
   const [shown, setShown] = useState(price);
-  const [move, setMove] = useState<{ up: boolean; count: number } | null>(null);
+  const [move, setMove] = useState<{
+    up: boolean;
+    count: number;
+    time: number;
+    quick: boolean;
+  } | null>(null);
   if (price !== shown) {
     // Adjusting state while rendering: the change is seen in the same render.
     setShown(price);
     if (price !== null && shown !== null) {
-      setMove({ up: price > shown, count: (move?.count ?? 0) + 1 });
+      setMove({
+        up: price > shown,
+        count: (move?.count ?? 0) + 1,
+        time,
+        quick: move !== null && time - move.time < QUICK_MS,
+      });
     }
   }
   return (
@@ -37,6 +51,7 @@ export function QuotePrice({ quote, className }: { quote: Quote | null; classNam
       className={cn(
         'qg-tick font-semibold qg-num',
         move && (move.up ? 'is-up' : 'is-down'),
+        move?.quick && 'is-quick',
         className,
       )}
     >

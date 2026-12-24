@@ -41,6 +41,19 @@ describe('QuotePrice', () => {
     rerender(<QuotePrice quote={quote({ price: 99.5 })} />);
     expect(price('99,50 $')).toHaveClass('is-down');
   });
+
+  it('does not roll the number in when moves follow each other closely', () => {
+    const at = (time: string, value: number) =>
+      quote({ price: value, asOf: `2026-10-01T15:00:${time}Z` });
+    const { rerender } = render(<QuotePrice quote={at('00.000', 100)} />);
+    const price = (text: string) => screen.getByText(text).closest('.qg-tick');
+    rerender(<QuotePrice quote={at('01.000', 101)} />);
+    expect(price('101,00 $')).not.toHaveClass('is-quick');
+    rerender(<QuotePrice quote={at('01.250', 102)} />);
+    expect(price('102,00 $')).toHaveClass('is-up', 'is-quick');
+    rerender(<QuotePrice quote={at('04.000', 101)} />);
+    expect(price('101,00 $')).not.toHaveClass('is-quick');
+  });
 });
 
 describe('formatPrice', () => {
