@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUp, Copy, Pencil, Plus, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import {
@@ -9,17 +9,8 @@ import {
   type HomeWidget,
 } from '@qg/shared';
 import { FormError } from '@/components/form-error';
+import { QGCopyButton } from '@/components/qg-copy-button';
 import { QGSaving } from '@/components/qg-motion';
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@/components/ui/alert-dialog';
 import { SortableList } from '@/components/sortable-list';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -42,7 +33,10 @@ import {
   useSaveHomeWidgets,
 } from '@/features/home/api';
 import { profileWidgets, setDeviceProfile, useDeviceProfile } from '@/features/home/device-profile';
+import { QGSaveButton } from '@/components/qg-save-button';
+import { useAfterSaved } from '@/lib/use-after-saved';
 import { moved } from '@/lib/moved';
+import { deleteWithUndo, usePendingDeletes } from '@/lib/undo';
 import { errorMessage } from '@/lib/api';
 
 const showError = (error: unknown) => toast.error(errorMessage(error));
@@ -53,19 +47,18 @@ export function HomeLayouts({ home }: { home: HomeData }) {
   const inUse = home.profiles.some((profile) => profile.id === device) ? device : null;
   const [chosen, setChosen] = useState<string | null>(inUse);
   const [naming, setNaming] = useState<'new' | 'rename' | null>(null);
-  const [deleting, setDeleting] = useState(false);
+  const deleting = usePendingDeletes();
   const remove = useDeleteProfile();
-  const profile = home.profiles.find((item) => item.id === chosen) ?? null;
+  const profiles = home.profiles.filter((item) => !deleting.has(`profile:${item.id}`));
+  const profile = profiles.find((item) => item.id === chosen) ?? null;
   const id = profile?.id ?? null;
 
   const deleteProfile = (target: HomeProfile) => {
-    remove
-      .mutateAsync(target.id)
-      .then(() => {
-        if (device === target.id) setDeviceProfile(null);
-        setChosen(null);
-      })
-      .catch(showError);
+    void deleteWithUndo(`profile:${target.id}`, `Profilo «${target.name}» eliminato.`, async () => {
+      await remove.mutateAsync(target.id);
+      if (device === target.id) setDeviceProfile(null);
+      setChosen((current) => (current === target.id ? null : current));
+    });
   };
 
   return (
@@ -79,7 +72,7 @@ export function HomeLayouts({ home }: { home: HomeData }) {
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="flex flex-wrap gap-2" role="group" aria-label="Profili della Home">
-            {[{ id: null, name: 'Principale' }, ...home.profiles].map((item) => (
+            {[{ id: null, name: 'Principale' }, ...profiles].map((item) => (
               <Button
                 key={item.id ?? 'main'}
                 variant={item.id === id ? 'default' : 'outline'}
@@ -120,7 +113,7 @@ export function HomeLayouts({ home }: { home: HomeData }) {
                   size="icon"
                   className="text-destructive hover:text-destructive"
                   aria-label={`Elimina «${profile.name}»`}
-                  onClick={() => setDeleting(true)}
+                  onClick={() => deleteProfile(profile)}
                 >
                   <Trash2 aria-hidden />
                 </Button>
@@ -144,23 +137,6 @@ export function HomeLayouts({ home }: { home: HomeData }) {
           onClose={() => setNaming(null)}
           onCreated={setChosen}
         />
-      )}
-      {profile && (
-        <AlertDialog open={deleting} onOpenChange={setDeleting}>
-          <AlertDialogContent>
-            <AlertDialogHeader>
-              <AlertDialogTitle>Eliminare «{profile.name}»?</AlertDialogTitle>
-              <AlertDialogDescription>
-                I dispositivi che lo usano tornano al profilo principale
-                {profile.hasLink && ' e il suo link smette di funzionare'}.
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogCancel>Annulla</AlertDialogCancel>
-              <AlertDialogAction onClick={() => deleteProfile(profile)}>Elimina</AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
       )}
     </>
   );
@@ -246,12 +222,6 @@ function ScreenLink({ profile }: { profile: HomeProfile }) {
   const create = useCreateProfileLink();
   const revoke = useRevokeProfileLink();
   const [url, setUrl] = useState<string | null>(null);
-  const copy = (value: string) => {
-    navigator.clipboard.writeText(value).then(
-      () => toast.success('Link copiato.'),
-      () => toast.error('Copia non riuscita: seleziona il link e copialo a mano.'),
-    );
-  };
   return (
     <Card>
       <CardHeader>
@@ -272,14 +242,7 @@ function ScreenLink({ profile }: { profile: HomeProfile }) {
                 value={url}
                 onFocus={(event) => event.target.select()}
               />
-              <Button
-                variant="outline"
-                size="icon"
-                aria-label="Copia il link"
-                onClick={() => copy(url)}
-              >
-                <Copy aria-hidden />
-              </Button>
+              <QGCopyButton text={url} label="Copia il link" />
             </div>
           </div>
         )}
@@ -333,18 +296,18 @@ function NameDialog({
   const rename = useRenameProfile();
   const submit = () => {
     if (profile) {
-      rename.mutate({ id: profile.id, name }, { onSuccess: onClose });
+      rename.mutate({ id: profile.id, name }, { onSuccess: () => afterSaved(onClose) });
       return;
     }
     create.mutate(name, {
       onSuccess: ({ profiles }) => {
         const added = profiles.at(-1);
         if (added) onCreated(added.id);
-        onClose();
+        afterSaved(onClose);
       },
     });
   };
-  const pending = create.isPending || rename.isPending;
+  const afterSaved = useAfterSaved();
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent aria-describedby={undefined}>
@@ -373,10 +336,13 @@ function NameDialog({
             <Button type="button" variant="outline" onClick={onClose}>
               Annulla
             </Button>
-            <Button type="submit" disabled={pending || name.trim() === ''}>
-              {pending && <QGSaving />}
+            <QGSaveButton
+              type="submit"
+              mutation={profile ? rename : create}
+              disabled={name.trim() === ''}
+            >
               {profile ? 'Salva' : 'Crea'}
-            </Button>
+            </QGSaveButton>
           </DialogFooter>
         </form>
       </DialogContent>

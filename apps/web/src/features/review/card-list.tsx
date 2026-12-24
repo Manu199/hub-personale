@@ -1,19 +1,11 @@
+import { QGCollapse } from '@/components/qg-rows';
+import { deleteWithUndo, usePendingDeletes } from '@/lib/undo';
 import { cn } from '@/lib/utils';
 import { MoreHorizontal, Pause, Pencil, Play, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { toast } from 'sonner';
 import { CARD_STATE_LABELS, clozePlainText, type Card } from '@qg/shared';
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@/components/ui/alert-dialog';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -42,13 +34,14 @@ export function CardList({ cards, showEntry }: { cards: Card[]; showEntry: boole
 
 function CardRow({ card, showEntry }: { card: Card; showEntry: boolean }) {
   const [editing, setEditing] = useState(false);
-  const [confirmDelete, setConfirmDelete] = useState(false);
+  const key = `card:${String(card.id)}`;
+  const deleting = usePendingDeletes().has(key);
   const suspend = useSuspendCard();
   const remove = useDeleteCard();
   const preview = card.kind === 'basic' ? card.front : clozePlainText(card.front);
 
   return (
-    <li className="qg-row flex items-start gap-3 px-3 py-2.5">
+    <QGCollapse as="li" closed={deleting} className="qg-row flex items-start gap-3 px-3 py-2.5">
       <div className="min-w-0 flex-1 space-y-1">
         <button
           type="button"
@@ -106,7 +99,12 @@ function CardRow({ card, showEntry }: { card: Card; showEntry: boolean }) {
             {card.suspended ? 'Riattiva' : 'Sospendi'}
           </DropdownMenuItem>
           <DropdownMenuSeparator />
-          <DropdownMenuItem variant="destructive" onSelect={() => setConfirmDelete(true)}>
+          <DropdownMenuItem
+            variant="destructive"
+            onSelect={() =>
+              void deleteWithUndo(key, 'Scheda eliminata.', () => remove.mutateAsync(card.id))
+            }
+          >
             <Trash2 aria-hidden />
             Elimina
           </DropdownMenuItem>
@@ -114,34 +112,6 @@ function CardRow({ card, showEntry }: { card: Card; showEntry: boolean }) {
       </DropdownMenu>
 
       <CardDialog entryId={card.entryId} card={card} open={editing} onOpenChange={setEditing} />
-
-      <AlertDialog open={confirmDelete} onOpenChange={setConfirmDelete}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Eliminare la scheda?</AlertDialogTitle>
-            <AlertDialogDescription>
-              {card.kind === 'cloze'
-                ? 'Si eliminano tutte le schede di questo testo, con i loro ripassi.'
-                : 'Si perdono anche i suoi ripassi.'}{' '}
-              Non si può annullare.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Annulla</AlertDialogCancel>
-            <AlertDialogAction
-              className="bg-destructive text-status-foreground hover:bg-destructive/90"
-              onClick={() => {
-                remove
-                  .mutateAsync(card.id)
-                  .then(() => toast.success('Scheda eliminata.'))
-                  .catch((error: unknown) => toast.error(errorMessage(error)));
-              }}
-            >
-              Elimina
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-    </li>
+    </QGCollapse>
   );
 }

@@ -1,4 +1,4 @@
-import { Check, Copy, Link2, Pencil, Plus, RefreshCw, Trash2 } from 'lucide-react';
+import { Link2, Pencil, Plus, RefreshCw, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import type { IcsFeed, IcsFeedInput } from '@qg/shared';
@@ -15,6 +15,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
+import { QGCopyButton } from '@/components/qg-copy-button';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -36,10 +37,11 @@ import {
   useRevokeFeed,
   useUpdateFeed,
 } from '@/features/calendar/api';
+import { QGSaveButton } from '@/components/qg-save-button';
+import { useAfterSaved } from '@/lib/use-after-saved';
 import { errorMessage } from '@/lib/api';
 import { formatRelative } from '@/lib/format';
-import { IconSwap } from '@/lib/motion';
-import { QGEmpty, QGSaving } from '@/components/qg-motion';
+import { QGEmpty } from '@/components/qg-motion';
 
 /** Private .ics addresses to subscribe to from the phone's calendar app. */
 export function CalendarFeedsPage() {
@@ -198,7 +200,7 @@ function FeedDialog({
     calendarIds: feed?.calendarIds ?? null,
   });
   const all = form.calendarIds === null;
-  const pending = create.isPending || update.isPending;
+  const afterSaved = useAfterSaved();
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
@@ -218,7 +220,7 @@ function FeedDialog({
                 {
                   onSuccess: () => {
                     toast.success('Feed aggiornato.');
-                    onClose();
+                    afterSaved(onClose);
                   },
                 },
               );
@@ -318,13 +320,13 @@ function FeedDialog({
             <Button type="button" variant="outline" onClick={onClose}>
               Annulla
             </Button>
-            <Button
+            <QGSaveButton
               type="submit"
-              disabled={pending || form.name.trim() === '' || (form.calendarIds?.length ?? 1) === 0}
+              mutation={feed ? update : create}
+              disabled={form.name.trim() === '' || (form.calendarIds?.length ?? 1) === 0}
             >
-              {pending && <QGSaving />}
               {feed ? 'Salva' : 'Crea'}
-            </Button>
+            </QGSaveButton>
           </DialogFooter>
         </form>
       </DialogContent>
@@ -334,7 +336,6 @@ function FeedDialog({
 
 /** Shows a feed address once (only its hash is stored, it cannot be shown again). */
 function FeedUrlDialog({ url, onClose }: { url: string; onClose: () => void }) {
-  const [copied, setCopied] = useState(false);
   const webcal = url.replace(/^https?:/, 'webcal:');
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
@@ -350,24 +351,7 @@ function FeedUrlDialog({ url, onClose }: { url: string; onClose: () => void }) {
             aria-label="Indirizzo del feed"
             onFocus={(event) => event.target.select()}
           />
-          <Button
-            variant="outline"
-            size="icon"
-            aria-label="Copia l’indirizzo"
-            onClick={() => {
-              void navigator.clipboard.writeText(url).then(
-                () => {
-                  setCopied(true);
-                  toast.success('Indirizzo copiato.');
-                },
-                () => toast.error('Copia non riuscita: seleziona il testo e copialo a mano.'),
-              );
-            }}
-          >
-            <IconSwap swapKey={copied ? 'done' : 'copy'}>
-              {copied ? <Check aria-hidden /> : <Copy aria-hidden />}
-            </IconSwap>
-          </Button>
+          <QGCopyButton text={url} label="Copia l’indirizzo" />
         </div>
         <ul className="list-disc space-y-1 pl-5 text-sm text-muted-foreground">
           <li>

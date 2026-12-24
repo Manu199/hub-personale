@@ -70,7 +70,7 @@ export function MarketPage() {
         )}
       </header>
       <MarketStatusStrip />
-      <div className="scrollbar-none -my-1.5 overflow-x-auto py-1.5" data-no-swipe>
+      <div className="scrollbar-none -mt-1.5 mb-3.5 overflow-x-auto py-1.5" data-no-swipe>
         <div
           role="tablist"
           aria-label="Sezioni dei mercati"

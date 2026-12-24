@@ -28,8 +28,10 @@ export function QueryState<T>({
   if (query.isError) {
     return (
       <Alert variant="destructive">
-        <QGError />
-        <AlertTitle>Impossibile caricare {label}</AlertTitle>
+        <AlertTitle className="flex items-center gap-2">
+          <QGError />
+          Impossibile caricare {label}
+        </AlertTitle>
         <AlertDescription>
           <p>{errorMessage(query.error)}</p>
           <Button variant="outline" size="sm" className="mt-2" onClick={() => void query.refetch()}>

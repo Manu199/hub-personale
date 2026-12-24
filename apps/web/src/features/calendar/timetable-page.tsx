@@ -1,4 +1,5 @@
 import { FormSkeleton } from '@/components/skeletons';
+import { QGExpand } from '@/components/qg-expand';
 import { useMemo, useRef, useState } from 'react';
 import { ArrowLeft, ClipboardPaste, FileText, Plus, Trash2, X } from 'lucide-react';
 import { Link } from 'react-router';
@@ -52,6 +53,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { QGSaveButton } from '@/components/qg-save-button';
 import { errorMessage } from '@/lib/api';
 import { useCalendars, useDeleteTimetable, useSaveTimetable, useTimetable } from './api';
 import { pdfText } from './pdf-text';
@@ -527,12 +529,15 @@ function TimetableForm({ saved, calendars }: { saved: Timetable | null; calendar
             </div>
           )}
           {periodValid && (
-            <details className="rounded-lg border bg-card p-3 text-sm">
-              <summary className="cursor-pointer">
-                <span className="qg-num">{schoolDays - excluded.length}</span> giorni di lezione,{' '}
-                <span className="qg-num">{excluded.length}</span> senza lezione
-              </summary>
-              <ul className="mt-2 max-h-64 space-y-1 overflow-y-auto">
+            <QGExpand
+              className="text-sm"
+              summary={
+                <span className="qg-num">
+                  {schoolDays - excluded.length} giorni di lezione, {excluded.length} senza lezione
+                </span>
+              }
+            >
+              <ul className="max-h-64 space-y-1 overflow-y-auto">
                 {excluded.map((day) => (
                   <li key={day.date} className="flex justify-between gap-3">
                     <span className="qg-num">{dayLabel(day.date)}</span>
@@ -540,7 +545,7 @@ function TimetableForm({ saved, calendars }: { saved: Timetable | null; calendar
                   </li>
                 ))}
               </ul>
-            </details>
+            </QGExpand>
           )}
         </CardContent>
       </Card>
@@ -693,10 +698,9 @@ function TimetableForm({ saved, calendars }: { saved: Timetable | null; calendar
         ) : (
           <span />
         )}
-        <Button disabled={save.isPending || draft.slots.length === 0} onClick={submit}>
-          {save.isPending && <QGSaving />}
+        <QGSaveButton mutation={save} disabled={draft.slots.length === 0} onClick={submit}>
           {saved ? 'Aggiorna il calendario' : 'Metti nel calendario'}
-        </Button>
+        </QGSaveButton>
       </div>
     </div>
   );

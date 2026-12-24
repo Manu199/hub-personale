@@ -105,20 +105,36 @@
 .qg-success .qg-l-top { animation: qg-drop .5s var(--qg-bounce) both; }
 .qg-success .qg-l-mid,
 .qg-success .qg-l-bot { animation: qg-squash .5s var(--qg-ease) .25s both; }
-.qg-success .qg-check path { stroke-dasharray: 60; stroke-dashoffset: 60; animation: qg-draw .4s var(--qg-ease) .55s forwards; }
-.qg-check path { fill: none; stroke: var(--qg-success); stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
+.qg-check { border-radius: 50%; background: var(--qg-success); padding: 8px; box-sizing: border-box; overflow: visible; }
+.qg-check path { fill: none; stroke: var(--qg-on-primary); stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
+.qg-success .qg-check { animation: qg-badge-in .45s var(--qg-bounce) .4s both, qg-ring-green 1s ease-out .7s; }
+.qg-success .qg-check path { stroke-dasharray: 60; stroke-dashoffset: 60; animation: qg-draw .4s var(--qg-ease) .6s forwards; }
+.qg-success .qg-mark { animation: qg-glow-green 1.4s ease-out .45s; }
+@keyframes qg-badge-in   { from { opacity: 0; transform: scale(0); } to { opacity: 1; transform: none; } }
+@keyframes qg-ring-green { from { box-shadow: 0 0 0 0 color-mix(in srgb, var(--qg-success) 60%, transparent); } to { box-shadow: 0 0 0 18px transparent; } }
+@keyframes qg-glow-green { 0%, 100% { filter: none; } 35% { filter: drop-shadow(0 0 10px color-mix(in srgb, var(--qg-success) 55%, transparent)); } }
 @keyframes qg-drop   { 0% { opacity: 0; transform: translateY(-120%); } 70% { opacity: 1; transform: translateY(6%); } 100% { transform: none; } }
 @keyframes qg-squash { 0%, 100% { transform: none; } 40% { transform: scaleY(.82) scaleX(1.04); } }
 @keyframes qg-draw   { to { stroke-dashoffset: 0; } }
 
 /* ---------------------------------------------------------
-   7. ERRORE: il segno trema in orizzontale e il livello alto
-   si inclina. Aggiungi .qg-error per riprodurla (una volta).
+   7. ERRORE: il segno trema con un alone rosso, il livello alto si inclina
+   e diventa rosso, accanto compare un badge rosso con la X.
+   Struttura: <span class="qg-failed"> <svg class="qg-mark">…</svg> <svg class="qg-xmark" viewBox="0 0 40 40"><path d="M13 13l14 14"/><path d="M27 13L13 27"/></svg> </span>
+   Aggiungi .qg-failed al contenitore per riprodurla (una volta).
+   (.qg-error sul solo SVG funziona ancora, senza badge.)
    --------------------------------------------------------- */
-.qg-error { animation: qg-shake .5s var(--qg-ease) both; }
-.qg-error .qg-l-top { animation: qg-tilt .6s var(--qg-ease) both; fill: var(--qg-danger); }
+.qg-xmark { border-radius: 50%; background: var(--qg-danger); padding: 0; box-sizing: border-box; overflow: visible; }
+.qg-xmark path { fill: none; stroke: var(--qg-on-primary); stroke-width: 5; stroke-linecap: round; stroke-dasharray: 30; stroke-dashoffset: 30; }
+.qg-failed .qg-mark, .qg-error { animation: qg-shake .5s var(--qg-ease) both, qg-glow-red 1.2s ease-out; }
+.qg-failed .qg-l-top, .qg-error .qg-l-top { animation: qg-tilt .6s var(--qg-ease) both; fill: var(--qg-danger); }
+.qg-failed .qg-xmark { animation: qg-badge-in .4s var(--qg-bounce) .25s both, qg-ring-red 1s ease-out .45s; }
+.qg-failed .qg-xmark path { animation: qg-draw .25s var(--qg-ease) .45s forwards; }
+.qg-failed .qg-xmark path + path { animation-delay: .6s; }
 @keyframes qg-shake { 0%,100% { transform: none; } 20% { transform: translateX(-6px); } 40% { transform: translateX(5px); } 60% { transform: translateX(-3px); } 80% { transform: translateX(2px); } }
 @keyframes qg-tilt  { 0% { transform: none; } 50% { transform: rotate(-8deg) translateY(-6%); } 100% { transform: rotate(-4deg); } }
+@keyframes qg-ring-red  { from { box-shadow: 0 0 0 0 color-mix(in srgb, var(--qg-danger) 60%, transparent); } to { box-shadow: 0 0 0 18px transparent; } }
+@keyframes qg-glow-red  { 0%, 100% { filter: none; } 30% { filter: drop-shadow(0 0 10px color-mix(in srgb, var(--qg-danger) 60%, transparent)); } }
 
 /* ---------------------------------------------------------
    8. STATO VUOTO ("Nessuna voce oggi"): i livelli fluttuano
@@ -181,7 +197,8 @@
   .qg-refresh .qg-l-bot, .qg-pull.is-refreshing .qg-l-bot { transform: translate(18px, 158px); }
   .qg-pull .qg-l-top, .qg-pull .qg-l-mid, .qg-pull .qg-l-bot { transition: opacity .18s; }
   .qg-loader, .qg-refresh, .qg-pull.is-refreshing, .qg-topbar, .qg-saving { animation: qg-pulse 1.6s ease-in-out infinite !important; }
-  .qg-success .qg-check path { stroke-dashoffset: 0; animation: none; }
+  .qg-success .qg-check path, .qg-failed .qg-xmark path { stroke-dashoffset: 0; animation: none; }
+  .qg-success .qg-check, .qg-success .qg-mark, .qg-failed .qg-mark, .qg-failed .qg-xmark { animation: none !important; }
   .qg-splash-screen.is-leaving { opacity: 0; visibility: hidden; }
   @keyframes qg-pulse { 0%, 100% { opacity: 1; } 50% { opacity: .45; } }
 }

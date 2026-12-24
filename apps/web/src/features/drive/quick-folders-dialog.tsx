@@ -14,9 +14,10 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
+import { QGSaveButton } from '@/components/qg-save-button';
+import { useAfterSaved } from '@/lib/use-after-saved';
 import { moved } from '@/lib/moved';
 import { useQuickFolders, useSaveQuickFolders } from './api';
-import { QGSaving } from '@/components/qg-motion';
 
 /** `key` follows the row while its name, path and place change. */
 type Row = QuickFolder & { key: number };
@@ -25,6 +26,7 @@ type Row = QuickFolder & { key: number };
 export function QuickFoldersDialog({ current, onClose }: { current: string; onClose: () => void }) {
   const saved = useQuickFolders();
   const save = useSaveQuickFolders();
+  const afterSaved = useAfterSaved();
   const [folders, setFolders] = useState<Row[] | null>(null);
   const list = folders ?? (saved.data ?? []).map((folder, key) => ({ ...folder, key }));
   const set = (next: Row[]) => setFolders(next);
@@ -146,8 +148,9 @@ export function QuickFoldersDialog({ current, onClose }: { current: string; onCl
           <Button variant="outline" onClick={onClose}>
             Annulla
           </Button>
-          <Button
-            disabled={!valid || save.isPending}
+          <QGSaveButton
+            mutation={save}
+            disabled={!valid}
             onClick={() =>
               save.mutate(
                 list.map((folder) => ({
@@ -157,15 +160,14 @@ export function QuickFoldersDialog({ current, onClose }: { current: string; onCl
                 {
                   onSuccess: () => {
                     toast.success('Cartelle rapide salvate.');
-                    onClose();
+                    afterSaved(onClose);
                   },
                 },
               )
             }
           >
-            {save.isPending && <QGSaving />}
             Salva
-          </Button>
+          </QGSaveButton>
         </DialogFooter>
       </DialogContent>
     </Dialog>

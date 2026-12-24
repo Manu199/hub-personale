@@ -49,7 +49,7 @@ import {
 import { CuriositiesWidget } from './curiosities-widget';
 import { MonthWidget } from './month-widget';
 import { TodayHighlights } from './today-highlights';
-import { QGEmpty } from '@/components/qg-motion';
+import { QGEmpty, QGSwapText } from '@/components/qg-motion';
 
 /** "Oggi": the landing page, with the widgets chosen in Impostazioni → Home. */
 export function HomePage() {
@@ -62,7 +62,7 @@ export function HomePage() {
       <header className="flex items-baseline justify-between gap-4">
         <div className="min-w-0">
           <h1 className="qg-greeting break-words">
-            {greetingFor(now)}
+            <QGSwapText text={greetingFor(now)} />
             {/* The line of the name, before it is known. */}
             {home.isPending && <span className="block md:hidden">&nbsp;</span>}
             {home.data?.userName && (

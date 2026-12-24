@@ -8,6 +8,10 @@ import {
   type TaskUpdate,
 } from '@qg/shared';
 import { apiRequest } from '@/lib/api';
+import { motionOff } from '@/lib/qg-motion';
+
+/** Struck through, then folded away. */
+const FAREWELL_MS = 1000;
 
 const ok = z.object({ ok: z.literal(true) });
 
@@ -69,7 +73,8 @@ export function useUpdateTask() {
   });
 }
 
-export function useCompleteTask() {
+/** `linger`: the refreshed list waits for the row's farewell animation (see `useTickOff`). */
+export function useCompleteTask({ linger = false } = {}) {
   const invalidate = useInvalidateTasks();
   return useMutation({
     mutationFn: ({ uid, completed }: { uid: string; completed: boolean }) =>
@@ -77,7 +82,12 @@ export function useCompleteTask() {
         method: 'PUT',
         body: { completed },
       }),
-    onSuccess: invalidate,
+    onSuccess: async (_task, { completed }) => {
+      if (linger && completed && !motionOff()) {
+        await new Promise((resolve) => setTimeout(resolve, FAREWELL_MS));
+      }
+      await invalidate();
+    },
   });
 }
 

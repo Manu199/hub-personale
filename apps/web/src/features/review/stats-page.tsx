@@ -2,6 +2,7 @@ import { CardsSkeleton } from '@/components/skeletons';
 import { CARD_STATE_LABELS, CARD_STATES, type ReviewStats } from '@qg/shared';
 import { QueryState } from '@/components/query-state';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { CountUp } from '@/lib/count-up';
 import { formatCalendarDate } from '@/lib/format';
 import { useReviewStats } from './api';
 
@@ -22,17 +23,14 @@ function Stats({ stats }: { stats: ReviewStats }) {
   return (
     <div className="space-y-4">
       <dl className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <Tile label="Schede" value={String(stats.totalCards)} />
-        <Tile label="Ripassate oggi" value={String(stats.reviewedToday)} />
+        <Tile label="Schede" value={stats.totalCards} />
+        <Tile label="Ripassate oggi" value={stats.reviewedToday} />
         <Tile
           label="Ricordate (30 giorni)"
-          value={
-            stats.retention === null
-              ? '—'
-              : `${new Intl.NumberFormat('it-IT', { maximumFractionDigits: 1 }).format(stats.retention)}%`
-          }
+          value={stats.retention}
+          format={(value) => `${percent.format(value)}%`}
         />
-        <Tile label="Sospese" value={String(stats.suspended)} />
+        <Tile label="Sospese" value={stats.suspended} />
       </dl>
 
       <Card>
@@ -59,11 +57,23 @@ function Stats({ stats }: { stats: ReviewStats }) {
   );
 }
 
-function Tile({ label, value }: { label: string; value: string }) {
+const percent = new Intl.NumberFormat('it-IT', { maximumFractionDigits: 1 });
+
+function Tile({
+  label,
+  value,
+  format = (number) => String(Math.round(number)),
+}: {
+  label: string;
+  value: number | null;
+  format?: (value: number) => string;
+}) {
   return (
     <div className="rounded-xl border p-3">
       <dt className="text-xs text-muted-foreground">{label}</dt>
-      <dd className="text-2xl font-semibold qg-num">{value}</dd>
+      <dd className="text-2xl font-semibold qg-num">
+        {value === null ? '—' : <CountUp value={value} format={format} />}
+      </dd>
     </div>
   );
 }

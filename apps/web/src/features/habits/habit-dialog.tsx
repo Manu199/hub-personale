@@ -28,10 +28,11 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { QGSaveButton } from '@/components/qg-save-button';
+import { useAfterSaved } from '@/lib/use-after-saved';
 import { ApiError } from '@/lib/api';
 import { cn } from '@/lib/utils';
 import { useCreateHabit, useUpdateHabit } from './api';
-import { QGSaving } from '@/components/qg-motion';
 
 const HABIT_COLORS = [
   '#10b981',
@@ -92,6 +93,7 @@ function HabitForm({ habit, onDone }: { habit: Habit | null; onDone: () => void 
   const create = useCreateHabit();
   const update = useUpdateHabit();
   const mutation = habit ? update : create;
+  const afterSaved = useAfterSaved();
   const set = (patch: Partial<FormValues>) => setValues((current) => ({ ...current, ...patch }));
   const issues = mutation.error instanceof ApiError ? mutation.error.issues : [];
   const issue = (field: string) =>
@@ -116,7 +118,7 @@ function HabitForm({ habit, onDone }: { habit: Habit | null; onDone: () => void 
     };
     const onSuccess = () => {
       toast.success(habit ? 'Abitudine aggiornata.' : 'Abitudine creata.');
-      onDone();
+      afterSaved(onDone);
     };
     if (habit) {
       update.mutate({ id: habit.id, input: { ...input, archived: habit.archived } }, { onSuccess });
@@ -264,10 +266,9 @@ function HabitForm({ habit, onDone }: { habit: Habit | null; onDone: () => void 
         <Button type="button" variant="outline" onClick={onDone}>
           Annulla
         </Button>
-        <Button type="submit" disabled={mutation.isPending}>
-          {mutation.isPending && <QGSaving />}
+        <QGSaveButton type="submit" mutation={mutation}>
           {habit ? 'Salva' : 'Crea'}
-        </Button>
+        </QGSaveButton>
       </DialogFooter>
     </form>
   );

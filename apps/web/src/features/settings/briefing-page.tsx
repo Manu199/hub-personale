@@ -19,6 +19,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { QGSaveButton } from '@/components/qg-save-button';
 import { errorMessage } from '@/lib/api';
 import { formatCalendarDate } from '@/lib/format';
 import { useBriefing, useBriefingPreview, useSaveBriefing, useTestBriefing } from './briefing-api';
@@ -161,10 +162,9 @@ function BriefingForm({ state }: { state: BriefingState }) {
         </p>
       )}
       <FormError error={save.error} />
-      <Button type="submit" disabled={save.isPending}>
-        {save.isPending && <QGSaving />}
+      <QGSaveButton type="submit" mutation={save}>
         Salva
-      </Button>
+      </QGSaveButton>
     </form>
   );
 }

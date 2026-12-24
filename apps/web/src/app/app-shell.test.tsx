@@ -10,7 +10,7 @@ describe('app shell', () => {
     expect(
       await screen.findByRole('heading', {
         level: 1,
-        name: /Buongiorno|Buon pomeriggio|Buonasera/,
+        name: /Buongiorno|Buon pomeriggio|Buonasera|Buonanotte/,
       }),
     ).toBeInTheDocument();
     expect(await screen.findByText("Proteggi l'accesso")).toBeInTheDocument();

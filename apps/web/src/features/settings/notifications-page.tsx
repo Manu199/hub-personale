@@ -12,6 +12,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { QGSaveButton } from '@/components/qg-save-button';
 import { errorMessage } from '@/lib/api';
 import { formatRelative } from '@/lib/format';
 import {
@@ -273,10 +274,9 @@ function NtfyCard({ settings }: { settings: NotificationSettings }) {
             </div>
           )}
           <FormError error={update.error} />
-          <Button type="submit" disabled={update.isPending}>
-            {update.isPending && <QGSaving />}
+          <QGSaveButton type="submit" mutation={update}>
             Salva
-          </Button>
+          </QGSaveButton>
         </form>
       </CardContent>
     </Card>

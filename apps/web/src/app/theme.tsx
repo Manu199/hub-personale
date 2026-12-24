@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useState, type ReactNode } from 'react';
+import { qgThemeReveal } from '@/lib/qg-motion';
 import { THEME_STORAGE_KEY, ThemeContext, type ThemePreference } from './theme-context';
 
 function readPreference(): ThemePreference {
@@ -30,6 +31,8 @@ function applyTheme(preference: ThemePreference) {
   }
 }
 
+type Point = Parameters<typeof qgThemeReveal>[1];
+
 const darkQuery = () => window.matchMedia('(prefers-color-scheme: dark)');
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
@@ -55,8 +58,11 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     applyTheme(preference);
   }, [preference]);
 
-  const setPreference = useCallback((next: ThemePreference) => {
-    setPreferenceState(next);
+  const setPreference = useCallback((next: ThemePreference, at?: Point) => {
+    // The new theme opens as a circle from the touched point.
+    qgThemeReveal(() => {
+      setPreferenceState(next);
+    }, at);
     try {
       if (next === 'system') localStorage.removeItem(THEME_STORAGE_KEY);
       else localStorage.setItem(THEME_STORAGE_KEY, next);

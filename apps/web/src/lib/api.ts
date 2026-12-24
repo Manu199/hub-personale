@@ -51,6 +51,8 @@ export async function apiRequest<T>(
       method,
       headers,
       credentials: 'same-origin',
+      // A deletion sent while the app is being closed still leaves (lib/undo.ts).
+      keepalive: method === 'DELETE',
       ...(options.body !== undefined ? { body: JSON.stringify(options.body) } : {}),
       ...(options.signal ? { signal: options.signal } : {}),
     });

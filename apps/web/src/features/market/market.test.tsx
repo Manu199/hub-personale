@@ -34,11 +34,12 @@ const STATUS = {
 describe('QuotePrice', () => {
   it('flashes green when the price goes up and red when it goes down', () => {
     const { rerender } = render(<QuotePrice quote={quote({ price: 100 })} />);
-    expect(screen.getByText('100,00 $').className).not.toMatch(/qg-flash/);
+    const price = (text: string) => screen.getByText(text).closest('.qg-tick');
+    expect(price('100,00 $')?.className).not.toMatch(/is-(up|down)/);
     rerender(<QuotePrice quote={quote({ price: 101 })} />);
-    expect(screen.getByText('101,00 $')).toHaveClass('qg-flash-up');
+    expect(price('101,00 $')).toHaveClass('is-up');
     rerender(<QuotePrice quote={quote({ price: 99.5 })} />);
-    expect(screen.getByText('99,50 $')).toHaveClass('qg-flash-down');
+    expect(price('99,50 $')).toHaveClass('is-down');
   });
 });
 

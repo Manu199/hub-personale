@@ -36,8 +36,10 @@ test('calendar: weekday series in all views and in the .ics feed', async ({ page
   await expect(page.getByText('Evento creato.')).toBeVisible();
 
   const showView = async (label: string) => {
-    await page.getByRole('combobox', { name: 'Vista' }).click();
-    await page.getByRole('option', { name: label, exact: true }).click();
+    await page
+      .getByRole('group', { name: 'Vista' })
+      .getByRole('button', { name: label, exact: true })
+      .click();
   };
   const lessons = page.locator('.qg-calendar').getByText('Lezione serale');
 

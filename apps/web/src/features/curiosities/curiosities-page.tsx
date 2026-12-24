@@ -12,7 +12,7 @@ import {
   type DailyWord,
 } from '@qg/shared';
 import { FormError } from '@/components/form-error';
-import { QGEmpty, QGSaving } from '@/components/qg-motion';
+import { QGEmpty } from '@/components/qg-motion';
 import { QueryState } from '@/components/query-state';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -24,6 +24,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import { QGSaveButton } from '@/components/qg-save-button';
+import { useAfterSaved } from '@/lib/use-after-saved';
 import { formatCalendarDate } from '@/lib/format';
 import { useCuriosities, useSaveCuriositySettings } from './api';
 import { Choices } from './choices';
@@ -155,6 +157,7 @@ function WordCard({ item }: { item: DailyWord }) {
 function ChoiceDialog({ saved, onClose }: { saved: CuriositySettings; onClose: () => void }) {
   const [choice, setChoice] = useState(saved);
   const save = useSaveCuriositySettings();
+  const afterSaved = useAfterSaved();
   const toggle = <T extends string>(list: T[], value: T) =>
     list.includes(value) ? list.filter((item) => item !== value) : [...list, value];
   return (
@@ -181,13 +184,12 @@ function ChoiceDialog({ saved, onClose }: { saved: CuriositySettings; onClose: (
           <Button variant="outline" onClick={onClose}>
             Annulla
           </Button>
-          <Button
-            disabled={save.isPending}
-            onClick={() => save.mutate(choice, { onSuccess: onClose })}
+          <QGSaveButton
+            mutation={save}
+            onClick={() => save.mutate(choice, { onSuccess: () => afterSaved(onClose) })}
           >
-            {save.isPending && <QGSaving />}
             Salva
-          </Button>
+          </QGSaveButton>
         </DialogFooter>
       </DialogContent>
     </Dialog>

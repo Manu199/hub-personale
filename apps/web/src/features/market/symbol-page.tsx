@@ -2,6 +2,7 @@ import { ArrowLeft, Plus } from 'lucide-react';
 import { Link, useParams } from 'react-router';
 import { toast } from 'sonner';
 import { commodityFor, HISTORY_RANGES, HISTORY_RANGE_LABELS, type HistoryRange } from '@qg/shared';
+import { QGSegment } from '@/components/qg-segment';
 import { QueryState } from '@/components/query-state';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -9,7 +10,6 @@ import { errorMessage } from '@/lib/api';
 import { formatDateTime } from '@/lib/format';
 import { useLiveQuote } from '@/lib/live';
 import { usePersistentState } from '@/lib/use-persistent-state';
-import { cn } from '@/lib/utils';
 import { AlertsPanel } from './alerts-panel';
 import { useAddToWatchlist, useHistory, useQuote, useWatchlist } from './api';
 import { NewsSection } from './news-section';
@@ -17,10 +17,11 @@ import { SymbolPatternsSection } from './patterns-panel';
 import { PriceChart, type ChartKind } from './price-chart';
 import { Disclaimer, PriceChange, QuoteState, QuotePrice } from './quote-parts';
 
-const CHART_KINDS: { id: ChartKind; label: string }[] = [
-  { id: 'line', label: 'Linea' },
-  { id: 'candles', label: 'Candele' },
+const CHART_KINDS: { value: ChartKind; label: string }[] = [
+  { value: 'line', label: 'Linea' },
+  { value: 'candles', label: 'Candele' },
 ];
+const RANGES = HISTORY_RANGES.map((value) => ({ value, label: HISTORY_RANGE_LABELS[value] }));
 
 export function SymbolPage() {
   const symbol = (useParams().symbol ?? '').toUpperCase();
@@ -95,42 +96,13 @@ export function SymbolPage() {
 
       <section aria-label="Grafico" className="space-y-3 rounded-xl border bg-card p-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div role="group" aria-label="Periodo" className="flex gap-1">
-            {HISTORY_RANGES.map((value) => (
-              <button
-                key={value}
-                type="button"
-                aria-pressed={range === value}
-                onClick={() => setRange(value)}
-                className={cn(
-                  'qg-tap rounded-md px-3 py-1 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
-                  range === value
-                    ? 'bg-primary text-primary-foreground'
-                    : 'text-muted-foreground hover:bg-accent',
-                )}
-              >
-                {HISTORY_RANGE_LABELS[value]}
-              </button>
-            ))}
-          </div>
-          <div role="group" aria-label="Tipo di grafico" className="flex gap-1">
-            {CHART_KINDS.map((option) => (
-              <button
-                key={option.id}
-                type="button"
-                aria-pressed={kind === option.id}
-                onClick={() => setKind(option.id)}
-                className={cn(
-                  'qg-tap rounded-md px-3 py-1 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
-                  kind === option.id
-                    ? 'bg-primary text-primary-foreground'
-                    : 'text-muted-foreground hover:bg-accent',
-                )}
-              >
-                {option.label}
-              </button>
-            ))}
-          </div>
+          <QGSegment label="Periodo" options={RANGES} value={range} onChange={setRange} />
+          <QGSegment
+            label="Tipo di grafico"
+            options={CHART_KINDS}
+            value={kind}
+            onChange={setKind}
+          />
         </div>
         <QueryState
           query={history}

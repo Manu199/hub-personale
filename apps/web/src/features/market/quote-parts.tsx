@@ -1,6 +1,7 @@
 import { TriangleAlert } from 'lucide-react';
 import { useState } from 'react';
 import type { Quote } from '@qg/shared';
+import { QGLive } from '@/components/qg-motion';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 import { formatChange, formatPercent, formatPrice } from './format';
@@ -17,7 +18,7 @@ export function PriceChange({ quote, className }: { quote: Quote | null; classNa
   );
 }
 
-/** The price, flashing green or red for a moment every time it moves. */
+/** The price: a green or red flash and the new number rolling in every time it moves. */
 export function QuotePrice({ quote, className }: { quote: Quote | null; className?: string }) {
   const price = quote?.price ?? null;
   const [shown, setShown] = useState(price);
@@ -34,12 +35,14 @@ export function QuotePrice({ quote, className }: { quote: Quote | null; classNam
       // A new key restarts the animation on every move.
       key={move?.count ?? 0}
       className={cn(
-        'rounded-sm font-semibold qg-num',
-        move && (move.up ? 'qg-flash-up' : 'qg-flash-down'),
+        'qg-tick font-semibold qg-num',
+        move && (move.up ? 'is-up' : 'is-down'),
         className,
       )}
     >
-      {price === null ? '—' : formatPrice(price, quote?.currency ?? null)}
+      <span className="qg-tick-value">
+        {price === null ? '—' : formatPrice(price, quote?.currency ?? null)}
+      </span>
     </span>
   );
 }
@@ -61,7 +64,11 @@ export function QuoteState({
           Non aggiornato
         </Badge>
       ) : (
-        <span>{quote.delayed ? 'Ritardato' : 'Tempo reale'}</span>
+        <span className="inline-flex items-center gap-1.5">
+          {/* It pulses only while prices really move: live provider, market open. */}
+          <QGLive live={!quote.delayed && quote.marketState !== 'closed'} />
+          {quote.delayed ? 'Ritardato' : 'Tempo reale'}
+        </span>
       )}
       <span aria-hidden>·</span>
       <span>{STATE_LABELS[quote.marketState]}</span>

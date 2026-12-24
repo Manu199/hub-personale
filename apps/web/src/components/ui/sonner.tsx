@@ -12,7 +12,7 @@ const Toaster = ({ ...props }: ToasterProps) => {
   return (
     <Sonner
       theme={resolved === 'dark' ? 'dark' : 'light'}
-      className="toaster group"
+      className="toaster"
       icons={{
         success: <QGSuccess />,
         info: <InfoIcon className="size-4" />,
@@ -30,7 +30,7 @@ const Toaster = ({ ...props }: ToasterProps) => {
       }
       toastOptions={{
         classNames: {
-          toast: 'cn-toast',
+          toast: 'qg-notice',
         },
       }}
       {...props}

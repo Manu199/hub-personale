@@ -1,18 +1,10 @@
-import {
-  Check,
-  ChevronRight,
-  Copy,
-  Download,
-  ExternalLink,
-  Folder,
-  Link2,
-  Trash2,
-} from 'lucide-react';
+import { ChevronRight, Download, ExternalLink, Folder, Link2, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { baseName, isValidName, parentOf, type DriveEntry } from '@qg/shared';
 import { Field } from '@/components/field';
 import { FormError } from '@/components/form-error';
+import { QGCopyButton } from '@/components/qg-copy-button';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import {
@@ -26,12 +18,13 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Skeleton } from '@/components/ui/skeleton';
+import { QGSaveButton } from '@/components/qg-save-button';
+import type { Saving } from '@/lib/use-after-saved';
 import { errorMessage } from '@/lib/api';
 import { formatCalendarDate } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { fileUrl, useCreateShare, useDeleteShare, useDriveList, useShares } from './api';
 import { previewKind } from './file-types';
-import { IconSwap } from '@/lib/motion';
 import { QGSaving } from '@/components/qg-motion';
 
 const NAME_HINT = 'Niente / \\ : * ? " < > | e non può finire con un punto.';
@@ -41,16 +34,14 @@ export function NameDialog({
   title,
   label,
   initial,
-  pending,
-  error,
+  mutation,
   onSubmit,
   onClose,
 }: {
   title: string;
   label: string;
   initial: string;
-  pending: boolean;
-  error: unknown;
+  mutation: Saving & { error: unknown };
   onSubmit: (name: string) => void;
   onClose: () => void;
 }) {
@@ -89,15 +80,14 @@ export function NameDialog({
               }}
             />
           </Field>
-          <FormError error={error} />
+          <FormError error={mutation.error} />
           <DialogFooter>
             <Button type="button" variant="outline" onClick={onClose}>
               Annulla
             </Button>
-            <Button type="submit" disabled={!valid || pending}>
-              {pending && <QGSaving />}
+            <QGSaveButton type="submit" mutation={mutation} disabled={!valid}>
               Salva
-            </Button>
+            </QGSaveButton>
           </DialogFooter>
         </form>
       </DialogContent>
@@ -202,14 +192,10 @@ export function ShareDialog({ entry, onClose }: { entry: DriveEntry; onClose: ()
   const [expiresOn, setExpiresOn] = useState('');
   const [protect, setProtect] = useState(false);
   const [password, setPassword] = useState('');
-  const [copied, setCopied] = useState<string | null>(null);
 
   const copy = (url: string) => {
     void navigator.clipboard.writeText(url).then(
-      () => {
-        setCopied(url);
-        toast.success('Link copiato.');
-      },
+      () => toast.success('Link copiato.'),
       () => toast.error('Copia non riuscita: seleziona il link e copialo a mano.'),
     );
   };
@@ -236,16 +222,7 @@ export function ShareDialog({ entry, onClose }: { entry: DriveEntry; onClose: ()
                     aria-label="Link pubblico"
                     onFocus={(event) => event.target.select()}
                   />
-                  <Button
-                    variant="outline"
-                    size="icon"
-                    aria-label="Copia il link"
-                    onClick={() => copy(share.url)}
-                  >
-                    <IconSwap swapKey={copied === share.url ? 'done' : 'copy'}>
-                      {copied === share.url ? <Check aria-hidden /> : <Copy aria-hidden />}
-                    </IconSwap>
-                  </Button>
+                  <QGCopyButton text={share.url} label="Copia il link" />
                   <Button
                     variant="ghost"
                     size="icon"

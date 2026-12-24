@@ -1,4 +1,5 @@
 import { FormSkeleton } from '@/components/skeletons';
+import { offerUndo } from '@/lib/undo';
 import { MapPin, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
@@ -24,6 +25,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { QGSaveButton } from '@/components/qg-save-button';
+import { useAfterSaved } from '@/lib/use-after-saved';
 import { errorMessage } from '@/lib/api';
 import { fromRomeInputValue, toRomeInputValue } from '@/lib/rome-time';
 import {
@@ -44,7 +47,6 @@ import {
 import { RecurrenceEditor } from './recurrence-editor';
 import { RemindersEditor } from './reminders-editor';
 import { ScopeChoice } from './scope-dialog';
-import { QGError, QGSaving } from '@/components/qg-motion';
 
 export type EventDialogTarget =
   | { kind: 'new'; slot: { allDay: boolean; start: string; end: string } }
@@ -141,7 +143,13 @@ function EventForm({
   onClose: () => void;
 }) {
   const [values, setValues] = useState(initial);
-  const [problem, setProblem] = useState<string | null>(null);
+  const [problem, setProblem] = useState<{
+    message: string;
+    field: FormProblem['field'];
+    attempt: number;
+  } | null>(null);
+  // A series that was split refetches and unmounts this form: the dialog closes anyway.
+  const afterSaved = useAfterSaved({ always: true });
   const [asking, setAsking] = useState<'edit' | 'delete' | null>(null);
   const create = useCreateEvent();
   const update = useUpdateEvent();
@@ -163,7 +171,8 @@ function EventForm({
       api = formToApi(values);
     } catch (error) {
       if (error instanceof FormProblem) {
-        setProblem(error.message);
+        const { message, field } = error;
+        setProblem((last) => ({ message, field, attempt: (last?.attempt ?? 0) + 1 }));
         return;
       }
       throw error;
@@ -181,7 +190,7 @@ function EventForm({
       create.mutate(fields, {
         onSuccess: () => {
           toast.success('Evento creato.');
-          onClose();
+          afterSaved(onClose);
         },
       });
       return;
@@ -202,7 +211,7 @@ function EventForm({
       .then(
         () => {
           toast.success('Evento aggiornato.');
-          onClose();
+          afterSaved(onClose);
         },
         () => undefined,
       );
@@ -217,12 +226,9 @@ function EventForm({
     remove.mutateAsync({ uid, scope, recurrenceId }).then(
       () => {
         if (scope === 'all') {
-          toast.success('Evento spostato nel cestino.', {
-            action: {
-              label: 'Annulla',
-              onClick: () => trashAction.mutate({ kind: 'event', uid, action: 'restore' }),
-            },
-          });
+          void offerUndo('Evento spostato nel cestino.', () =>
+            trashAction.mutateAsync({ kind: 'event', uid, action: 'restore' }),
+          );
         } else {
           toast.success(scope === 'this' ? 'Occorrenza eliminata.' : 'Occorrenze eliminate.');
         }
@@ -313,7 +319,12 @@ function EventForm({
       </div>
 
       <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2">
-        <Field id="event-start-date" label="Inizio">
+        <Field
+          id="event-start-date"
+          label="Inizio"
+          refused={problem?.field === 'start'}
+          attempt={problem?.attempt ?? 0}
+        >
           <Input
             id="event-start-date"
             type="date"
@@ -340,7 +351,12 @@ function EventForm({
             />
           </Field>
         )}
-        <Field id="event-end-date" label="Fine">
+        <Field
+          id="event-end-date"
+          label="Fine"
+          refused={problem?.field === 'end'}
+          attempt={problem?.attempt ?? 0}
+        >
           <Input
             id="event-end-date"
             type="date"
@@ -409,7 +425,7 @@ function EventForm({
 
       {problem && (
         <p className="text-sm text-destructive" role="alert">
-          {problem}
+          {problem.message}
         </p>
       )}
       <FormError error={create.error ?? update.error ?? remove.error} />
@@ -436,15 +452,13 @@ function EventForm({
           <Button type="button" variant="outline" onClick={onClose}>
             Annulla
           </Button>
-          <Button type="submit" disabled={values.title.trim() === '' || pending}>
-            {/* Saving → saved (toast, the dialog closes) or failed (the mark shakes here). */}
-            {create.isPending || update.isPending ? (
-              <QGSaving />
-            ) : create.isError || update.isError ? (
-              <QGError playKey={Math.max(create.submittedAt, update.submittedAt)} />
-            ) : null}
+          <QGSaveButton
+            type="submit"
+            mutation={detail ? update : create}
+            disabled={values.title.trim() === '' || pending}
+          >
             Salva
-          </Button>
+          </QGSaveButton>
         </div>
       </DialogFooter>
     </form>

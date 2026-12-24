@@ -1,4 +1,4 @@
-import { Check, Copy, KeyRound, Plus, Trash2 } from 'lucide-react';
+import { KeyRound, Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import type { CaptureToken } from '@qg/shared';
@@ -15,6 +15,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
+import { QGCopyButton } from '@/components/qg-copy-button';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import {
@@ -29,7 +30,6 @@ import { Input } from '@/components/ui/input';
 import { errorMessage } from '@/lib/api';
 import { formatRelative } from '@/lib/format';
 import { useCaptureTokens, useCreateCaptureToken, useRevokeCaptureToken } from './capture-api';
-import { IconSwap } from '@/lib/motion';
 import { QGEmpty, QGSaving } from '@/components/qg-motion';
 
 /** Personal tokens for POST /api/capture (iOS Shortcuts, scripts, other devices). */
@@ -217,7 +217,6 @@ function CaptureHelp() {
 
 /** The secret is stored only as a hash: show it once. */
 function SecretDialog({ secret, onClose }: { secret: string; onClose: () => void }) {
-  const [copied, setCopied] = useState(false);
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="sm:max-w-lg">
@@ -235,24 +234,7 @@ function SecretDialog({ secret, onClose }: { secret: string; onClose: () => void
             className="font-mono"
             onFocus={(event) => event.target.select()}
           />
-          <Button
-            variant="outline"
-            size="icon"
-            aria-label="Copia il token"
-            onClick={() => {
-              void navigator.clipboard.writeText(secret).then(
-                () => {
-                  setCopied(true);
-                  toast.success('Token copiato.');
-                },
-                () => toast.error('Copia non riuscita: seleziona il testo e copialo a mano.'),
-              );
-            }}
-          >
-            <IconSwap swapKey={copied ? 'done' : 'copy'}>
-              {copied ? <Check aria-hidden /> : <Copy aria-hidden />}
-            </IconSwap>
-          </Button>
+          <QGCopyButton text={secret} label="Copia il token" />
         </div>
         <DialogFooter>
           <Button onClick={onClose}>Fatto</Button>

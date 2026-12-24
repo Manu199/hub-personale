@@ -11,7 +11,7 @@ import {
   Search,
   type LucideIcon,
 } from 'lucide-react';
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { globalSearchResultsSchema, SEARCH_QUERY_MIN, type GlobalSearchResults } from '@qg/shared';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
@@ -168,6 +168,7 @@ function PaletteBody({ onClose }: { onClose: () => void }) {
   const search = useGlobalSearch(q);
   const listId = useId();
   const listRef = useRef<HTMLDivElement>(null);
+  const barRef = useRef<HTMLDivElement>(null);
 
   const items = useMemo(() => {
     const go = (to: string) => {
@@ -210,6 +211,16 @@ function PaletteBody({ onClose }: { onClose: () => void }) {
     listRef.current
       ?.querySelector(`[data-id="${CSS.escape(activeItem.id)}"]`)
       ?.scrollIntoView({ block: 'nearest' });
+  }, [activeItem]);
+
+  useLayoutEffect(() => {
+    const bar = barRef.current;
+    const row = activeItem
+      ? listRef.current?.querySelector<HTMLElement>(`[data-id="${CSS.escape(activeItem.id)}"]`)
+      : null;
+    if (!bar) return;
+    bar.style.top = `${String(row?.offsetTop ?? 0)}px`;
+    bar.style.height = `${String(row?.offsetHeight ?? 0)}px`;
   }, [activeItem]);
 
   const onKeyDown = (event: React.KeyboardEvent) => {
@@ -270,8 +281,10 @@ function PaletteBody({ onClose }: { onClose: () => void }) {
         id={listId}
         role="listbox"
         aria-label="Risultati"
-        className="max-h-[60vh] overflow-y-auto p-2"
+        className="qg-palette-list relative max-h-[60vh] overflow-y-auto p-2"
       >
+        {/* The highlight: one bar that slides from a result to the next. */}
+        <div ref={barRef} className="qg-palette-sel" aria-hidden />
         {search.isError && q.length >= SEARCH_QUERY_MIN && (
           <p role="alert" className="px-2 py-2 text-sm text-destructive">
             {errorMessage(search.error)}
@@ -304,9 +317,11 @@ function PaletteBody({ onClose }: { onClose: () => void }) {
                     aria-selected={selected}
                     tabIndex={-1}
                     className={cn(
-                      'flex cursor-pointer items-start gap-3 rounded-md px-2 py-2 text-sm',
-                      selected && 'bg-accent text-accent-foreground',
+                      'relative flex cursor-pointer items-start gap-3 rounded-md px-2 py-2 text-sm',
+                      selected && 'text-accent-foreground',
                     )}
+                    // They come in one after the other; past the eighth, together.
+                    style={{ animationDelay: `${String(Math.min(items.indexOf(item), 8) * 30)}ms` }}
                     onMouseMove={() => {
                       if (!selected) setActive(items.indexOf(item));
                     }}

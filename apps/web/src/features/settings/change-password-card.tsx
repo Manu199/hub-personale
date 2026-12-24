@@ -7,13 +7,12 @@ import { PASSWORD_MAX_LENGTH, newPasswordSchema, type SecurityStatus } from '@qg
 import { Field } from '@/components/field';
 import { FormError } from '@/components/form-error';
 import { PasswordInput } from '@/components/password-input';
-import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import { QGSaveButton } from '@/components/qg-save-button';
 import { ApiError } from '@/lib/api';
 import { formatDateTime } from '@/lib/format';
 import { useChangePassword } from '@/features/auth/api';
-import { QGSaving } from '@/components/qg-motion';
 
 const formSchema = z
   .object({
@@ -126,10 +125,9 @@ export function ChangePasswordCard({ status }: { status: SecurityStatus }) {
             </Field>
           )}
           <FormError error={change.error} />
-          <Button type="submit" disabled={change.isPending}>
-            {change.isPending && <QGSaving />}
+          <QGSaveButton type="submit" mutation={change}>
             Cambia password
-          </Button>
+          </QGSaveButton>
         </form>
       </CardContent>
     </Card>

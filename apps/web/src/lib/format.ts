@@ -69,11 +69,15 @@ const hourFormatter = new Intl.DateTimeFormat('en-GB', {
   hourCycle: 'h23',
 });
 
-/** "Buongiorno" (5–13), "Buon pomeriggio" (13–18), "Buonasera" (18–5), in Italian time. */
+/**
+ * "Buonanotte" (0–5), "Buongiorno" (5–13), "Buon pomeriggio" (13–18), "Buonasera" (18–24), in
+ * Italian time.
+ */
 export function greetingFor(value: Date): string {
   const hour = Number(hourFormatter.format(value));
-  if (hour >= 5 && hour < 13) return 'Buongiorno';
-  if (hour >= 13 && hour < 18) return 'Buon pomeriggio';
+  if (hour < 5) return 'Buonanotte';
+  if (hour < 13) return 'Buongiorno';
+  if (hour < 18) return 'Buon pomeriggio';
   return 'Buonasera';
 }
 

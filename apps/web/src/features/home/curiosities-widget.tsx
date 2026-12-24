@@ -1,4 +1,6 @@
 import { TextSkeleton } from '@/components/skeletons';
+import { useAfterSaved } from '@/lib/use-after-saved';
+import { QGSaveButton } from '@/components/qg-save-button';
 import { Settings2 } from 'lucide-react';
 import { useState } from 'react';
 import {
@@ -10,7 +12,6 @@ import {
   type WordLanguage,
 } from '@qg/shared';
 import { FormError } from '@/components/form-error';
-import { QGSaving } from '@/components/qg-motion';
 import { QueryState } from '@/components/query-state';
 import { Button } from '@/components/ui/button';
 import {
@@ -102,6 +103,7 @@ function Word({ item }: { item: DailyWord }) {
 function ChoiceDialog({ saved, onClose }: { saved: CuriosityHomeChoice; onClose: () => void }) {
   const [choice, setChoice] = useState(saved);
   const save = useSaveHomeCuriosities();
+  const afterSaved = useAfterSaved();
   const toggle = (language: WordLanguage) =>
     setChoice({
       ...choice,
@@ -133,13 +135,12 @@ function ChoiceDialog({ saved, onClose }: { saved: CuriosityHomeChoice; onClose:
           <Button variant="outline" onClick={onClose}>
             Annulla
           </Button>
-          <Button
-            disabled={save.isPending}
-            onClick={() => save.mutate(choice, { onSuccess: onClose })}
+          <QGSaveButton
+            mutation={save}
+            onClick={() => save.mutate(choice, { onSuccess: () => afterSaved(onClose) })}
           >
-            {save.isPending && <QGSaving />}
             Salva
-          </Button>
+          </QGSaveButton>
         </DialogFooter>
       </DialogContent>
     </Dialog>

@@ -4,6 +4,7 @@ import { Link } from 'react-router';
 import type { PatternSignalItem, SymbolPatterns } from '@qg/shared';
 import { QueryState } from '@/components/query-state';
 import { formatCalendarDate } from '@/lib/format';
+import { QGExpand } from '@/components/qg-expand';
 import { cn } from '@/lib/utils';
 import { usePatternScan, useSymbolPatterns } from './api';
 import { formatPrice } from './format';
@@ -44,9 +45,8 @@ function SignalList({
 
 function SessionTable({ patterns }: { patterns: SymbolPatterns }) {
   return (
-    <details className="text-sm">
-      <summary className="cursor-pointer text-muted-foreground">Dati delle sedute</summary>
-      <div className="mt-2 overflow-x-auto" data-no-swipe>
+    <QGExpand plain className="text-sm" summary="Dati delle sedute">
+      <div className="overflow-x-auto" data-no-swipe>
         <table className="w-full text-right">
           <thead className="text-xs text-muted-foreground">
             <tr>
@@ -83,7 +83,7 @@ function SessionTable({ patterns }: { patterns: SymbolPatterns }) {
           </tbody>
         </table>
       </div>
-    </details>
+    </QGExpand>
   );
 }
 

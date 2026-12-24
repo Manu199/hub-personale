@@ -50,6 +50,7 @@ curl -X POST https://qg.tuodominio.it/api/capture \
   di recupero: senza frase e senza chiave non si possono rileggere.
 - **Allegati:** stanno su Nextcloud; quelli delle voci private sono cifrati anche nel nome.
 - **Esporta e importa:** uno ZIP leggibile con Obsidian.
+- **Cestinare in fretta:** sul telefono scorri una voce verso sinistra. Hai qualche secondo per annullare.
 
 ## Calendario e attività
 
@@ -57,7 +58,8 @@ curl -X POST https://qg.tuodominio.it/api/capture \
 - **Orario scuola** (Calendario → ⋯): scegli inizio e durata delle lezioni, incolla l'orario e indica le
   vacanze, anche leggendole dal PDF del calendario scolastico. QG crea le lezioni di tutto l'anno saltando i
   giorni di chiusura.
-- **To-do** con sotto-attività; si riordinano tenendo premuto e trascinando.
+- **To-do** con sotto-attività; si riordinano tenendo premuto e trascinando. Dopo averne completato uno puoi
+  annullare dalla barra in basso.
 - **Sul telefono:** Impostazioni → Feed calendario dà un indirizzo `.ics` da aggiungere ad altri calendari.
   Compare una volta sola. Google Calendar lo legge solo se QG è raggiungibile da internet.
 
@@ -65,7 +67,7 @@ curl -X POST https://qg.tuodominio.it/api/capture \
 
 Giornaliere (anche più volte al giorno o solo in certi giorni) o settimanali (N volte, da lunedì a
 domenica). Vedi serie, record, costanza e storico dell'anno. Un giorno dimenticato si segna dalla striscia
-degli ultimi sette.
+degli ultimi sette. L'anello mostra quante volte mancano; oltre l'obiettivo continua a riempirsi.
 
 ## Ripasso
 
@@ -117,7 +119,8 @@ token di BudgetBakers la scheda **Wallet** mostra anche saldi e movimenti.
 
 ## Segnalibri
 
-Incolla un link: QG legge titolo, descrizione e immagine. Non apre mai indirizzi della rete di casa.
+Incolla un link: QG legge titolo, descrizione e immagine. Non apre mai indirizzi della rete di casa. Sul
+telefono scorri un segnalibro verso sinistra per segnarlo come letto.
 
 ## Homelab
 

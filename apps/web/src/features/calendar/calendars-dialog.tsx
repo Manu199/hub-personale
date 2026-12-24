@@ -23,6 +23,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { QGSaveButton } from '@/components/qg-save-button';
+import { useAfterSaved } from '@/lib/use-after-saved';
 import { moved } from '@/lib/moved';
 import { cn } from '@/lib/utils';
 import { useCalendars, useDeleteCalendar, useReorderCalendars, useSaveCalendar } from './api';
@@ -162,6 +164,7 @@ function CalendarEditDialog({
   onClose: () => void;
 }) {
   const save = useSaveCalendar();
+  const afterSaved = useAfterSaved();
   const [form, setForm] = useState<CalendarInput>({
     name: calendar?.name ?? '',
     color: calendar?.color ?? PALETTE[0] ?? '#2563eb',
@@ -185,7 +188,7 @@ function CalendarEditDialog({
               {
                 onSuccess: () => {
                   toast.success(calendar ? 'Calendario aggiornato.' : 'Calendario creato.');
-                  onClose();
+                  afterSaved(onClose);
                 },
               },
             );
@@ -233,10 +236,9 @@ function CalendarEditDialog({
             <Button type="button" variant="outline" onClick={onClose}>
               Annulla
             </Button>
-            <Button type="submit" disabled={form.name.trim() === '' || save.isPending}>
-              {save.isPending && <QGSaving />}
+            <QGSaveButton type="submit" mutation={save} disabled={form.name.trim() === ''}>
               Salva
-            </Button>
+            </QGSaveButton>
           </DialogFooter>
         </form>
       </DialogContent>

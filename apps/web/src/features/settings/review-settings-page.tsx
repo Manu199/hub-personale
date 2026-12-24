@@ -1,15 +1,14 @@
 import { FormSkeleton } from '@/components/skeletons';
+import { QGSaveButton } from '@/components/qg-save-button';
 import { useId, useState } from 'react';
 import { toast } from 'sonner';
 import type { ReviewSettings } from '@qg/shared';
 import { Field } from '@/components/field';
 import { FormError } from '@/components/form-error';
 import { QueryState } from '@/components/query-state';
-import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { useReviewSettings, useSaveReviewSettings } from '@/features/review/api';
-import { QGSaving } from '@/components/qg-motion';
 
 export function ReviewSettingsPage() {
   const settings = useReviewSettings();
@@ -83,10 +82,9 @@ function ReviewSettingsForm({ initial }: { initial: ReviewSettings }) {
         </Field>
       </div>
       <FormError error={save.error} />
-      <Button type="submit" disabled={save.isPending}>
-        {save.isPending && <QGSaving />}
+      <QGSaveButton type="submit" mutation={save}>
         Salva
-      </Button>
+      </QGSaveButton>
     </form>
   );
 }

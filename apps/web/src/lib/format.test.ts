@@ -65,7 +65,9 @@ describe('greetingFor', () => {
     ['2026-12-01T11:59:00.000Z', 'Buongiorno'], // 12:59
     ['2026-12-01T12:00:00.000Z', 'Buon pomeriggio'], // 13:00
     ['2026-12-01T17:00:00.000Z', 'Buonasera'], // 18:00
-    ['2026-12-01T02:00:00.000Z', 'Buonasera'], // 03:00
+    ['2026-12-01T22:59:00.000Z', 'Buonasera'], // 23:59
+    ['2026-12-01T23:00:00.000Z', 'Buonanotte'], // 00:00
+    ['2026-12-01T03:59:00.000Z', 'Buonanotte'], // 04:59
   ])('%s → %s', (iso, expected) => {
     expect(greetingFor(new Date(iso))).toBe(expected);
   });

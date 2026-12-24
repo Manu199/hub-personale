@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { qgReplay } from '@/lib/qg-motion';
 import { cn } from '@/lib/utils';
 
 /**
@@ -7,7 +8,7 @@ import { cn } from '@/lib/utils';
  * «riduci movimento».
  */
 
-type MarkVariant = 'loader' | 'refresh' | 'idle' | 'success' | 'error' | 'pull' | 'still';
+type MarkVariant = 'loader' | 'refresh' | 'idle' | 'pull' | 'still';
 
 /** Stacked layers (resting positions); `refresh` and `pull` place them with transforms. */
 const STACKED = [
@@ -228,54 +229,96 @@ export function QGSplash({ ready }: { ready: boolean }) {
   return null;
 }
 
-/** Saved / done: the top layer drops on the stack, the stack bounces and a tick is drawn. */
-export function QGSuccess({
-  size = 16,
-  playKey = 0,
-  className,
-}: {
-  size?: number;
-  /** Change it (a counter) to play the animation again. */
-  playKey?: number;
-  className?: string;
-}) {
+/** Badge of a result: the kit's padding is made for a bigger drawing, here it follows the size. */
+const badge = (size: number): CSSProperties => ({
+  width: size,
+  height: size,
+  padding: size * 0.18,
+});
+
+/**
+ * 6. Saved / done: the top layer drops on the stack with a green glow, and a green badge with a
+ * tick comes in beside it.
+ */
+export function QGSuccess({ size = 20, className }: { size?: number; className?: string }) {
   return (
     <span
-      key={playKey}
-      className={cn('qg-success relative inline-flex shrink-0', className)}
+      className={cn('qg-success inline-flex shrink-0 items-center gap-1', className)}
       aria-hidden
     >
       <QGAnimatedMark variant="still" size={size} />
-      <svg
-        className="qg-check absolute -right-1.5 -bottom-1"
-        width={size * 0.75}
-        height={size * 0.75}
-        viewBox="0 0 40 40"
-      >
+      <svg className="qg-check" style={badge(size * 0.8)} viewBox="0 0 40 40">
         <path d="M8 21 l8 8 l16 -18" />
       </svg>
     </span>
   );
 }
 
-/** Something failed: the mark shakes and its top layer tilts in red. */
-export function QGError({
-  size = 16,
-  playKey = 0,
+/**
+ * 7. Something failed: the mark shakes with a red glow, its top layer turns red and a red badge
+ * with a cross comes in beside it. The message next to it says what happened.
+ */
+export function QGError({ size = 20, className }: { size?: number; className?: string }) {
+  return (
+    <span
+      className={cn('qg-failed inline-flex shrink-0 items-center gap-1', className)}
+      aria-hidden
+    >
+      <QGAnimatedMark variant="still" size={size} />
+      <svg
+        className="qg-xmark"
+        style={{ width: size * 0.8, height: size * 0.8 }}
+        viewBox="0 0 40 40"
+      >
+        <path d="M13 13l14 14" />
+        <path d="M27 13L13 27" />
+      </svg>
+    </span>
+  );
+}
+
+/** 17. Beside live data: a green dot that pulses, or grey and still when prices do not move. */
+export function QGLive({ live }: { live: boolean }) {
+  return <span className={cn('qg-live', !live && 'is-delayed')} aria-hidden />;
+}
+
+/** 27. How many things wait for the user: it jumps when the number grows and goes away at zero. */
+export function QGBadge({
+  count,
+  label,
   className,
 }: {
-  size?: number;
-  /** Change it (a counter) to play the animation again. */
-  playKey?: number;
+  count: number;
+  /** "3 schede da ripassare", for screen readers. */
+  label: string;
   className?: string;
 }) {
-  // The class goes on the svg itself, so containers that style a leading svg (alerts) see it.
+  const ref = useRef<HTMLSpanElement>(null);
+  const before = useRef(count);
+  useEffect(() => {
+    if (count > before.current && ref.current) qgReplay(ref.current, 'is-bump');
+    before.current = count;
+  }, [count]);
+  if (count === 0) return null;
   return (
-    <QGAnimatedMark
-      key={playKey}
-      variant="still"
-      size={size}
-      className={cn('qg-error', className)}
-    />
+    <span ref={ref} className={cn('qg-badge', className)}>
+      <span aria-hidden>{count > 99 ? '99+' : count}</span>
+      <span className="sr-only">{label}</span>
+    </span>
+  );
+}
+
+/** 23. A text that changes by itself (the greeting): the new one comes in from below. */
+export function QGSwapText({ text }: { text: string }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const before = useRef(text);
+  useEffect(() => {
+    if (text !== before.current && ref.current) qgReplay(ref.current, 'is-swapping');
+    before.current = text;
+  }, [text]);
+  return (
+    <span ref={ref} className="qg-greeting-swap">
+      {text}
+    </span>
   );
 }

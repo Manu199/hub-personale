@@ -1,4 +1,5 @@
 import { Download, Upload } from 'lucide-react';
+import { QGExpand } from '@/components/qg-expand';
 import { useId, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import type { ImportReport } from '@qg/shared';
@@ -165,20 +166,23 @@ function ImportSummary({ report }: { report: ImportReport }) {
         )}
       </p>
       {report.errors.length > 0 && (
-        <details>
-          <summary className="cursor-pointer text-destructive">
-            {report.errors.length === 1
+        <QGExpand
+          plain
+          className="text-destructive"
+          summary={
+            report.errors.length === 1
               ? '1 file non importato'
-              : `${String(report.errors.length)} file non importati`}
-          </summary>
-          <ul className="mt-2 space-y-1 text-xs">
+              : `${String(report.errors.length)} file non importati`
+          }
+        >
+          <ul className="space-y-1 text-xs text-foreground">
             {report.errors.map((error) => (
               <li key={error.file}>
                 <span className="font-mono">{error.file}</span>: {error.message}
               </li>
             ))}
           </ul>
-        </details>
+        </QGExpand>
       )}
     </div>
   );

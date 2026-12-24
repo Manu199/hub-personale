@@ -50,11 +50,12 @@ import {
   useVaultLock,
   useVaultStatus,
 } from './api';
-import { EntryCard } from './entry-card';
+import { EntryRow } from './entry-row';
 import { DiaryHeatmap } from './heatmap';
 import { heatmapStart } from './heatmap-dates';
 import { TransferDialog } from './transfer-dialog';
 import { useDiaryFilter } from './use-diary-filter';
+import { QGExpand } from '@/components/qg-expand';
 import { cn } from '@/lib/utils';
 import { VaultDialog } from './vault-dialog';
 import { QGAnimatedMark } from '@/components/qg-motion';
@@ -470,20 +471,21 @@ function HeatmapSection({ onSelect }: { onSelect: (date: string) => void }) {
     [heatmap.data],
   );
   return (
-    <details className="group rounded-xl border bg-card px-4 py-3">
-      <summary className="flex cursor-pointer list-none items-center gap-2 text-sm font-medium">
-        <CalendarDays className="size-4" aria-hidden />
-        Attività dell&apos;ultimo anno
-        <span className="ml-auto text-xs text-muted-foreground group-open:hidden">Mostra</span>
-      </summary>
-      <div className="mt-3">
-        {heatmap.isPending ? (
-          <Skeleton className="h-28 w-full" />
-        ) : (
-          <DiaryHeatmap today={today} counts={counts} onSelect={onSelect} />
-        )}
-      </div>
-    </details>
+    <QGExpand
+      className="text-sm"
+      summary={
+        <>
+          <CalendarDays className="size-4" aria-hidden />
+          Attività dell&apos;ultimo anno
+        </>
+      }
+    >
+      {heatmap.isPending ? (
+        <Skeleton className="h-28 w-full" />
+      ) : (
+        <DiaryHeatmap today={today} counts={counts} onSelect={onSelect} />
+      )}
+    </QGExpand>
   );
 }
 
@@ -498,7 +500,7 @@ function PinnedEntries({ categoryById }: { categoryById: Map<number, Category> }
       </h2>
       <div className="grid gap-2 md:grid-cols-2">
         {entries.slice(0, 6).map((entry) => (
-          <EntryCard
+          <EntryRow
             key={entry.id}
             entry={entry}
             category={categoryById.get(entry.categoryId)}
@@ -552,7 +554,7 @@ function Timeline({
   const entries = query.data.pages.flatMap((page) => page.entries);
   if (entries.length === 0) {
     return (
-      <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed py-12 text-center">
+      <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed px-4 py-12 text-center">
         <p className="font-medium">
           {Object.keys(filter).length > 0
             ? 'Nessuna voce corrisponde ai filtri.'
@@ -582,7 +584,7 @@ function Timeline({
       {searching ? (
         <div className="space-y-2">
           {entries.map((entry) => (
-            <EntryCard
+            <EntryRow
               key={entry.id}
               entry={entry}
               category={categoryById.get(entry.categoryId)}
@@ -597,7 +599,7 @@ function Timeline({
               {formatLongDate(new Date(`${day}T12:00:00Z`))}
             </h2>
             {dayEntries.map((entry) => (
-              <EntryCard
+              <EntryRow
                 key={entry.id}
                 entry={entry}
                 category={categoryById.get(entry.categoryId)}

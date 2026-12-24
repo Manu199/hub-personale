@@ -25,19 +25,23 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { errorMessage } from '@/lib/api';
+import { QGSaveButton } from '@/components/qg-save-button';
+import { useAfterSaved } from '@/lib/use-after-saved';
 import { formatCalendarDate } from '@/lib/format';
+import { QGCollapse } from '@/components/qg-rows';
+import { deleteWithUndo, usePendingDeletes } from '@/lib/undo';
 import { cn } from '@/lib/utils';
 import { useDeletePosition, usePortfolio, useSavePosition } from './api';
 import { formatDecimal, formatEur, formatPrice } from './format';
 import { QuoteState } from './quote-parts';
 import { changeClass } from './style';
-import { QGEmpty, QGSaving } from '@/components/qg-motion';
+import { QGEmpty } from '@/components/qg-motion';
 
 export function PortfolioPanel() {
   const portfolio = usePortfolio();
   const [editing, setEditing] = useState<Position | 'new' | null>(null);
   const remove = useDeletePosition();
+  const deleting = usePendingDeletes();
 
   return (
     <QueryState
@@ -85,8 +89,10 @@ export function PortfolioPanel() {
           ) : (
             <ul className="divide-y rounded-xl border bg-card">
               {data.positions.map((position) => (
-                <li
+                <QGCollapse
+                  as="li"
                   key={position.id}
+                  closed={deleting.has(`position:${String(position.id)}`)}
                   className="qg-row flex flex-wrap items-center gap-3 px-3 py-2.5"
                 >
                   <Link
@@ -135,15 +141,16 @@ export function PortfolioPanel() {
                     className="text-destructive hover:text-destructive"
                     aria-label={`Elimina la posizione ${position.symbol}`}
                     onClick={() =>
-                      remove.mutate(position.id, {
-                        onSuccess: () => toast.success('Posizione eliminata.'),
-                        onError: (error) => toast.error(errorMessage(error)),
-                      })
+                      void deleteWithUndo(
+                        `position:${String(position.id)}`,
+                        `Posizione ${position.symbol} eliminata.`,
+                        () => remove.mutateAsync(position.id),
+                      )
                     }
                   >
                     <Trash2 aria-hidden />
                   </Button>
-                </li>
+                </QGCollapse>
               ))}
             </ul>
           )}
@@ -184,6 +191,7 @@ function PositionDialog({
   onClose: () => void;
 }) {
   const save = useSavePosition();
+  const afterSaved = useAfterSaved();
   const [form, setForm] = useState<PositionInput>({
     symbol: position?.symbol ?? '',
     quantity: position?.quantity.replace('.', ',') ?? '',
@@ -210,7 +218,7 @@ function PositionDialog({
               {
                 onSuccess: () => {
                   toast.success(position ? 'Posizione aggiornata.' : 'Posizione aggiunta.');
-                  onClose();
+                  afterSaved(onClose);
                 },
               },
             );
@@ -280,10 +288,9 @@ function PositionDialog({
             <Button type="button" variant="outline" onClick={onClose}>
               Annulla
             </Button>
-            <Button type="submit" disabled={save.isPending}>
-              {save.isPending && <QGSaving />}
+            <QGSaveButton type="submit" mutation={save}>
               Salva
-            </Button>
+            </QGSaveButton>
           </DialogFooter>
         </form>
       </DialogContent>

@@ -26,6 +26,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { QGSaveButton } from '@/components/qg-save-button';
+import { useAfterSaved } from '@/lib/use-after-saved';
 import { errorMessage } from '@/lib/api';
 import { formatCalendarDate, formatTime } from '@/lib/format';
 import {
@@ -407,6 +409,7 @@ function SyncSettingsForm({
   const overview = useWalletOverview(true);
   const categories = useWalletCategories(true);
   const save = useSaveWalletSync();
+  const afterSaved = useAfterSaved();
   const [enabled, setEnabled] = useState(initial.enabled);
   const [chosenAccount, setAccountId] = useState(initial.accountId);
   const [map, setMap] = useState(initial.categoryMap);
@@ -424,7 +427,7 @@ function SyncSettingsForm({
       .mutateAsync({ enabled, accountId, categoryMap: map })
       .then(() => {
         toast.success(enabled ? 'Copia su Wallet attiva.' : 'Copia su Wallet disattivata.');
-        onDone();
+        afterSaved(onDone);
       })
       .catch(() => undefined);
   };
@@ -509,10 +512,9 @@ function SyncSettingsForm({
         <Button type="button" variant="outline" onClick={onDone}>
           Annulla
         </Button>
-        <Button type="submit" disabled={save.isPending}>
-          {save.isPending && <QGSaving />}
+        <QGSaveButton type="submit" mutation={save}>
           Salva
-        </Button>
+        </QGSaveButton>
       </DialogFooter>
     </form>
   );

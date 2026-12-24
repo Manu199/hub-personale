@@ -101,7 +101,7 @@ test('phone: a swipe holds the next page beside the current one', async ({ page,
   await login(page);
   const greeting = page.getByRole('heading', {
     level: 1,
-    name: /Buongiorno|Buon pomeriggio|Buonasera/,
+    name: /Buongiorno|Buon pomeriggio|Buonasera|Buonanotte/,
   });
   const pages = page.locator('.qg-page');
   // A finger on the title, moved in small steps; Playwright has no swipe of its own.

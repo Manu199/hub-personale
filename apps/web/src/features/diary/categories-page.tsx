@@ -26,13 +26,14 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { QGSaveButton } from '@/components/qg-save-button';
+import { useAfterSaved } from '@/lib/use-after-saved';
 import { errorMessage } from '@/lib/api';
 import { moved } from '@/lib/moved';
 import { cn } from '@/lib/utils';
 import { useCategories, useDeleteCategory, useReorderCategories, useSaveCategory } from './api';
 import { CategoryIcon } from './category-icon';
 import { CATEGORY_ICON_COMPONENTS } from './category-icons';
-import { QGSaving } from '@/components/qg-motion';
 
 const PALETTE = [
   '#2563eb',
@@ -170,6 +171,7 @@ function CategoryDialog({
   onClose: () => void;
 }) {
   const save = useSaveCategory();
+  const afterSaved = useAfterSaved();
   const [form, setForm] = useState<CategoryInput>(
     category
       ? {
@@ -204,7 +206,7 @@ function CategoryDialog({
               {
                 onSuccess: () => {
                   toast.success(category ? 'Categoria aggiornata.' : 'Categoria creata.');
-                  onClose();
+                  afterSaved(onClose);
                 },
               },
             );
@@ -297,10 +299,9 @@ function CategoryDialog({
             <Button type="button" variant="outline" onClick={onClose}>
               Annulla
             </Button>
-            <Button type="submit" disabled={form.name.trim() === '' || save.isPending}>
-              {save.isPending && <QGSaving />}
+            <QGSaveButton type="submit" mutation={save} disabled={form.name.trim() === ''}>
               Salva
-            </Button>
+            </QGSaveButton>
           </DialogFooter>
         </form>
       </DialogContent>

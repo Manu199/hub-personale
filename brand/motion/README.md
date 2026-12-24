@@ -33,3 +33,56 @@ Dodici animazioni costruite con il logo "Tre livelli". Sono tutte in CSS puro, p
 >    - `QGUpload` negli upload su Nextcloud;
 >    - `QGEmpty` in tutti gli stati vuoti.
 > 3. Verifica che con "riduci movimento" attivo non ci siano spostamenti e che tutto resti leggibile in tema chiaro e scuro. Aggiungi un test Playwright che controlli che lo splash sparisca dopo il login.
+
+## Seconda serie
+
+`qg-motion-2.css` (stili) e `qg-motion-2.js` (funzioni di supporto senza dipendenze). Si provano nella stessa `index.html`, sezione "Seconda serie".
+
+| # | Nome | Classe / funzione | Quando usarla |
+|---|---|---|---|
+| 13 | Notifica | `.qg-toast`, `qgToast(text)` | "Voce salvata", "File caricato", promemoria |
+| 14 | To-do completata | `.qg-todo`, `.qg-collapse`, `qgCollapse()` | Spuntare un'attività, poi la riga si chiude |
+| 15 | Scorri per archiviare | `.qg-swipe`, `qgSwipeToArchive()` | Diario, segnalibri, notifiche su mobile |
+| 16 | Prezzo che cambia | `.qg-tick`, `qgTick()` | Watchlist e portafoglio in tempo reale |
+| 17 | Indicatore live | `.qg-live`, `.is-delayed` | Accanto al nome del provider dei dati |
+| 18 | Importante / preferito | `.qg-star[aria-pressed]` | Flag ⭐ del diario, segnalibri, titoli preferiti |
+| 19 | Anello di progresso | `.qg-ring` + `--v`, `.is-complete` | Abitudini, obiettivo del giorno |
+| 20 | Scheda che si apre | `.qg-expand` + `.is-open` | Dettagli di eventi, voci, posizioni |
+| 21 | Cambio tema | `qgSetTheme(theme, event)` | Selettore Chiaro / Sabbia / Scuro / Automatico |
+| 22 | Selettore a pillola | `.qg-segment` + `--i`, `--n` | Giorno/Settimana/Mese, periodi dei grafici, filtri |
+| 23 | Saluto che cambia | `.qg-greeting-swap`, `qgSwapText()`, `qgGreetingFor()` | Saluto della Home quando cambia la fascia del giorno |
+| 24 | Contatore | `.qg-count`, `qgCountUp()` | Statistiche: giorni di fila, voci, dividendi |
+
+### Istruzioni per l'integrazione (seconda serie)
+
+> Integra la seconda serie di animazioni seguendo la sezione "Seconda serie" di `brand/motion/README.md`:
+> 1. Importa `brand/motion/qg-motion-2.css` dopo `qg-motion.css`. Porta `qg-motion-2.js` in `apps/web/src/lib/motion.ts` con i tipi TypeScript e, dove serve, avvolgi le funzioni in piccoli componenti o hook React (`useToast`, `<QGTodoItem>`, `<QGSwipeRow>`, `<QGPriceTick>`, `<QGRing>`, `<QGSegment>`, `<QGCount>`).
+> 2. Usale così: notifiche dopo ogni salvataggio, upload e promemoria; to-do con spunta e chiusura della riga; swipe per archiviare su mobile nel diario e nei segnalibri; `QGPriceTick` + `.qg-live` nella watchlist (grigio se il provider è ritardato); stella sul flag "importante"; anelli nelle abitudini; `.qg-expand` per i dettagli; `qgSetTheme` nel selettore del tema con l'effetto a cerchio; `.qg-segment` per le viste del calendario e i periodi dei grafici; `qgGreetingFor` + `qgSwapText` per il saluto della Home; `qgCountUp` nelle statistiche.
+> 3. Verifica su mobile in tutti e tre i temi (Chiaro, Sabbia, Scuro) e con "riduci movimento" attivo, poi lint, test e commit.
+
+## Aggiornamenti e terza serie
+
+**Salvato e Errore (6 e 7) ora hanno i colori:** Salvato mostra un alone verde sul logo e un badge verde con la spunta; Errore un alone rosso, il livello alto rosso e un badge rosso con la X. Per l'errore usa il contenitore `.qg-failed` (vedi `QGError` in `QGMotion.tsx`).
+
+**Abitudini oltre l'obiettivo (19):** usa `qgRingStep(anello, fatti, obiettivo)` e aggiungi all'SVG il cerchio `.qg-ring-over` (r=35). Oltre l'obiettivo l'anello resta in stato "superato": anello esterno dorato che conta gli extra, scia dorata che gira di continuo e alone che respira. Ogni passo in più fa uno scoppio di particelle con "+1", "+2"…
+
+**Terza serie** (`qg-motion-3.css` + `qg-motion-3.js`):
+
+| # | Nome | Classe / funzione | Quando usarla |
+|---|---|---|---|
+| 25 | Pulsante Salva | `.qg-btn-save[data-state]`, `qgSaveButton()` | Ogni salvataggio: barrette → verde con spunta / rosso con X |
+| 26 | Campo non valido | `.qg-field.is-invalid`, `qgInvalid()` | Login, moduli di eventi e voci |
+| 27 | Badge notifiche | `.qg-badge`, `qgBadge()` | Campanella, voci da rivedere |
+| 28 | Copiato | `.qg-copied`, `qgCopy()` | Link di condivisione del drive, codici |
+| 29 | Fiamma della serie | `.qg-flame`, `.is-out` | Giorni di fila nelle abitudini |
+| 30 | Ricerca rapida | `.qg-palette`, `.qg-palette-sel` | Ctrl+K su tutto il sito |
+| 31 | Coriandoli | `qgConfetti(el)` | Obiettivi del mese, record (con parsimonia) |
+| 32 | Annulla | `.qg-undo`, `qgUndo()` | Dopo ogni eliminazione, al posto della conferma |
+
+### Istruzioni per l'integrazione (aggiornamenti e terza serie)
+
+> Leggi la sezione "Aggiornamenti e terza serie" di `brand/motion/README.md`.
+> 1. Aggiorna Salvato ed Errore con la nuova versione di `qg-motion.css` e di `QGError` in `QGMotion.tsx`.
+> 2. Nelle abitudini usa `qgRingStep` con il cerchio `.qg-ring-over`: oltre l'obiettivo l'anello deve restare nello stato "superato" anche ricaricando la pagina (dipende solo dai dati), e lo scoppio "+N" deve partire solo al tocco, non al caricamento.
+> 3. Importa `qg-motion-3.css` e porta `qg-motion-3.js` in TypeScript accanto alle altre funzioni. Usa `qgSaveButton` su tutti i pulsanti Salva, `qgInvalid` nel login e nei moduli, `qgBadge` sulla campanella, `qgCopy` per i link del drive, la fiamma nelle abitudini, la ricerca rapida su Ctrl+K, i coriandoli solo per gli obiettivi raggiunti e `qgUndo` al posto delle finestre di conferma per le eliminazioni.
+> 4. Verifica su mobile in Chiaro, Sabbia e Scuro e con "riduci movimento", poi lint, test e commit.

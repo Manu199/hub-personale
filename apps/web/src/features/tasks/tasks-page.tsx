@@ -4,6 +4,8 @@ import { useState } from 'react';
 import { Link } from 'react-router';
 import { toast } from 'sonner';
 import { addDays, TASK_PRIORITY_LABELS, type Task } from '@qg/shared';
+import { QGCollapse } from '@/components/qg-rows';
+import { QGSegment } from '@/components/qg-segment';
 import { QueryState } from '@/components/query-state';
 import { SortHint, SortableList } from '@/components/sortable-list';
 import { Button } from '@/components/ui/button';
@@ -26,11 +28,12 @@ import { errorMessage } from '@/lib/api';
 import { formatCalendarDate, formatDateTime, formatTime } from '@/lib/format';
 import { romeToday, toRomeInputValue } from '@/lib/rome-time';
 import { useNow } from '@/lib/use-now';
-import { AnimatedItem, AnimatedList, SelectionIndicator } from '@/lib/motion';
+import { AnimatedItem, AnimatedList } from '@/lib/motion';
 import { moved } from '@/lib/moved';
 import { cn } from '@/lib/utils';
-import { useCompleteTask, useCreateTask, useReorderTasks, useTaskProjects, useTasks } from './api';
+import { useCreateTask, useReorderTasks, useTaskProjects, useTasks } from './api';
 import { TaskDialog } from './task-dialog';
+import { useTickOff } from './use-tick-off';
 import { QGEmpty, QGSaving } from '@/components/qg-motion';
 
 const ALL_PROJECTS = '__all__';
@@ -89,31 +92,16 @@ export function TasksPage() {
       <QuickAdd project={project} />
 
       <div className="flex flex-wrap items-center gap-2">
-        <div role="tablist" aria-label="Stato" className="flex gap-1 rounded-lg bg-muted p-1">
-          {(['open', 'done'] as const).map((value) => (
-            <button
-              key={value}
-              type="button"
-              role="tab"
-              aria-selected={status === value}
-              onClick={() => setStatus(value)}
-              className={cn(
-                'qg-tap relative isolate rounded-md px-3 py-1.5 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
-                status === value
-                  ? 'text-foreground'
-                  : 'text-muted-foreground hover:text-foreground',
-              )}
-            >
-              {status === value && (
-                <SelectionIndicator
-                  layoutId="task-status-tab"
-                  className="rounded-md bg-card shadow-sm dark:bg-background"
-                />
-              )}
-              {value === 'open' ? 'Da fare' : 'Completate'}
-            </button>
-          ))}
-        </div>
+        <QGSegment
+          tabs
+          label="Stato"
+          options={[
+            { value: 'open', label: 'Da fare' },
+            { value: 'done', label: 'Completate' },
+          ]}
+          value={status}
+          onChange={setStatus}
+        />
         {(projects.data?.length ?? 0) > 0 && (
           <Select
             value={project ?? ALL_PROJECTS}
@@ -254,7 +242,7 @@ function TaskRow({
   move?: { up: boolean; down: boolean; by: (delta: 1 | -1) => void };
 }) {
   const now = useNow();
-  const complete = useCompleteTask();
+  const tick = useTickOff();
   const done = task.completedAt !== null;
   const due = dueLabel(task, romeToday(now));
   const overdue =
@@ -262,34 +250,14 @@ function TaskRow({
     (task.dueAt ? Date.parse(task.dueAt) < now.getTime() : (task.dueDate ?? '9') < romeToday(now));
   const subtasksDone = task.subtasks.filter((subtask) => subtask.completedAt !== null).length;
 
-  // mutateAsync, not mutate's callbacks: a completed to-do leaves the list (and this row
-  // unmounts) before the request settles, and the toast with "Annulla" must still appear.
-  const toggle = (uid: string, completed: boolean, title: string) => {
-    complete.mutateAsync({ uid, completed }).then(
-      () => {
-        if (completed) {
-          toast.success(`Completata: ${title}`, {
-            action: {
-              label: 'Annulla',
-              onClick: () => {
-                complete.mutateAsync({ uid, completed: false }).catch((error: unknown) => {
-                  toast.error(errorMessage(error));
-                });
-              },
-            },
-          });
-        }
-      },
-      (error: unknown) => toast.error(errorMessage(error)),
-    );
-  };
-
   return (
-    <div className="qg-row flex items-start gap-3 p-3">
+    <QGCollapse closed={tick.folded} className="qg-row flex items-start gap-3 p-3">
       <Checkbox
         className="mt-0.5"
-        checked={done}
-        onCheckedChange={(checked) => toggle(task.uid, checked === true, task.title)}
+        checked={done || tick.ticked}
+        onCheckedChange={(checked) => {
+          if (!tick.pending) tick.setCompleted(task.uid, checked === true, task.title);
+        }}
         aria-label={`Completata: ${task.title}`}
       />
       <div className="min-w-0 flex-1">
@@ -301,7 +269,7 @@ function TaskRow({
             done && 'text-muted-foreground line-through',
           )}
         >
-          {task.title}
+          <span className={cn(!done && 'qg-strike', tick.ticked && 'is-done')}>{task.title}</span>
         </button>
         <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
           {due && <span className={cn(overdue && 'font-medium text-destructive')}>{due}</span>}
@@ -325,7 +293,7 @@ function TaskRow({
                 <Checkbox
                   checked={subtask.completedAt !== null}
                   onCheckedChange={(checked) =>
-                    toggle(subtask.uid, checked === true, subtask.title)
+                    tick.setCompleted(subtask.uid, checked === true, subtask.title, false)
                   }
                   aria-label={`Completata: ${subtask.title}`}
                 />
@@ -370,7 +338,7 @@ function TaskRow({
           </DropdownMenuContent>
         </DropdownMenu>
       )}
-    </div>
+    </QGCollapse>
   );
 }
 

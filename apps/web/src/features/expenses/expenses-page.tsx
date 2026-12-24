@@ -26,16 +26,6 @@ import { Field } from '@/components/field';
 import { FormError } from '@/components/form-error';
 import { QueryState } from '@/components/query-state';
 import { Sensitive } from '@/components/sensitive';
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import {
@@ -53,15 +43,19 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
-import { ApiError, errorMessage } from '@/lib/api';
+import { QGSaveButton } from '@/components/qg-save-button';
+import { useAfterSaved } from '@/lib/use-after-saved';
+import { ApiError } from '@/lib/api';
 import { formatCalendarDate } from '@/lib/format';
-import { SelectionIndicator } from '@/lib/motion';
 import { romeToday } from '@/lib/rome-time';
+import { QGSegment } from '@/components/qg-segment';
+import { QGCollapse } from '@/components/qg-rows';
+import { deleteWithUndo, usePendingDeletes } from '@/lib/undo';
 import { cn } from '@/lib/utils';
 import { WalletView } from '@/features/wallet/wallet-view';
 import { useDeleteExpense, useExpenseMonth, useSaveExpense } from './api';
 import { isMonth, monthLabel, shiftMonth, shortMonthLabel } from './months';
-import { QGEmpty, QGSaving } from '@/components/qg-motion';
+import { QGEmpty } from '@/components/qg-motion';
 
 export function ExpensesPage() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -112,38 +106,17 @@ export function ExpensesPage() {
         </Button>
       </header>
 
-      <div
-        role="tablist"
-        aria-label="Origine delle spese"
-        className="flex w-max gap-1 rounded-lg bg-muted p-1"
-      >
-        {(
-          [
-            { id: 'qg', label: 'QG' },
-            { id: 'wallet', label: 'Wallet' },
-          ] as const
-        ).map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            role="tab"
-            aria-selected={view === item.id}
-            onClick={() => showView(item.id)}
-            className={cn(
-              'qg-tap relative isolate rounded-md px-3 py-1.5 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
-              view === item.id ? 'text-foreground' : 'text-muted-foreground hover:text-foreground',
-            )}
-          >
-            {view === item.id && (
-              <SelectionIndicator
-                layoutId="expenses-tab"
-                className="rounded-md bg-card shadow-sm dark:bg-background"
-              />
-            )}
-            {item.label}
-          </button>
-        ))}
-      </div>
+      <QGSegment
+        tabs
+        className="w-fit"
+        label="Origine delle spese"
+        options={[
+          { value: 'qg', label: 'QG' },
+          { value: 'wallet', label: 'Wallet' },
+        ]}
+        value={view}
+        onChange={showView}
+      />
 
       <nav className="flex items-center justify-between gap-2" aria-label="Mese">
         <Button
@@ -369,10 +342,11 @@ function TrendChart({ trend }: { trend: ExpenseMonth['trend'] }) {
 
 function ExpenseRow({ expense, onEdit }: { expense: Expense; onEdit: () => void }) {
   const remove = useDeleteExpense();
-  const [confirming, setConfirming] = useState(false);
+  const key = `expense:${String(expense.id)}`;
+  const deleting = usePendingDeletes().has(key);
   const label = `${formatEuro(expense.amountCents)} in ${expense.category}`;
   return (
-    <li className="qg-row flex items-center gap-3 py-2">
+    <QGCollapse as="li" closed={deleting} className="qg-row flex items-center gap-3 py-2">
       <div className="min-w-0 flex-1">
         <button type="button" onClick={onEdit} className="qg-row-main block text-left text-sm">
           {expense.category}
@@ -394,36 +368,20 @@ function ExpenseRow({ expense, onEdit }: { expense: Expense; onEdit: () => void 
             <Pencil aria-hidden />
             Modifica
           </DropdownMenuItem>
-          <DropdownMenuItem variant="destructive" onSelect={() => setConfirming(true)}>
+          <DropdownMenuItem
+            variant="destructive"
+            onSelect={() =>
+              void deleteWithUndo(key, `Spesa in ${expense.category} eliminata.`, () =>
+                remove.mutateAsync(expense.id),
+              )
+            }
+          >
             <Trash2 aria-hidden />
             Elimina
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
-      <AlertDialog open={confirming} onOpenChange={setConfirming}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Eliminare la spesa?</AlertDialogTitle>
-            <AlertDialogDescription>
-              {label} del {formatCalendarDate(expense.date)}. Non si può annullare.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Annulla</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={() => {
-                remove
-                  .mutateAsync(expense.id)
-                  .then(() => toast.success('Spesa eliminata.'))
-                  .catch((error: unknown) => toast.error(errorMessage(error)));
-              }}
-            >
-              Elimina
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-    </li>
+    </QGCollapse>
   );
 }
 
@@ -492,6 +450,7 @@ function ExpenseForm({
   const [date, setDate] = useState(expense?.date ?? today);
   const [amountError, setAmountError] = useState<string | null>(null);
   const save = useSaveExpense();
+  const afterSaved = useAfterSaved();
   const issues = save.error instanceof ApiError ? save.error.issues : [];
   const issue = (field: string) => issues.find((item) => item.path.startsWith(field))?.message;
 
@@ -508,7 +467,7 @@ function ExpenseForm({
       {
         onSuccess: () => {
           toast.success(expense ? 'Spesa aggiornata.' : `Spesa di ${formatEuro(cents)} salvata.`);
-          onDone();
+          afterSaved(onDone);
         },
       },
     );
@@ -585,10 +544,9 @@ function ExpenseForm({
         <Button type="button" variant="outline" onClick={onDone}>
           Annulla
         </Button>
-        <Button type="submit" disabled={save.isPending}>
-          {save.isPending && <QGSaving />}
+        <QGSaveButton type="submit" mutation={save}>
           {expense ? 'Salva' : 'Aggiungi'}
-        </Button>
+        </QGSaveButton>
       </DialogFooter>
     </form>
   );

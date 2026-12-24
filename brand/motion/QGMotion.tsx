@@ -124,9 +124,15 @@ export const QGSuccess = ({ size = 48, playKey = 0 }: { size?: number; playKey?:
   </span>
 );
 
-/** 7. Errore. Cambia `playKey` per riprodurla di nuovo */
+/** 7. Errore: trema con alone rosso, livello alto rosso e badge rosso con la X. Cambia `playKey` per riprodurla */
 export const QGError = ({ size = 48, playKey = 0, label = "Errore" }: { size?: number; playKey?: number; label?: string }) => (
-  <QGAnimatedMark key={playKey} size={size} motion="qg-error" label={label} />
+  <span key={playKey} className="qg-failed" role="alert" aria-label={label} style={{ display: "inline-flex", alignItems: "center", gap: size * 0.2 }}>
+    <QGAnimatedMark size={size} decorative />
+    <svg className="qg-xmark" width={size * 0.6} height={size * 0.6} viewBox="0 0 40 40" aria-hidden="true">
+      <path d="M13 13l14 14" />
+      <path d="M27 13L13 27" />
+    </svg>
+  </span>
 );
 
 /** 8. Stato vuoto */

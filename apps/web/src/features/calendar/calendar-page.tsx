@@ -51,18 +51,12 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
 import { useSchoolEvents, useSchoolStatus } from '@/features/school/api';
 import { SCHOOL_KINDS, schoolEventTitle } from '@/features/school/kinds';
 import { readableOn } from '@/lib/readable-on';
 import { SchoolEventDialog } from '@/features/school/school-event-dialog';
 import { SchoolSyncStatus } from '@/features/school/school-sync-status';
+import { QGSegment } from '@/components/qg-segment';
 import { TaskDialog } from '@/features/tasks/task-dialog';
 import { apiRequest, errorMessage } from '@/lib/api';
 import { formatTime } from '@/lib/format';
@@ -75,12 +69,12 @@ import { ScopeDialog } from './scope-dialog';
 import { taskKeys } from '@/features/tasks/api';
 
 const VIEWS = [
-  { id: 'dayGridMonth', label: 'Mese' },
-  { id: 'timeGridWeek', label: 'Settimana' },
-  { id: 'timeGridDay', label: 'Giorno' },
-  { id: 'listWeek', label: 'Agenda' },
+  { value: 'dayGridMonth', label: 'Mese' },
+  { value: 'timeGridWeek', label: 'Settimana' },
+  { value: 'timeGridDay', label: 'Giorno' },
+  { value: 'listWeek', label: 'Agenda' },
 ] as const;
-type ViewId = (typeof VIEWS)[number]['id'];
+type ViewId = (typeof VIEWS)[number]['value'];
 
 const PLUGINS = [dayGridPlugin, timeGridPlugin, listPlugin, interactionPlugin, breezyTheme];
 
@@ -113,7 +107,7 @@ export function CalendarPage() {
     return /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : undefined;
   });
   const [view, setView] = usePersistentState<ViewId>('qg.calendar.view', defaultView(), (value) =>
-    VIEWS.some((item) => item.id === value),
+    VIEWS.some((item) => item.value === value),
   );
   const [hidden, setHidden] = usePersistentState<number[]>(
     'qg.calendar.hidden',
@@ -433,24 +427,16 @@ export function CalendarPage() {
         >
           {controller.view?.title ?? ''}
         </h2>
-        <Select
+        <QGSegment
+          label="Vista"
+          className="w-full sm:w-80"
+          options={VIEWS}
           value={view}
-          onValueChange={(next) => {
-            setView(next as ViewId);
+          onChange={(next) => {
+            setView(next);
             controller.changeView(next);
           }}
-        >
-          <SelectTrigger aria-label="Vista" className="ml-auto w-36">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {VIEWS.map((item) => (
-              <SelectItem key={item.id} value={item.id}>
-                {item.label}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+        />
       </div>
 
       {schoolStatus.data && <SchoolSyncStatus state={schoolStatus.data} />}

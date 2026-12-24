@@ -26,6 +26,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { QGSaveButton } from '@/components/qg-save-button';
+import { useAfterSaved } from '@/lib/use-after-saved';
 import { ApiError } from '@/lib/api';
 import { fromRomeInputValue, toRomeInputValue } from '@/lib/rome-time';
 import { cn } from '@/lib/utils';
@@ -42,7 +44,6 @@ import { MarkdownEditor } from './markdown-editor';
 import { MarkdownView } from './markdown-view';
 import { TagInput } from './tag-input';
 import { VaultDialog } from './vault-dialog';
-import { QGError, QGSaving } from '@/components/qg-motion';
 
 interface Draft {
   title: string;
@@ -128,6 +129,7 @@ function EntryForm({ categories, entry }: { categories: Category[]; entry?: Entr
   const create = useCreateEntry();
   const update = useUpdateEntry(entry?.id ?? '');
   const mutation = entry ? update : create;
+  const afterSaved = useAfterSaved();
 
   const initial = useMemo<Draft>(() => {
     if (entry) return draftFrom(entry);
@@ -151,6 +153,7 @@ function EntryForm({ categories, entry }: { categories: Category[]; entry?: Entr
   const [draft, setDraft] = useState<Draft>(initial);
   const [view, setView] = useState<'write' | 'preview'>('write');
   const [vaultOpen, setVaultOpen] = useState(false);
+  const [starred, setStarred] = useState(false);
   const saving = useRef(false);
   const dirty = JSON.stringify(draft) !== JSON.stringify(initial);
 
@@ -211,7 +214,10 @@ function EntryForm({ categories, entry }: { categories: Category[]; entry?: Entr
     saving.current = true;
     const onSuccess = (saved: EntryDetail) => {
       toast.success(entry ? 'Voce salvata.' : 'Voce creata.');
-      void navigate(`/diario/${saved.id}`, { replace: true });
+      const open = () => void navigate(`/diario/${saved.id}`, { replace: true });
+      // The fresh copy of an edited entry replaces this form at once: no time for the tick.
+      if (entry) open();
+      else afterSaved(open);
     };
     const onError = (error: Error) => {
       saving.current = false;
@@ -263,20 +269,13 @@ function EntryForm({ categories, entry }: { categories: Category[]; entry?: Entr
           </Button>
           <h1 className="qg-display">{entry ? 'Modifica voce' : 'Nuova voce'}</h1>
         </div>
-        <Button type="submit" disabled={!canSave}>
-          {/* Saving → saved (toast, then the entry opens) or failed (the mark shakes here). */}
-          {mutation.isPending ? (
-            <QGSaving />
-          ) : mutation.isError ? (
-            <QGError playKey={mutation.submittedAt} />
-          ) : (
-            <Save aria-hidden />
-          )}
+        <QGSaveButton type="submit" mutation={mutation} disabled={!canSave}>
+          <Save aria-hidden />
           Salva
           <kbd className="ml-1 hidden rounded border border-current px-1 text-xs lg:inline">
             Ctrl S
           </kbd>
-        </Button>
+        </QGSaveButton>
       </header>
 
       {conflict && entry ? (
@@ -352,12 +351,22 @@ function EntryForm({ categories, entry }: { categories: Category[]; entry?: Entr
 
       <fieldset className="flex flex-wrap gap-2">
         <legend className="sr-only">Flag</legend>
-        <FlagToggle
-          pressed={draft.important}
-          onToggle={() => set('important', !draft.important)}
-          icon={Star}
-          label="Importante"
-        />
+        <button
+          type="button"
+          aria-pressed={draft.important}
+          onClick={() => {
+            setStarred(true);
+            set('important', !draft.important);
+          }}
+          // The star bursts when it is touched, not when a starred entry is opened.
+          className={cn(
+            'qg-star qg-star-flag text-[0.8rem] font-medium focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
+            starred && 'is-touched',
+          )}
+        >
+          <Star aria-hidden />
+          Importante
+        </button>
         <FlagToggle
           pressed={draft.pinned}
           onToggle={() => set('pinned', !draft.pinned)}
@@ -471,10 +480,7 @@ function FlagToggle({
       onClick={onToggle}
       className={cn(pressed && 'ring-2 ring-primary/30')}
     >
-      <Icon
-        aria-hidden
-        className={cn(pressed && label === 'Importante' && 'fill-warning text-warning')}
-      />
+      <Icon aria-hidden />
       {label}
     </Button>
   );

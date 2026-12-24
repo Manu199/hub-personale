@@ -50,7 +50,7 @@ export async function login(page: Page, options: { remember?: boolean } = {}) {
   if (options.remember) await page.getByLabel('Ricordami su questo dispositivo').check();
   await page.getByRole('button', { name: 'Accedi' }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(
-    /Buongiorno|Buon pomeriggio|Buonasera/,
+    /Buongiorno|Buon pomeriggio|Buonasera|Buonanotte/,
   );
 }
 

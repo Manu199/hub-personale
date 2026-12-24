@@ -1,0 +1,197 @@
+/* =========================================================
+   QG · Animazioni, seconda serie
+   Richiede qg-theme.css e qg-motion.css (usa --qg-ease, --qg-bounce).
+   Tutto si ferma o si semplifica con prefers-reduced-motion.
+   ========================================================= */
+
+/* ---------------------------------------------------------
+   13. NOTIFICA (toast): scende dall'alto con un piccolo rimbalzo,
+   esce sfumando verso l'alto. Aggiungi .is-leaving per farla uscire.
+   --------------------------------------------------------- */
+.qg-toasts { position: fixed; top: calc(12px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); z-index: 9990; display: grid; gap: 8px; width: min(92vw, 420px); pointer-events: none; }
+.qg-toast { pointer-events: auto; display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 14px; background: var(--qg-surface); color: var(--qg-text); border: 1px solid var(--qg-border); box-shadow: 0 10px 30px rgba(0, 0, 0, .18); animation: qg-toast-in .5s var(--qg-bounce) both; }
+.qg-toast.is-leaving { animation: qg-toast-out .25s var(--qg-ease) forwards; }
+.qg-toast-mark { display: grid; gap: 2px; width: 16px; flex: none; }
+.qg-toast-mark i { display: block; height: 4px; border-radius: 2px; }
+.qg-toast-mark i:nth-child(1) { background: var(--qg-layer-top); margin-right: 2px; }
+.qg-toast-mark i:nth-child(2) { background: var(--qg-layer-mid); margin: 0 1px; }
+.qg-toast-mark i:nth-child(3) { background: var(--qg-layer-bot); margin-left: 2px; }
+@keyframes qg-toast-in  { from { opacity: 0; transform: translateY(-120%) scale(.96); } to { opacity: 1; transform: none; } }
+@keyframes qg-toast-out { to { opacity: 0; transform: translateY(-40%) scale(.96); } }
+
+/* ---------------------------------------------------------
+   14. TO-DO COMPLETATA: la casella si riempie con un "pop",
+   la spunta si disegna e il testo viene barrato da sinistra.
+   Struttura: <label class="qg-todo"><input type="checkbox"><span class="qg-todo-box"><svg><path/></svg></span><span class="qg-todo-text">…</span></label>
+   Per far sparire la riga dopo il completamento: .qg-collapse + .is-collapsed sul contenitore.
+   --------------------------------------------------------- */
+.qg-todo { display: flex; align-items: center; gap: 12px; min-height: 44px; cursor: pointer; }
+.qg-todo input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.qg-todo-box { width: 22px; height: 22px; flex: none; border-radius: 7px; border: 2px solid var(--qg-border); display: grid; place-items: center; transition: background .2s, border-color .2s; }
+.qg-todo-box svg { width: 14px; height: 14px; }
+.qg-todo-box path { fill: none; stroke: var(--qg-on-primary); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 24; stroke-dashoffset: 24; transition: stroke-dashoffset .25s var(--qg-ease) .1s; }
+.qg-todo-text { background: linear-gradient(currentColor, currentColor) 0 55% / 0 1.5px no-repeat; transition: background-size .35s var(--qg-ease) .15s, color .3s; }
+.qg-todo input:checked + .qg-todo-box { background: var(--qg-primary); border-color: var(--qg-primary); animation: qg-pop .35s var(--qg-bounce); }
+.qg-todo input:checked + .qg-todo-box path { stroke-dashoffset: 0; }
+.qg-todo input:checked ~ .qg-todo-text { background-size: 100% 1.5px; color: var(--qg-text-muted); }
+.qg-todo input:focus-visible + .qg-todo-box { outline: 3px solid var(--qg-focus); outline-offset: 2px; }
+@keyframes qg-pop { 0% { transform: scale(1); } 40% { transform: scale(.8); } 100% { transform: scale(1); } }
+
+/* Righe che si chiudono (to-do fatte, voci archiviate, notifiche lette) */
+.qg-collapse { display: grid; grid-template-rows: 1fr; transition: grid-template-rows .3s var(--qg-ease) , opacity .25s; }
+.qg-collapse > * { overflow: hidden; }
+.qg-collapse.is-collapsed { grid-template-rows: 0fr; opacity: 0; }
+
+/* ---------------------------------------------------------
+   15. SCORRI PER ARCHIVIARE: la riga segue il dito, sotto compare
+   l'azione; oltre la soglia l'icona si ingrandisce. Gestita da JS (vedi qg-motion-2.js).
+   --------------------------------------------------------- */
+.qg-swipe { position: relative; overflow: hidden; border-radius: 14px; touch-action: pan-y; }
+.qg-swipe-action { position: absolute; inset: 0; display: flex; align-items: center; justify-content: flex-end; padding: 0 20px; background: var(--qg-primary); color: var(--qg-on-primary); font-weight: 500; gap: 8px; }
+.qg-swipe-action svg { transition: transform .2s var(--qg-bounce); }
+.qg-swipe.is-armed .qg-swipe-action svg { transform: scale(1.3); }
+.qg-swipe-row { position: relative; background: var(--qg-surface); transform: translateX(var(--dx, 0px)); }
+.qg-swipe:not(.is-dragging) .qg-swipe-row { transition: transform .3s var(--qg-ease); }
+
+/* ---------------------------------------------------------
+   16. PREZZO CHE CAMBIA: lampo verde o rosso dietro al valore e il nuovo
+   numero che scorre dall'alto (sale) o dal basso (scende).
+   Aggiungi .is-up o .is-down al contenitore per un attimo.
+   --------------------------------------------------------- */
+.qg-tick { display: inline-block; padding: 2px 6px; margin: -2px -6px; border-radius: 6px; font-variant-numeric: tabular-nums; overflow: hidden; }
+.qg-tick.is-up { animation: qg-flash-up 1.2s var(--qg-ease); }
+.qg-tick.is-down { animation: qg-flash-down 1.2s var(--qg-ease); }
+.qg-tick.is-up .qg-tick-value { animation: qg-roll-up .35s var(--qg-ease); }
+.qg-tick.is-down .qg-tick-value { animation: qg-roll-down .35s var(--qg-ease); }
+.qg-tick-value { display: inline-block; }
+@keyframes qg-flash-up   { 0% { background: color-mix(in srgb, var(--qg-success) 28%, transparent); } 100% { background: transparent; } }
+@keyframes qg-flash-down { 0% { background: color-mix(in srgb, var(--qg-danger) 28%, transparent); } 100% { background: transparent; } }
+@keyframes qg-roll-up    { from { transform: translateY(70%); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes qg-roll-down  { from { transform: translateY(-70%); opacity: 0; } to { transform: none; opacity: 1; } }
+
+/* ---------------------------------------------------------
+   17. LIVE: puntino che pulsa accanto ai dati in tempo reale.
+   .is-delayed lo rende grigio e fermo (dati ritardati).
+   --------------------------------------------------------- */
+.qg-live { position: relative; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--qg-success); vertical-align: middle; }
+.qg-live::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: inherit; animation: qg-ripple 1.8s ease-out infinite; }
+.qg-live.is-delayed { background: var(--qg-text-muted); }
+.qg-live.is-delayed::after { animation: none; }
+@keyframes qg-ripple { from { transform: scale(1); opacity: .6; } to { transform: scale(3); opacity: 0; } }
+
+/* ---------------------------------------------------------
+   18. PREFERITO / IMPORTANTE: la stella scoppia con sei puntini.
+   <button class="qg-star" aria-pressed="true|false">
+   --------------------------------------------------------- */
+.qg-star { position: relative; width: 44px; height: 44px; display: grid; place-items: center; border: 0; background: none; color: var(--qg-text-muted); cursor: pointer; border-radius: 12px; }
+.qg-star svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; transition: fill .2s, color .2s; }
+.qg-star[aria-pressed="true"] { color: var(--qg-warning); }
+.qg-star[aria-pressed="true"] svg { fill: currentColor; animation: qg-star-pop .45s var(--qg-bounce); }
+.qg-star::after { content: ""; position: absolute; left: 50%; top: 50%; width: 4px; height: 4px; margin: -2px; border-radius: 50%; opacity: 0; }
+.qg-star[aria-pressed="true"]::after { animation: qg-burst .5s var(--qg-ease); }
+@keyframes qg-star-pop { 0% { transform: scale(.6) rotate(-15deg); } 60% { transform: scale(1.25) rotate(6deg); } 100% { transform: none; } }
+@keyframes qg-burst {
+  0% { opacity: 1; box-shadow: 0 0 0 var(--qg-warning), 0 0 0 var(--qg-warning), 0 0 0 var(--qg-layer-top), 0 0 0 var(--qg-warning), 0 0 0 var(--qg-layer-top), 0 0 0 var(--qg-warning); }
+  100% { opacity: 0; box-shadow: 0 -20px 0 var(--qg-warning), 17px -10px 0 var(--qg-warning), 17px 10px 0 var(--qg-layer-top), 0 20px 0 var(--qg-warning), -17px 10px 0 var(--qg-layer-top), -17px -10px 0 var(--qg-warning); }
+}
+
+/* ---------------------------------------------------------
+   19. ANELLO DI PROGRESSO (abitudini, obiettivo del giorno)
+   Gestito da qgRingStep(el, fatti, obiettivo):
+   - --v da 0 a 100 riempie l'anello; a obiettivo raggiunto .is-complete (verde + rimbalzo)
+   - oltre l'obiettivo .is-over: anello esterno dorato che si riempie (--o) con gli extra,
+     scia dorata che gira di continuo e alone che respira, finché resti oltre
+   - a ogni passo oltre: scoppio di particelle e "+1" che sale (.qg-burst, .qg-plus)
+   Markup: <div class="qg-ring"><svg viewBox="0 0 72 72"><circle class="qg-ring-track" cx="36" cy="36" r="30" pathLength="100"/>
+           <circle class="qg-ring-bar" … r="30" pathLength="100"/><circle class="qg-ring-over" … r="35" pathLength="100"/></svg>
+           <span class="qg-ring-label">3/5</span></div>
+   --------------------------------------------------------- */
+.qg-ring { --v: 0; --o: 0; position: relative; width: 72px; height: 72px; display: inline-grid; place-items: center; }
+.qg-ring svg { position: absolute; inset: 0; transform: rotate(-90deg); overflow: visible; }
+.qg-ring circle { fill: none; stroke-width: 7; stroke-linecap: round; }
+.qg-ring .qg-ring-track { stroke: color-mix(in srgb, var(--qg-layer-mid) 18%, transparent); }
+.qg-ring .qg-ring-bar { stroke: var(--qg-layer-mid); stroke-dasharray: 100; stroke-dashoffset: calc(100 - var(--v)); transition: stroke-dashoffset .6s var(--qg-ease), stroke .3s; }
+.qg-ring .qg-ring-over { stroke: var(--qg-warning); stroke-width: 3.5; stroke-dasharray: 100; stroke-dashoffset: calc(100 - var(--o)); opacity: 0; transition: stroke-dashoffset .5s var(--qg-ease), opacity .3s; }
+.qg-ring.is-complete .qg-ring-bar, .qg-ring.is-over .qg-ring-bar { stroke: var(--qg-success); }
+.qg-ring.is-complete, .qg-ring.is-bump { animation: qg-pop .45s var(--qg-bounce); }
+.qg-ring-label { position: relative; font-weight: 600; font-variant-numeric: tabular-nums; font-size: 15px; transition: color .3s; }
+/* Oltre l'obiettivo: stato fisso e continuo */
+.qg-ring.is-over .qg-ring-over { opacity: 1; }
+.qg-ring.is-over .qg-ring-label { color: var(--qg-warning); }
+.qg-ring.is-over::before { content: ""; position: absolute; inset: -9px; border-radius: 50%;
+  background: conic-gradient(from 0deg, transparent 0 62%, color-mix(in srgb, var(--qg-warning) 85%, transparent) 88%, transparent 100%);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3px));
+          mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3px));
+  animation: qg-spin 2.2s linear infinite; }
+.qg-ring.is-over::after { content: ""; position: absolute; inset: 4px; border-radius: 50%; pointer-events: none; animation: qg-aura 2.4s ease-in-out infinite; }
+@keyframes qg-spin { to { transform: rotate(1turn); } }
+@keyframes qg-aura { 0%, 100% { box-shadow: 0 0 0 0 transparent; } 50% { box-shadow: 0 0 16px 3px color-mix(in srgb, var(--qg-warning) 40%, transparent); } }
+/* A ogni passo oltre: particelle e "+1" */
+.qg-burst { position: absolute; inset: 0; pointer-events: none; }
+.qg-burst i { position: absolute; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px; border-radius: 50%; background: var(--c); animation: qg-particle .75s var(--qg-ease) forwards; }
+.qg-burst i:nth-child(odd) { width: 4px; height: 8px; margin: -4px -2px; border-radius: 2px; }
+@keyframes qg-particle { 0% { opacity: 1; transform: rotate(var(--a)) translateY(-28px) scale(1); } 100% { opacity: 0; transform: rotate(var(--a)) translateY(var(--d, -56px)) scale(.3); } }
+.qg-plus { position: absolute; left: 50%; top: -6px; font-weight: 700; font-size: 15px; color: var(--qg-warning); pointer-events: none; animation: qg-plus-up .9s var(--qg-ease) forwards; }
+@keyframes qg-plus-up { 0% { opacity: 0; transform: translate(-50%, 6px) scale(.7); } 25% { opacity: 1; transform: translate(-50%, -6px) scale(1.2); } 100% { opacity: 0; transform: translate(-50%, -30px) scale(1); } }
+
+/* ---------------------------------------------------------
+   20. SCHEDA CHE SI APRE: <details class="qg-expand"> con il contenuto
+   in <div class="qg-expand-body"><div>…</div></div>. La freccia ruota.
+   --------------------------------------------------------- */
+.qg-expand { border: 1px solid var(--qg-border); border-radius: 14px; background: var(--qg-surface); }
+.qg-expand summary { list-style: none; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 16px; min-height: 48px; cursor: pointer; font-weight: 500; }
+.qg-expand summary::-webkit-details-marker { display: none; }
+.qg-expand summary svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; transition: transform .3s var(--qg-ease); }
+.qg-expand[open] summary svg { transform: rotate(180deg); }
+.qg-expand-body { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .35s var(--qg-ease); }
+.qg-expand-body > div { overflow: hidden; padding: 0 16px; }
+.qg-expand.is-open .qg-expand-body { grid-template-rows: 1fr; }
+.qg-expand.is-open .qg-expand-body > div { padding-bottom: 14px; }
+
+/* ---------------------------------------------------------
+   21. CAMBIO TEMA: il nuovo tema si allarga a cerchio dal punto toccato
+   (View Transitions API; dove non c'è, il cambio è istantaneo). Vedi qgSetTheme().
+   --------------------------------------------------------- */
+::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+::view-transition-new(root) { animation: qg-reveal .55s var(--qg-ease-in-out); }
+@keyframes qg-reveal { from { clip-path: circle(0 at var(--qg-vt-x, 50%) var(--qg-vt-y, 0%)); } to { clip-path: circle(var(--qg-vt-r, 150vmax) at var(--qg-vt-x, 50%) var(--qg-vt-y, 0%)); } }
+
+/* ---------------------------------------------------------
+   22. SELETTORE A PILLOLA (Giorno / Settimana / Mese, filtri):
+   la pillola scivola sotto l'opzione scelta. Imposta --i e --n sul contenitore.
+   --------------------------------------------------------- */
+.qg-segment { --i: 0; --n: 3; position: relative; display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); padding: 4px; border-radius: 12px; background: var(--qg-surface-2); }
+.qg-segment::before { content: ""; position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc((100% - 8px) / var(--n)); border-radius: 9px; background: var(--qg-surface); box-shadow: 0 1px 3px rgba(0, 0, 0, .12); transform: translateX(calc(var(--i) * 100%)); transition: transform .35s var(--qg-ease); }
+.qg-segment button { position: relative; z-index: 1; min-height: 40px; border: 0; background: none; color: var(--qg-text-muted); font: inherit; font-size: 14px; font-weight: 500; border-radius: 9px; cursor: pointer; transition: color .2s; }
+.qg-segment button[aria-pressed="true"] { color: var(--qg-text); }
+
+/* ---------------------------------------------------------
+   23. SALUTO CHE CAMBIA (Buongiorno → Buon pomeriggio → Buonasera):
+   il vecchio testo sfuma verso l'alto e il nuovo entra dal basso.
+   Aggiungi .is-swapping per un attimo dopo aver cambiato il testo.
+   --------------------------------------------------------- */
+.qg-greeting-swap { display: inline-block; }
+.qg-greeting-swap.is-swapping { animation: qg-swap-in .6s var(--qg-ease); }
+@keyframes qg-swap-in { from { opacity: 0; transform: translateY(35%); filter: blur(6px); } to { opacity: 1; transform: none; filter: none; } }
+
+/* ---------------------------------------------------------
+   24. CONTATORE (giorni di fila, voci del mese, totale portafoglio):
+   il numero conta da solo con qgCountUp(); a fine conteggio un piccolo "battito".
+   --------------------------------------------------------- */
+.qg-count { font-variant-numeric: tabular-nums; display: inline-block; }
+.qg-count.is-done { animation: qg-pop .4s var(--qg-bounce); }
+
+/* ---------------------------------------------------------
+   Movimento ridotto
+   --------------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  .qg-toast, .qg-toast.is-leaving, .qg-todo input:checked + .qg-todo-box, .qg-tick, .qg-tick-value,
+  .qg-star svg, .qg-star::after, .qg-ring, .qg-greeting-swap, .qg-count, .qg-live::after,
+  .qg-ring.is-over::before, .qg-ring.is-over::after, .qg-burst i, .qg-plus { animation: none !important; }
+  .qg-ring.is-over::before, .qg-burst, .qg-plus { display: none; }
+  .qg-ring.is-over::after { box-shadow: 0 0 12px 2px color-mix(in srgb, var(--qg-warning) 35%, transparent); }
+  .qg-toast.is-leaving { opacity: 0; }
+  .qg-todo-box, .qg-todo-box path, .qg-todo-text, .qg-collapse, .qg-swipe-row, .qg-ring .qg-ring-bar,
+  .qg-expand summary svg, .qg-expand-body, .qg-segment::before { transition: none !important; }
+  ::view-transition-new(root) { animation: none; }
+}

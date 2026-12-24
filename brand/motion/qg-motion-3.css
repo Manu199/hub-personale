@@ -1,0 +1,127 @@
+/* =========================================================
+   QG · Animazioni, terza serie
+   Richiede qg-theme.css, qg-motion.css e qg-motion-2.css.
+   ========================================================= */
+
+/* ---------------------------------------------------------
+   25. PULSANTE SALVA CHE CAMBIA STATO
+   <button class="qg-btn-save" data-state="idle|loading|done|error">
+     <span class="qg-btn-label">Salva</span>
+     <span class="qg-saving" aria-hidden="true"><i></i><i></i><i></i></span>
+     <svg class="qg-btn-icon qg-btn-ok" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+     <svg class="qg-btn-icon qg-btn-ko" viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17"/></svg>
+   </button>
+   In caricamento compaiono le tre barrette; salvato diventa verde con la spunta;
+   errore diventa rosso, trema e mostra la X.
+   --------------------------------------------------------- */
+.qg-btn-save { position: relative; display: inline-grid; place-items: center; min-width: 120px; min-height: 44px; padding: 0 20px; border: 0; border-radius: 12px; background: var(--qg-primary); color: var(--qg-on-primary); font: inherit; font-weight: 600; cursor: pointer; transition: background .3s, transform .15s; }
+.qg-btn-save:active { transform: scale(.97); }
+.qg-btn-save > * { grid-area: 1 / 1; transition: opacity .2s, transform .25s var(--qg-ease); }
+.qg-btn-save .qg-saving, .qg-btn-save .qg-btn-icon { opacity: 0; transform: scale(.6); }
+.qg-btn-save .qg-saving i { background: var(--qg-on-primary) !important; }
+.qg-btn-icon { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.qg-btn-icon path { stroke-dasharray: 30; stroke-dashoffset: 30; }
+.qg-btn-save[data-state="loading"] { cursor: progress; }
+.qg-btn-save[data-state="loading"] .qg-btn-label,
+.qg-btn-save[data-state="done"] .qg-btn-label,
+.qg-btn-save[data-state="error"] .qg-btn-label { opacity: 0; transform: translateY(-40%); }
+.qg-btn-save[data-state="loading"] .qg-saving { opacity: 1; transform: none; }
+.qg-btn-save[data-state="done"] { background: var(--qg-success); animation: qg-pop .4s var(--qg-bounce); }
+.qg-btn-save[data-state="done"] .qg-btn-ok { opacity: 1; transform: none; }
+.qg-btn-save[data-state="done"] .qg-btn-ok path { animation: qg-draw .35s var(--qg-ease) .1s forwards; }
+.qg-btn-save[data-state="error"] { background: var(--qg-danger); animation: qg-shake .45s var(--qg-ease); }
+.qg-btn-save[data-state="error"] .qg-btn-ko { opacity: 1; transform: none; }
+.qg-btn-save[data-state="error"] .qg-btn-ko path { animation: qg-draw .3s var(--qg-ease) .1s forwards; }
+
+/* ---------------------------------------------------------
+   26. CAMPO NON VALIDO (password sbagliata, data mancante):
+   il campo trema, il bordo diventa rosso e il messaggio scende.
+   <div class="qg-field is-invalid"><input …><p class="qg-field-msg">…</p></div>
+   --------------------------------------------------------- */
+.qg-field { display: grid; gap: 6px; }
+.qg-field input { min-height: 48px; padding: 0 14px; border-radius: 12px; border: 1.5px solid var(--qg-border); background: var(--qg-surface); color: var(--qg-text); font: inherit; font-size: 16px; transition: border-color .2s, box-shadow .2s; }
+.qg-field input:focus { outline: none; border-color: var(--qg-primary); box-shadow: 0 0 0 3px color-mix(in srgb, var(--qg-primary) 25%, transparent); }
+.qg-field-msg { display: grid; grid-template-rows: 0fr; margin: 0; color: var(--qg-danger); font-size: 14px; font-weight: 500; transition: grid-template-rows .25s var(--qg-ease); }
+.qg-field-msg > span { overflow: hidden; }
+.qg-field.is-invalid input { border-color: var(--qg-danger); box-shadow: 0 0 0 3px color-mix(in srgb, var(--qg-danger) 20%, transparent); animation: qg-shake .45s var(--qg-ease); }
+.qg-field.is-invalid .qg-field-msg { grid-template-rows: 1fr; }
+
+/* ---------------------------------------------------------
+   27. BADGE NOTIFICHE: il numero rosso salta quando cambia.
+   <span class="qg-badge">3</span>  +  .is-bump per un attimo
+   --------------------------------------------------------- */
+.qg-badge { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; background: var(--qg-danger); color: var(--qg-on-primary); font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; box-shadow: 0 0 0 2px var(--qg-surface); }
+.qg-badge.is-bump { animation: qg-badge-bump .5s var(--qg-bounce); }
+.qg-badge[data-count="0"] { transform: scale(0); transition: transform .2s; }
+@keyframes qg-badge-bump { 0% { transform: scale(1); } 30% { transform: scale(1.45) translateY(-3px); } 100% { transform: none; } }
+
+/* ---------------------------------------------------------
+   28. COPIATO: sopra il pulsante compare per un attimo "Copiato" con la spunta verde.
+   <span class="qg-copy-wrap"><button>…</button><span class="qg-copied" role="status">…</span></span> + .is-shown
+   --------------------------------------------------------- */
+.qg-copy-wrap { position: relative; display: inline-block; }
+.qg-copied { position: absolute; left: 50%; bottom: calc(100% + 8px); display: flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 9px; background: var(--qg-text); color: var(--qg-bg); font-size: 13px; font-weight: 600; white-space: nowrap; pointer-events: none; opacity: 0; transform: translate(-50%, 6px) scale(.9); }
+.qg-copied svg { width: 14px; height: 14px; fill: none; stroke: var(--qg-success); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; filter: brightness(1.4); }
+.qg-copied.is-shown { animation: qg-copied 1.6s var(--qg-ease) forwards; }
+@keyframes qg-copied { 0% { opacity: 0; transform: translate(-50%, 6px) scale(.9); } 15%, 75% { opacity: 1; transform: translate(-50%, 0) scale(1); } 100% { opacity: 0; transform: translate(-50%, -4px) scale(.96); } }
+
+/* ---------------------------------------------------------
+   29. FIAMMA DELLA SERIE ("12 giorni di fila"): tremola di continuo.
+   Spenta (.is-out) quando la serie si interrompe.
+   --------------------------------------------------------- */
+.qg-flame { width: 34px; height: 42px; transform-origin: 50% 100%; animation: qg-flicker 1.6s ease-in-out infinite; }
+.qg-flame .f-out { fill: var(--qg-warning); }
+.qg-flame .f-in { fill: color-mix(in srgb, var(--qg-warning) 35%, #fff); transform-origin: 50% 100%; animation: qg-flicker-in 1.1s ease-in-out infinite; }
+.qg-flame.is-out { animation: none; filter: grayscale(1); opacity: .45; }
+.qg-flame.is-out .f-in { animation: none; }
+@keyframes qg-flicker { 0%, 100% { transform: scale(1) skewX(0); } 25% { transform: scale(1.04, .97) skewX(-2deg); } 50% { transform: scale(.97, 1.04) skewX(2deg); } 75% { transform: scale(1.02, .99) skewX(-1deg); } }
+@keyframes qg-flicker-in { 0%, 100% { transform: scale(1); } 50% { transform: scale(.85, 1.08); } }
+
+/* ---------------------------------------------------------
+   30. RICERCA RAPIDA (Ctrl+K): la finestra si apre leggermente ingrandendosi,
+   i risultati entrano a cascata e la barra di selezione scivola con le frecce.
+   --------------------------------------------------------- */
+.qg-palette-backdrop { position: fixed; inset: 0; z-index: 70; background: rgba(3, 10, 11, .45); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); animation: qg-fade-in .2s ease-out; }
+.qg-palette { position: fixed; z-index: 71; left: 50%; top: 12vh; width: min(92vw, 560px); transform: translateX(-50%); background: var(--qg-surface); border: 1px solid var(--qg-border); border-radius: 18px; box-shadow: 0 24px 60px rgba(0, 0, 0, .3); overflow: hidden; animation: qg-palette-in .28s var(--qg-ease); }
+.qg-palette.is-leaving, .qg-palette-backdrop.is-leaving { animation: qg-fade-out .15s ease-in forwards; }
+.qg-palette input { width: 100%; min-height: 56px; padding: 0 18px; border: 0; border-bottom: 1px solid var(--qg-border); background: none; color: var(--qg-text); font: inherit; font-size: 17px; outline: none; }
+.qg-palette ul { position: relative; list-style: none; margin: 0; padding: 6px; max-height: 50vh; overflow: auto; }
+.qg-palette li { position: relative; z-index: 1; display: flex; justify-content: space-between; gap: 10px; padding: 12px 14px; border-radius: 10px; cursor: pointer; animation: qg-fade-up .3s var(--qg-ease) both; }
+.qg-palette li small { color: var(--qg-text-muted); }
+.qg-palette-sel { position: absolute; left: 6px; right: 6px; height: 46px; top: calc(6px + var(--sel, 0) * 46px); border-radius: 10px; background: var(--qg-primary-soft); transition: top .2s var(--qg-ease); }
+@keyframes qg-palette-in { from { opacity: 0; transform: translateX(-50%) translateY(-8px) scale(.96); } to { opacity: 1; transform: translateX(-50%); } }
+@keyframes qg-fade-in  { from { opacity: 0; } }
+@keyframes qg-fade-out { to { opacity: 0; } }
+
+/* ---------------------------------------------------------
+   31. CORIANDOLI DEL TRAGUARDO (obiettivo del mese, serie da record):
+   creati da qgConfetti(); pezzi nei colori del logo che cadono ruotando.
+   --------------------------------------------------------- */
+.qg-confetti { position: fixed; inset: 0; pointer-events: none; z-index: 9995; overflow: hidden; }
+.qg-confetti i { position: absolute; top: 0; left: 0; width: 8px; height: 12px; border-radius: 2px; background: var(--c); animation: qg-confetti var(--t, 1.6s) cubic-bezier(.2, .6, .4, 1) forwards; }
+@keyframes qg-confetti {
+  0%   { opacity: 1; transform: translate(var(--x0), var(--y0)) rotate(0); }
+  25%  { transform: translate(calc(var(--x0) + var(--dx) * .5), calc(var(--y0) - var(--up))) rotate(calc(var(--r) * .3)); }
+  100% { opacity: 0; transform: translate(calc(var(--x0) + var(--dx)), calc(var(--y0) + var(--down))) rotate(var(--r)); }
+}
+
+/* ---------------------------------------------------------
+   32. ANNULLA (dopo un'eliminazione): la barra sale dal basso,
+   una linea si accorcia per il tempo rimasto; al tocco su "Annulla" torna giù.
+   --------------------------------------------------------- */
+.qg-undo { position: fixed; left: 50%; bottom: calc(84px + env(safe-area-inset-bottom)); z-index: 9989; width: min(92vw, 420px); transform: translateX(-50%); display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 10px 10px 16px; border-radius: 14px; background: var(--qg-text); color: var(--qg-bg); box-shadow: 0 12px 30px rgba(0, 0, 0, .25); overflow: hidden; animation: qg-undo-in .4s var(--qg-bounce); }
+.qg-undo button { min-height: 40px; padding: 0 14px; border: 0; border-radius: 10px; background: none; color: var(--qg-layer-top); font: inherit; font-weight: 700; cursor: pointer; }
+.qg-undo::after { content: ""; position: absolute; left: 0; bottom: 0; height: 3px; width: 100%; background: var(--qg-layer-top); transform-origin: left; animation: qg-undo-time var(--t, 5s) linear forwards; }
+.qg-undo.is-leaving { animation: qg-undo-out .25s var(--qg-ease) forwards; }
+@keyframes qg-undo-in   { from { opacity: 0; transform: translate(-50%, 120%); } to { opacity: 1; transform: translateX(-50%); } }
+@keyframes qg-undo-out  { to { opacity: 0; transform: translate(-50%, 60%); } }
+@keyframes qg-undo-time { to { transform: scaleX(0); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .qg-btn-save, .qg-btn-save *, .qg-field input, .qg-badge, .qg-copied.is-shown, .qg-flame, .qg-flame .f-in,
+  .qg-palette, .qg-palette-backdrop, .qg-palette li, .qg-undo, .qg-undo.is-leaving { animation: none !important; transition: none !important; }
+  .qg-btn-icon path { stroke-dashoffset: 0; }
+  .qg-copied.is-shown { opacity: 1; transform: translate(-50%, 0); }
+  .qg-confetti { display: none; }
+  .qg-undo.is-leaving { opacity: 0; }
+}

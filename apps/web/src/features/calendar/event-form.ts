@@ -93,7 +93,15 @@ export function newEventForm(
   };
 }
 
-export class FormProblem extends Error {}
+export class FormProblem extends Error {
+  constructor(
+    message: string,
+    /** Where the mistake is. */
+    public readonly field: 'start' | 'end' | 'repeat',
+  ) {
+    super(message);
+  }
+}
 
 /** Converts the form into the API's timing and rule; throws FormProblem with an Italian message. */
 export function formToApi(values: EventFormValues): {
@@ -106,15 +114,17 @@ export function formToApi(values: EventFormValues): {
   let end: string;
   if (values.allDay) {
     if (values.endDate < values.startDate) {
-      throw new FormProblem('La data di fine deve essere uguale o successiva all’inizio.');
+      throw new FormProblem('La data di fine deve essere uguale o successiva all’inizio.', 'end');
     }
     start = values.startDate;
     end = addDays(values.endDate, 1);
   } else {
     const startIso = fromRomeInputValue(`${values.startDate}T${values.startTime}`);
     const endIso = fromRomeInputValue(`${values.endDate}T${values.endTime}`);
-    if (startIso === null || endIso === null) throw new FormProblem('Completa data e ora.');
-    if (endIso < startIso) throw new FormProblem('La fine deve essere dopo l’inizio.');
+    if (startIso === null || endIso === null) {
+      throw new FormProblem('Completa data e ora.', startIso === null ? 'start' : 'end');
+    }
+    if (endIso < startIso) throw new FormProblem('La fine deve essere dopo l’inizio.', 'end');
     start = startIso;
     end = endIso;
   }
@@ -123,7 +133,7 @@ export function formToApi(values: EventFormValues): {
   if (recurrence.mode === 'custom') rrule = recurrence.rrule;
   if (recurrence.mode === 'spec') {
     if (recurrence.spec.end.kind === 'until' && recurrence.spec.end.date < values.startDate) {
-      throw new FormProblem('La ripetizione deve finire dopo l’inizio dell’evento.');
+      throw new FormProblem('La ripetizione deve finire dopo l’inizio dell’evento.', 'repeat');
     }
     rrule = buildRecurrence(recurrence.spec, values.startDate);
   }

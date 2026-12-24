@@ -1,18 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { Download, Eye, Lock, Paperclip, Plus, Trash2 } from 'lucide-react';
-import { useRef, useState } from 'react';
-import { toast } from 'sonner';
-import type { Attachment } from '@qg/shared';
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@/components/ui/alert-dialog';
+import { useRef } from 'react';
 import { Button } from '@/components/ui/button';
 import {
   attachmentUrl,
@@ -21,10 +9,11 @@ import {
   useDeleteAttachment,
   useDriveStatus,
 } from '@/features/drive/api';
+import { QGCollapse } from '@/components/qg-rows';
+import { deleteWithUndo, usePendingDeletes } from '@/lib/undo';
 import { FileIcon } from '@/features/drive/file-icon';
 import { previewKind } from '@/features/drive/file-types';
 import { uploadManager, useUploads } from '@/features/drive/upload-manager';
-import { errorMessage } from '@/lib/api';
 import { formatBytes } from '@/lib/format';
 
 /**
@@ -38,7 +27,7 @@ export function AttachmentsSection({ entryUid, locked }: { entryUid: string; loc
   const uploads = useUploads().filter((item) => item.entryUid === entryUid);
   const queryClient = useQueryClient();
   const input = useRef<HTMLInputElement>(null);
-  const [deleting, setDeleting] = useState<Attachment | null>(null);
+  const deleting = usePendingDeletes();
   const configured = status.data?.configured === true;
   const list = attachments.data ?? [];
   if (!configured && list.length === 0) return null;
@@ -94,7 +83,12 @@ export function AttachmentsSection({ entryUid, locked }: { entryUid: string; loc
           {list.map((attachment) => {
             const viewable = !locked && previewKind(attachment.mime) !== null;
             return (
-              <li key={attachment.id} className="flex items-center gap-3 px-3 py-2">
+              <QGCollapse
+                as="li"
+                key={attachment.id}
+                closed={deleting.has(`attachment:${String(attachment.id)}`)}
+                className="flex items-center gap-3 px-3 py-2"
+              >
                 <FileIcon
                   entry={{ kind: 'file', mime: attachment.mime }}
                   className="size-4 shrink-0 text-muted-foreground"
@@ -136,40 +130,22 @@ export function AttachmentsSection({ entryUid, locked }: { entryUid: string; loc
                     size="icon"
                     className="text-destructive hover:text-destructive"
                     aria-label={`Elimina ${attachment.fileName}`}
-                    onClick={() => setDeleting(attachment)}
+                    onClick={() =>
+                      void deleteWithUndo(
+                        `attachment:${String(attachment.id)}`,
+                        `«${attachment.fileName}» eliminato.`,
+                        () => remove.mutateAsync(attachment.id),
+                      )
+                    }
                   >
                     <Trash2 aria-hidden />
                   </Button>
                 )}
-              </li>
+              </QGCollapse>
             );
           })}
         </ul>
       )}
-      <AlertDialog open={deleting !== null} onOpenChange={(open) => !open && setDeleting(null)}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Eliminare «{deleting?.fileName}»?</AlertDialogTitle>
-            <AlertDialogDescription>
-              Il file viene tolto dalla voce e messo nel cestino di Nextcloud.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Annulla</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={() => {
-                if (!deleting) return;
-                remove.mutate(deleting.id, {
-                  onSuccess: () => toast.success('Allegato eliminato.'),
-                  onError: (error) => toast.error(errorMessage(error)),
-                });
-              }}
-            >
-              Elimina
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
     </section>
   );
 }

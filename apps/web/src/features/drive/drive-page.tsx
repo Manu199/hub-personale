@@ -21,16 +21,6 @@ import { toast } from 'sonner';
 import { normalizeDrivePath, parentOf, type DriveEntry, type DriveStatus } from '@qg/shared';
 import { QueryState } from '@/components/query-state';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
@@ -39,8 +29,10 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { errorMessage } from '@/lib/api';
+import { useAfterSaved } from '@/lib/use-after-saved';
 import { formatBytes, formatRelative } from '@/lib/format';
+import { deleteWithUndo, usePendingDeletes } from '@/lib/undo';
+import { QGCollapse } from '@/components/qg-rows';
 import { cn } from '@/lib/utils';
 import {
   fileUrl,
@@ -65,7 +57,6 @@ type Dialog =
   | { kind: 'rename'; entry: DriveEntry }
   | { kind: 'move'; entry: DriveEntry }
   | { kind: 'share'; entry: DriveEntry }
-  | { kind: 'delete'; entry: DriveEntry }
   | { kind: 'preview'; entry: DriveEntry }
   | { kind: 'quick-folders' };
 
@@ -77,6 +68,8 @@ export function DrivePage() {
   const list = useDriveList(path, ready);
   const [dialog, setDialog] = useState<Dialog | null>(null);
   const [dragging, setDragging] = useState(false);
+  const remove = useDeleteItem();
+  const deleting = usePendingDeletes();
   const fileInput = useRef<HTMLInputElement>(null);
   const queryClient = useQueryClient();
 
@@ -188,6 +181,15 @@ export function DrivePage() {
                               : window.location.assign(fileUrl(entry.path))
                       }
                       onAction={(kind) => setDialog({ kind, entry })}
+                      deleting={deleting.has(`file:${entry.path}`)}
+                      onDelete={() =>
+                        // It can still be restored from Nextcloud afterwards.
+                        void deleteWithUndo(
+                          `file:${entry.path}`,
+                          `«${entry.name}» va nel cestino di Nextcloud.`,
+                          () => remove.mutateAsync(entry.path),
+                        )
+                      }
                     />
                   ))}
                 </ul>
@@ -352,15 +354,19 @@ function EntryRow({
   entry,
   onOpen,
   onAction,
+  onDelete,
+  deleting,
 }: {
   entry: DriveEntry;
   onOpen: () => void;
-  onAction: (kind: 'rename' | 'move' | 'share' | 'delete' | 'preview') => void;
+  onAction: (kind: 'rename' | 'move' | 'share' | 'preview') => void;
+  onDelete: () => void;
+  deleting: boolean;
 }) {
   const [thumbFailed, setThumbFailed] = useState(false);
   const canPreview = entry.kind === 'file' && previewKind(entry.mime) !== null;
   return (
-    <li className="qg-row flex items-center gap-3 px-3 py-2">
+    <QGCollapse as="li" closed={deleting} className="qg-row flex items-center gap-3 px-3 py-2">
       <button
         type="button"
         onClick={onOpen}
@@ -429,13 +435,13 @@ function EntryRow({
             Condividi
           </DropdownMenuItem>
           <DropdownMenuSeparator />
-          <DropdownMenuItem variant="destructive" onSelect={() => onAction('delete')}>
+          <DropdownMenuItem variant="destructive" onSelect={onDelete}>
             <Trash2 aria-hidden />
             Elimina
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
-    </li>
+    </QGCollapse>
   );
 }
 
@@ -450,9 +456,9 @@ function Dialogs({
   onClose: () => void;
   onOpen: (path: string) => void;
 }) {
+  const afterSaved = useAfterSaved();
   const createFolder = useCreateFolder();
   const move = useMoveItem();
-  const remove = useDeleteItem();
   if (!dialog) return null;
   switch (dialog.kind) {
     case 'new-folder':
@@ -461,8 +467,7 @@ function Dialogs({
           title="Nuova cartella"
           label="Nome della cartella"
           initial=""
-          pending={createFolder.isPending}
-          error={createFolder.error}
+          mutation={createFolder}
           onClose={onClose}
           onSubmit={(name) =>
             createFolder.mutate(
@@ -470,8 +475,10 @@ function Dialogs({
               {
                 onSuccess: (folder) => {
                   toast.success('Cartella creata.');
-                  onClose();
-                  onOpen(folder.path);
+                  afterSaved(() => {
+                    onClose();
+                    onOpen(folder.path);
+                  });
                 },
               },
             )
@@ -484,8 +491,7 @@ function Dialogs({
           title="Rinomina"
           label="Nuovo nome"
           initial={dialog.entry.name}
-          pending={move.isPending}
-          error={move.error}
+          mutation={move}
           onClose={onClose}
           onSubmit={(name) =>
             move.mutate(
@@ -493,7 +499,7 @@ function Dialogs({
               {
                 onSuccess: () => {
                   toast.success('Rinominato.');
-                  onClose();
+                  afterSaved(onClose);
                 },
               },
             )
@@ -526,34 +532,5 @@ function Dialogs({
       return <PreviewDialog entry={dialog.entry} onClose={onClose} />;
     case 'quick-folders':
       return <QuickFoldersDialog current={path} onClose={onClose} />;
-    case 'delete':
-      return (
-        <AlertDialog open onOpenChange={(open) => !open && onClose()}>
-          <AlertDialogContent>
-            <AlertDialogHeader>
-              <AlertDialogTitle>Eliminare «{dialog.entry.name}»?</AlertDialogTitle>
-              <AlertDialogDescription>
-                {dialog.entry.kind === 'folder'
-                  ? 'La cartella e tutto il suo contenuto finiscono'
-                  : 'Il file finisce'}{' '}
-                nel cestino di Nextcloud, da dove puoi ancora ripristinarlo.
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogCancel>Annulla</AlertDialogCancel>
-              <AlertDialogAction
-                onClick={() =>
-                  remove.mutate(dialog.entry.path, {
-                    onSuccess: () => toast.success('Spostato nel cestino di Nextcloud.'),
-                    onError: (error) => toast.error(errorMessage(error)),
-                  })
-                }
-              >
-                Elimina
-              </AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
-      );
   }
 }

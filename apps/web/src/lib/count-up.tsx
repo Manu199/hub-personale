@@ -1,6 +1,5 @@
-import * as m from 'motion/react-m';
 import { useEffect, useRef } from 'react';
-import { cn } from './utils';
+import { qgReplay } from './qg-motion';
 
 /** No counting in tests, under Playwright, or with "reduce motion" on: the final value at once. */
 function still(): boolean {
@@ -49,6 +48,8 @@ export function CountUp({
       const eased = 1 - (1 - progress) ** 3;
       node.textContent = formatRef.current(from + (value - from) * eased);
       if (progress < 1) frame = requestAnimationFrame(tick);
+      // Arrived: a small beat.
+      else qgReplay(node, 'is-done');
     };
     frame = requestAnimationFrame(tick);
     return () => {
@@ -57,45 +58,9 @@ export function CountUp({
     };
   }, [value, duration]);
 
-  return <span ref={element}>{format(value)}</span>;
-}
-
-/** A ring that fills up to `fraction` (0–1) when it appears, like a gauge. */
-export function ProgressRing({
-  fraction,
-  size = 44,
-  className,
-  children,
-}: {
-  fraction: number;
-  size?: number;
-  className?: string;
-  children?: React.ReactNode;
-}) {
-  const clamped = Math.max(0, Math.min(1, fraction));
   return (
-    <span
-      className={cn('relative inline-grid shrink-0 place-items-center', className)}
-      style={{ width: size, height: size }}
-    >
-      <svg viewBox="0 0 44 44" className="absolute inset-0 size-full -rotate-90" aria-hidden>
-        <circle cx="22" cy="22" r="19" fill="none" strokeWidth="4" className="stroke-muted" />
-        {clamped > 0 && (
-          <m.circle
-            cx="22"
-            cy="22"
-            r="19"
-            fill="none"
-            strokeWidth="4"
-            strokeLinecap="round"
-            className="stroke-primary"
-            initial={{ pathLength: 0 }}
-            animate={{ pathLength: clamped }}
-            transition={{ duration: still() ? 0 : 1, ease: [0.22, 1, 0.36, 1], delay: 0.2 }}
-          />
-        )}
-      </svg>
-      {children}
+    <span ref={element} className="qg-count">
+      {format(value)}
     </span>
   );
 }

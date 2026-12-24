@@ -21,6 +21,7 @@ import { EntryCardsSection } from '@/features/review/entry-cards-section';
 import { AttachmentsSection } from './attachments-section';
 import { errorMessage } from '@/lib/api';
 import { formatDateTime, formatLongDate, formatTime } from '@/lib/format';
+import { offerUndo } from '@/lib/undo';
 import { useCategories, useEntry, useEntryAction } from './api';
 import { CategoryIcon } from './category-icon';
 import { EntryFlags } from './entry-card';
@@ -52,7 +53,9 @@ function EntryView({ entry }: { entry: EntryDetail }) {
       { id: entry.id, action: kind },
       {
         onSuccess: () => {
-          toast.success(message);
+          if (kind === 'trash') {
+            void offerUndo(message, () => action.mutateAsync({ id: entry.id, action: 'restore' }));
+          } else toast.success(message);
           after?.();
         },
         onError: (error) => toast.error(errorMessage(error)),

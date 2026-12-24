@@ -8,9 +8,12 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
 <link rel="stylesheet" href="../code/qg-theme.css">
 <link rel="stylesheet" href="qg-motion.css">
+<link rel="stylesheet" href="qg-motion-2.css">
+<link rel="stylesheet" href="qg-motion-3.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500&family=Geist:wght@400;500;600&display=swap">
 <style>
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--qg-bg);color:var(--qg-text);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+body{margin:0;background:var(--qg-bg);color:var(--qg-text);font:16px/1.55 Geist,Inter,system-ui,sans-serif;overflow-x:clip}
 button{font:inherit;font-size:15px;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--qg-border);background:var(--qg-surface);color:var(--qg-text);cursor:pointer}
 button:hover{border-color:var(--qg-primary)}
 button:focus-visible,input:focus-visible{outline:3px solid var(--qg-focus);outline-offset:2px}
@@ -28,7 +31,7 @@ code{font:13px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--
 </style>
 <header class="hero">
 <div><h1>Animazioni di QG</h1>
-<p>Dodici movimenti costruiti con i tre livelli del logo, pronti da usare nel sito. Sono tutti in CSS puro, seguono il tema chiaro o scuro e si fermano se nel sistema è attivo "riduci movimento".</p></div>
+<p>Trentadue movimenti costruiti con i tre livelli del logo, pronti da usare nel sito. Sono tutti in CSS puro, seguono il tema chiaro o scuro e si fermano se nel sistema è attivo "riduci movimento".</p></div>
 <div class="heroart"><svg class="qg-mark qg-refresh" width="185" height="170" viewBox="0 0 248 228" role="img" aria-label="Logo QG che ruota"><rect class="qg-l-bot" x="0" y="0" width="230" height="70" rx="35"/><rect class="qg-l-mid" x="0" y="0" width="230" height="70" rx="35"/><rect class="qg-l-top" x="0" y="0" width="230" height="70" rx="35"/></svg></div>
 </header>
 <style>
@@ -87,12 +90,12 @@ input[type=range]{accent-color:var(--qg-primary);width:150px;height:44px}
 </div>
 </article><article id="success">
 <div class="stage"><div class="row" id="success"><svg class="qg-mark " width="70" height="64" viewBox="0 0 248 228" role="img" aria-label="Logo QG animato"><rect class="qg-l-bot" x="18" y="158" width="230" height="70" rx="35"/><rect class="qg-l-mid" x="9" y="79" width="230" height="70" rx="35"/><rect class="qg-l-top" x="0" y="0" width="230" height="70" rx="35"/></svg><svg class="qg-check" width="40" height="40" viewBox="0 0 40 40" aria-hidden="true"><path d="M8 21 l8 8 l16 -18"/></svg></div></div>
-<div class="meta"><h3>Salvato</h3><p>Il livello alto cade sulla pila, la pila rimbalza e compare la spunta. Dopo un salvataggio o un upload riuscito.</p>
+<div class="meta"><h3>Salvato</h3><p>Il livello alto cade sulla pila, il logo si illumina di verde e compare un badge verde con la spunta. Dopo un salvataggio o un upload riuscito.</p>
 <p class="code"><code>.qg-success</code><code>&lt;QGSuccess /&gt;</code></p>
 <div class="ctls"><button data-replay="success">Riproduci</button></div></div>
 </article><article id="error">
-<div class="stage"><div id="error"><svg class="qg-mark " width="70" height="64" viewBox="0 0 248 228" role="img" aria-label="Logo QG animato"><rect class="qg-l-bot" x="18" y="158" width="230" height="70" rx="35"/><rect class="qg-l-mid" x="9" y="79" width="230" height="70" rx="35"/><rect class="qg-l-top" x="0" y="0" width="230" height="70" rx="35"/></svg></div></div>
-<div class="meta"><h3>Errore</h3><p>Il segno trema e il livello alto si inclina in rosso. Quando Nextcloud non risponde o un salvataggio fallisce.</p>
+<div class="stage"><div class="row qg-failed" id="errorbox"><svg class="qg-mark " width="70" height="64" viewBox="0 0 248 228" role="img" aria-label="Logo QG animato"><rect class="qg-l-bot" x="18" y="158" width="230" height="70" rx="35"/><rect class="qg-l-mid" x="9" y="79" width="230" height="70" rx="35"/><rect class="qg-l-top" x="0" y="0" width="230" height="70" rx="35"/></svg><svg class="qg-xmark" width="40" height="40" viewBox="0 0 40 40" aria-hidden="true"><path d="M13 13l14 14"/><path d="M27 13L13 27"/></svg></div></div>
+<div class="meta"><h3>Errore</h3><p>Il segno trema con un alone rosso, il livello alto si inclina e compare un badge rosso con la X. Quando Nextcloud non risponde o un salvataggio fallisce.</p>
 <p class="code"><code>.qg-error</code><code>&lt;QGError /&gt;</code></p>
 <div class="ctls"><button data-replay="error">Riproduci</button></div></div>
 </article><article id="idle">
@@ -118,9 +121,250 @@ input[type=range]{accent-color:var(--qg-primary);width:150px;height:44px}
 </article>
 </main>
 <style>
+.part{max-width:1240px;margin:0 auto;padding:24px 24px 18px}
+.part h2{font-size:clamp(26px,3.5vw,34px);line-height:1.1;letter-spacing:-.01em;margin:0 0 8px;font-weight:600}
+.part p{margin:0;color:var(--qg-text-muted);max-width:60ch}
+.todos{display:grid;gap:4px;width:100%;max-width:300px}
+.todos .qg-collapse>div{background:var(--qg-surface);border-radius:12px;padding:0 12px}
+.swipes{display:grid;gap:8px;width:100%;max-width:300px}
+.swipes .qg-swipe{border:1px solid var(--qg-border)}.swipes .qg-swipe-row{padding:14px 16px;cursor:grab;user-select:none}
+.swipes .qg-swipe-row small{display:block;color:var(--qg-text-muted);font-size:13px}
+.quote{display:grid;gap:6px;font-variant-numeric:tabular-nums;width:100%;max-width:300px;background:var(--qg-surface);border-radius:14px;padding:14px 16px}
+.quote .r{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.quote b{font-weight:600}.quote .pct{font-weight:600}
+.pct.up{color:var(--qg-success)}.pct.down{color:var(--qg-danger)}
+.livebox{display:grid;gap:12px;font-size:15px}.livebox span{display:flex;align-items:center;gap:10px}
+.rings{display:flex;gap:28px;align-items:center;flex-wrap:wrap;justify-content:center}
+button.mini{min-height:44px;padding:0 14px;font-size:14px;font-weight:600}
+.ringcol{display:grid;justify-items:center;gap:6px;font-size:13px;color:var(--qg-text-muted)}
+.exp{width:100%;max-width:320px}
+.exp p{margin:0;color:var(--qg-text-muted);font-size:14px}
+.themepick{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.themepick button{display:flex;align-items:center;gap:8px}
+.themepick i{width:14px;height:14px;border-radius:50%;border:1px solid var(--qg-border)}
+.seg{width:100%;max-width:320px;display:grid;gap:14px}
+.seg p{margin:0;text-align:center;color:var(--qg-text-muted);font-size:14px}
+.greetbox{display:grid;justify-items:center;gap:6px}
+.greetbox .g{font-family:"Fraunces",Georgia,serif;font-weight:500;font-size:40px;line-height:1.05}
+.stats{display:flex;gap:28px;justify-content:center;flex-wrap:wrap;text-align:center}
+.stats .qg-count{font-size:34px;font-weight:600;letter-spacing:-.02em}
+.stats small{display:block;color:var(--qg-text-muted);font-size:13px}
+</style>
+<section class="part" id="serie2">
+<h2>Seconda serie</h2>
+<p>Dodici animazioni per i momenti di tutti i giorni: spuntare una to-do, archiviare con uno swipe, vedere un prezzo che si aggiorna, completare un'abitudine, cambiare tema.</p>
+</section>
+<main>
+<article id="toast"><div class="stage"><div class="col"><button id="toastgo">Mostra notifica</button><p class="muted">La notifica scende dall'alto</p></div></div>
+<div class="meta"><h3>Notifica</h3><p>Scende con un piccolo rimbalzo e se ne va da sola. Per "Voce salvata", "File caricato", promemoria.</p><p class="code"><code>.qg-toast</code><code>qgToast(text)</code></p></div></article>
+
+<article id="todo"><div class="stage"><div class="todos" id="todos"></div></div>
+<div class="meta"><h3>To-do completata</h3><p>La casella fa un "pop", la spunta si disegna e il testo viene barrato. Poi la riga si chiude.</p><p class="code"><code>.qg-todo</code><code>.qg-collapse</code><code>qgCollapse()</code></p><div class="ctls"><button id="todoreset">Ripristina</button></div></div></article>
+
+<article id="swipe"><div class="stage"><div class="swipes" id="swipes"></div></div>
+<div class="meta"><h3>Scorri per archiviare</h3><p>Trascina una riga verso sinistra: sotto compare l'azione, oltre la soglia l'icona si ingrandisce e la riga se ne va.</p><p class="code"><code>.qg-swipe</code><code>qgSwipeToArchive()</code></p><div class="ctls"><button id="swipereset">Ripristina</button></div></div></article>
+
+<article id="tick"><div class="stage"><div class="quote">
+<div class="r"><b>ENI.MI</b><span class="qg-tick" id="t1"><span class="qg-tick-value">14,82 €</span></span><span class="pct up" id="p1">+1,24%</span></div>
+<div class="r"><b>AAPL</b><span class="qg-tick" id="t2"><span class="qg-tick-value">$231,40</span></span><span class="pct down" id="p2">−0,38%</span></div>
+</div></div>
+<div class="meta"><h3>Prezzo che cambia</h3><p>Lampo verde o rosso dietro al valore e il numero nuovo che scorre dalla direzione giusta. Nella demo i prezzi cambiano da soli ogni 2 secondi.</p><p class="code"><code>.qg-tick</code><code>qgTick()</code></p></div></article>
+
+<article id="live"><div class="stage"><div class="livebox"><span><i class="qg-live" aria-hidden="true"></i>Tempo reale · Finnhub</span><span><i class="qg-live is-delayed" aria-hidden="true"></i>Ritardato 15 min · Borsa Italiana</span></div></div>
+<div class="meta"><h3>Indicatore live</h3><p>Il puntino pulsa quando i dati sono in tempo reale; è grigio e fermo quando sono ritardati.</p><p class="code"><code>.qg-live</code><code>.is-delayed</code></p></div></article>
+
+<article id="star"><div class="stage"><div class="row"><button class="qg-star" id="stargo" aria-pressed="false" aria-label="Segna come importante"><svg viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z"/></svg></button><span class="muted">Tocca la stella</span></div></div>
+<div class="meta"><h3>Importante / preferito</h3><p>La stella si accende con un piccolo scoppio. Per il flag ⭐ del diario, i bookmark e i titoli preferiti.</p><p class="code"><code>.qg-star[aria-pressed]</code></p></div></article>
+
+<article id="ring"><div class="stage"><div class="rings">
+<div class="ringcol"><div class="qg-ring" id="ring1"><svg viewBox="0 0 72 72" aria-hidden="true"><circle class="qg-ring-track" cx="36" cy="36" r="30" pathLength="100"/><circle class="qg-ring-bar" cx="36" cy="36" r="30" pathLength="100"/><circle class="qg-ring-over" cx="36" cy="36" r="35" pathLength="100"/></svg><span class="qg-ring-label"></span></div><span id="ring1c">Acqua · obiettivo 5</span><button class="mini" data-ring="1">+1</button></div>
+<div class="ringcol"><div class="qg-ring" id="ring2"><svg viewBox="0 0 72 72" aria-hidden="true"><circle class="qg-ring-track" cx="36" cy="36" r="30" pathLength="100"/><circle class="qg-ring-bar" cx="36" cy="36" r="30" pathLength="100"/><circle class="qg-ring-over" cx="36" cy="36" r="35" pathLength="100"/></svg><span class="qg-ring-label"></span></div><span id="ring2c">Studio · obiettivo 3</span><button class="mini" data-ring="2">+1</button></div>
+</div></div>
+<div class="meta"><h3>Abitudine</h3><p>L'anello si riempie a ogni tocco; all'obiettivo diventa verde e rimbalza. <b>Oltre l'obiettivo</b> ogni tocco fa uno scoppio di coriandoli con "+1", e l'anello resta "superato": un anello dorato esterno conta gli extra, una scia dorata gira di continuo e un alone respira.</p><p class="code"><code>.qg-ring</code><code>.is-over</code><code>qgRingStep()</code></p><div class="ctls"><button id="ringreset">Azzera</button></div></div></article>
+
+<article id="expand"><div class="stage"><div class="exp">
+<details class="qg-expand" id="exp1"><summary>Dettagli portafoglio<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div class="qg-expand-body"><div><p>Valore totale, dividendi dell'anno e posizioni. Il contenuto si apre senza scatti, a qualsiasi altezza.</p></div></div></details>
+</div></div>
+<div class="meta"><h3>Scheda che si apre</h3><p>Il contenuto scende morbido e la freccia ruota. Per dettagli di eventi, voci del diario, posizioni.</p><p class="code"><code>.qg-expand</code><code>.is-open</code></p></div></article>
+
+<article id="theme"><div class="stage"><div class="themepick">
+<button data-theme-set="light"><i style="background:#F2F5F4"></i>Chiaro</button>
+<button data-theme-set="sand"><i style="background:#E3D7C1"></i>Sabbia</button>
+<button data-theme-set="dark"><i style="background:#0B1A1C"></i>Scuro</button>
+<button data-theme-set=""><i style="background:linear-gradient(90deg,#F2F5F4 50%,#0B1A1C 50%)"></i>Automatico</button>
+</div></div>
+<div class="meta"><h3>Cambio tema</h3><p>Il nuovo tema si allarga a cerchio dal punto in cui tocchi, su tutta la pagina. Prova anche Sabbia.</p><p class="code"><code>qgSetTheme(theme, event)</code></p></div></article>
+
+<article id="segment"><div class="stage"><div class="seg"><div class="qg-segment" id="seg" style="--n:3" role="group" aria-label="Vista del calendario"><button aria-pressed="true">Giorno</button><button aria-pressed="false">Settimana</button><button aria-pressed="false">Mese</button></div><p id="segtxt">Vista: Giorno</p></div></div>
+<div class="meta"><h3>Selettore a pillola</h3><p>La pillola scivola sotto l'opzione scelta. Per le viste del calendario, i periodi dei grafici, i filtri del diario.</p><p class="code"><code>.qg-segment</code><code>--i</code><code>--n</code></p></div></article>
+
+<article id="greet"><div class="stage"><div class="greetbox"><span class="qg-greeting-swap g" id="greettxt">Buonasera</span><span class="muted">Giovedì 24 dicembre</span></div></div>
+<div class="meta"><h3>Saluto che cambia</h3><p>Quando cambia la fascia del giorno il saluto sfuma e il nuovo entra dal basso. Con il font Fraunces dei saluti.</p><p class="code"><code>.qg-greeting-swap</code><code>qgSwapText()</code></p><div class="ctls"><button id="greetgo">Cambia saluto</button></div></div></article>
+
+<article id="count"><div class="stage"><div class="stats"><div><span class="qg-count" id="c1">0</span><small>giorni di fila</small></div><div><span class="qg-count" id="c2">0</span><small>voci di diario</small></div><div><span class="qg-count" id="c3">0 €</span><small>dividendi 2026</small></div></div></div>
+<div class="meta"><h3>Contatore</h3><p>I numeri contano da zero quando apri la pagina e finiscono con un battito. Per statistiche e riepiloghi.</p><p class="code"><code>.qg-count</code><code>qgCountUp()</code></p><div class="ctls"><button id="countgo">Riproduci</button></div></div></article>
+</main>
+<script type="module">
+import { qgToast, qgCollapse, qgSwipeToArchive, qgTick, qgSetTheme, qgSwapText, qgCountUp, qgReplay, qgRingStep } from "./qg-motion-2.js";
+const $ = id => document.getElementById(id);
+$('toastgo').addEventListener('click', () => qgToast(['Voce salvata nel diario','File caricato su Nextcloud','Promemoria: lezione alle 18:00'][Math.floor(Math.random()*3)]));
+
+const TODOS = ['Editare video','Preparare verifica di reti','Pagare bolletta'];
+const renderTodos = () => { $('todos').innerHTML = TODOS.map((t,i) => `<div class="qg-collapse"><div><label class="qg-todo"><input type="checkbox" id="td${i}"><span class="qg-todo-box"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2.5 7.5l3 3 6-7"/></svg></span><span class="qg-todo-text">${t}</span></label></div></div>`).join(''); };
+renderTodos();
+$('todos').addEventListener('change', e => { if (e.target.checked) qgCollapse(e.target.closest('.qg-collapse'), null, 900); });
+$('todoreset').addEventListener('click', renderTodos);
+
+const ITEMS = [['Newsletter di borsa','Archivia'],['Idea per un video','Archivia']];
+const renderSwipes = () => {
+  $('swipes').innerHTML = ITEMS.map(([t,a]) => `<div class="qg-collapse"><div><div class="qg-swipe"><div class="qg-swipe-action"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v10h14V9M10 13h4"/></svg>${a}</div><div class="qg-swipe-row">${t}<small>Trascina verso sinistra</small></div></div></div></div>`).join('');
+  document.querySelectorAll('#swipes .qg-swipe').forEach(s => qgSwipeToArchive(s, () => qgCollapse(s.closest('.qg-collapse'), null, 0)));
+};
+renderSwipes(); $('swipereset').addEventListener('click', renderSwipes);
+
+const fmt = (v, cur) => cur === '€' ? v.toFixed(2).replace('.', ',') + ' €' : '$' + v.toFixed(2).replace('.', ',');
+const stocks = [{el:'t1',p:'p1',v:14.82,b:14.64,cur:'€'},{el:'t2',p:'p2',v:231.40,b:232.28,cur:'$'}];
+setInterval(() => { for (const s of stocks) { const d = (Math.random() - .5) * s.v * .006; if (Math.abs(d) < .005) continue; s.v += d; qgTick($(s.el), fmt(s.v, s.cur), d > 0 ? 'up' : 'down'); const pct = (s.v / s.b - 1) * 100; const p = $(s.p); p.textContent = (pct >= 0 ? '+' : '−') + Math.abs(pct).toFixed(2).replace('.', ',') + '%'; p.className = 'pct ' + (pct >= 0 ? 'up' : 'down'); } }, 2000);
+
+$('stargo').addEventListener('click', e => { const b = e.currentTarget; b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') === 'true' ? 'false' : 'true'); });
+
+const rings = {1:{n:3,goal:5,name:'Acqua'},2:{n:2,goal:3,name:'Studio'}};
+const drawRing = (k) => { const r = rings[k]; qgRingStep($('ring'+k), r.n, r.goal); $('ring'+k+'c').textContent = r.n > r.goal ? `${r.name} · superato di ${r.n - r.goal}` : `${r.name} · obiettivo ${r.goal}`; };
+document.querySelectorAll('[data-ring]').forEach(b => b.addEventListener('click', () => { rings[b.dataset.ring].n++; drawRing(b.dataset.ring); }));
+$('ringreset').addEventListener('click', () => { rings[1].n = 3; rings[2].n = 2; drawRing(1); drawRing(2); });
+drawRing(1); drawRing(2);
+
+const exp = $('exp1');
+exp.querySelector('summary').addEventListener('click', e => { e.preventDefault(); if (exp.open) { exp.classList.remove('is-open'); setTimeout(() => exp.open = false, 350); } else { exp.open = true; requestAnimationFrame(() => exp.classList.add('is-open')); } });
+
+document.querySelectorAll('[data-theme-set]').forEach(b => b.addEventListener('click', e => qgSetTheme(b.dataset.themeSet || null, e)));
+
+const seg = $('seg');
+seg.querySelectorAll('button').forEach((b, i) => b.addEventListener('click', () => { seg.style.setProperty('--i', i); seg.querySelectorAll('button').forEach((x, j) => x.setAttribute('aria-pressed', j === i)); $('segtxt').textContent = 'Vista: ' + b.textContent; }));
+
+const G = ['Buongiorno','Buon pomeriggio','Buonasera','Buonanotte']; let gi = 2;
+$('greetgo').addEventListener('click', () => { gi = (gi + 1) % G.length; qgSwapText($('greettxt'), G[gi]); });
+
+const runCount = () => { qgCountUp($('c1'), 12); qgCountUp($('c2'), 47, { duration: 1100 }); qgCountUp($('c3'), 186.4, { duration: 1300, format: n => n.toFixed(2).replace('.', ',') + ' €' }); };
+const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { runCount(); io.disconnect(); } }); io.observe($('count'));
+$('countgo').addEventListener('click', runCount);
+</script>
+
+<style>
+.formbox{display:grid;gap:12px;width:100%;max-width:300px}
+.formbox label{font-size:14px;font-weight:500}
+.bell{position:relative;width:48px;height:48px;display:grid;place-items:center;border-radius:14px;background:var(--qg-surface);border:1px solid var(--qg-border)}
+.bell .qg-badge{position:absolute;top:-6px;right:-8px}
+.bell svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.streak{display:flex;align-items:center;gap:12px}
+.streak b{font-size:34px;font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.streak small{display:block;color:var(--qg-text-muted);font-size:13px}
+.goal{display:grid;justify-items:center;gap:10px;text-align:center}
+.goal strong{font-size:18px}
+.trash{display:grid;gap:8px;width:100%;max-width:300px}
+.trash .qg-collapse>div>div{display:flex;justify-content:space-between;align-items:center;background:var(--qg-surface);border:1px solid var(--qg-border);border-radius:12px;padding:6px 6px 6px 14px}
+.trash button.del{min-height:40px;padding:0 12px;font-size:14px;color:var(--qg-danger)}
+</style>
+<section class="part" id="serie3">
+<h2>Terza serie</h2>
+<p>Otto animazioni per pulsanti, moduli, notifiche e traguardi: salvataggio con verde o rosso, password sbagliata, badge, "Copiato", la fiamma della serie, la ricerca rapida, i coriandoli e "Annulla".</p>
+</section>
+<main>
+<article id="save"><div class="stage"><div class="col">
+<button class="qg-btn-save" id="saveok" data-state="idle"><span class="qg-btn-label">Salva</span><span class="qg-saving" aria-hidden="true"><i></i><i></i><i></i></span><svg class="qg-btn-icon qg-btn-ok" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><svg class="qg-btn-icon qg-btn-ko" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg></button>
+<button class="qg-btn-save" id="saveko" data-state="idle"><span class="qg-btn-label">Salva (errore)</span><span class="qg-saving" aria-hidden="true"><i></i><i></i><i></i></span><svg class="qg-btn-icon qg-btn-ok" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><svg class="qg-btn-icon qg-btn-ko" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg></button>
+</div></div>
+<div class="meta"><h3>Pulsante Salva</h3><p>Il pulsante stesso mostra cosa succede: le tre barrette mentre salva, poi <b>verde con la spunta</b> se va bene o <b>rosso con la X</b> e un tremolio se fallisce.</p><p class="code"><code>.qg-btn-save[data-state]</code><code>qgSaveButton()</code></p></div></article>
+
+<article id="field"><div class="stage"><div class="formbox"><div class="qg-field" id="pwfield"><label for="pw">Password</label><input id="pw" type="password" autocomplete="off" placeholder="Prova a premere Accedi"><p class="qg-field-msg"><span>Password non corretta</span></p></div><button id="pwgo">Accedi</button></div></div>
+<div class="meta"><h3>Campo non valido</h3><p>Il campo trema, il bordo diventa rosso e il messaggio scende sotto. Per il login e i moduli di eventi e voci.</p><p class="code"><code>.qg-field.is-invalid</code><code>qgInvalid()</code></p></div></article>
+
+<article id="badge"><div class="stage"><div class="row"><span class="bell"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0112 0v5l1.5 2h-15zM10 20a2 2 0 004 0"/></svg><span class="qg-badge" id="bdg" data-count="2">2</span></span><button id="bdgplus">+1 notifica</button><button id="bdgzero">Leggi tutte</button></div></div>
+<div class="meta"><h3>Badge notifiche</h3><p>Il numero rosso salta quando arriva qualcosa di nuovo e sparisce quando leggi tutto.</p><p class="code"><code>.qg-badge</code><code>qgBadge()</code></p></div></article>
+
+<article id="copy"><div class="stage"><span class="qg-copy-wrap" id="copywrap"><button id="copygo">Copia link del file</button><span class="qg-copied" role="status"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3 3 7-7"/></svg>Copiato</span></span></div>
+<div class="meta"><h3>Copiato</h3><p>Sopra il pulsante compare per un attimo "Copiato" con la spunta verde. Per i link di condivisione del drive.</p><p class="code"><code>.qg-copied</code><code>qgCopy()</code></p></div></article>
+
+<article id="flame"><div class="stage"><div class="streak"><svg class="qg-flame" id="flm" viewBox="0 0 34 42" aria-hidden="true"><path class="f-out" d="M17 2c2 7 11 11 11 22a11 11 0 01-22 0c0-6 3-9 5-12 0 4 2 6 4 6-2-6 0-11 2-16z"/><path class="f-in" d="M17 22c1 3 5 5 5 10a5 5 0 01-10 0c0-3 2-5 3-7 0 2 1 3 2 3-1-2-1-4 0-6z"/></svg><div><b id="streakn">12</b><small id="streakt">giorni di fila</small></div></div></div>
+<div class="meta"><h3>Fiamma della serie</h3><p>La fiamma tremola finché la serie è viva; se salti un giorno si spegne e diventa grigia.</p><p class="code"><code>.qg-flame</code><code>.is-out</code></p><div class="ctls"><button id="flamego">Spegni / riaccendi</button></div></div></article>
+
+<article id="palette"><div class="stage"><div class="col"><button id="palgo">Apri ricerca rapida</button><p class="muted">Anche con Ctrl+K · frecce e Invio</p></div></div>
+<div class="meta"><h3>Ricerca rapida</h3><p>La finestra si apre ingrandendosi appena, i risultati entrano a cascata e l'evidenziazione scivola con le frecce.</p><p class="code"><code>.qg-palette</code><code>.qg-palette-sel</code></p></div></article>
+
+<article id="confetti"><div class="stage"><div class="goal"><strong>Obiettivo di dicembre</strong><span class="muted">20 voci di diario su 20</span><button id="confgo">Festeggia</button></div></div>
+<div class="meta"><h3>Coriandoli del traguardo</h3><p>Per i momenti importanti: obiettivo del mese, serie da record. Coriandoli nei colori del logo che partono dal punto toccato.</p><p class="code"><code>qgConfetti(el)</code></p></div></article>
+
+<article id="undo"><div class="stage"><div class="trash" id="trash"></div></div>
+<div class="meta"><h3>Annulla</h3><p>Dopo un'eliminazione sale una barra con "Annulla" e una linea che si accorcia per il tempo rimasto. Se annulli, la voce torna al suo posto.</p><p class="code"><code>.qg-undo</code><code>qgUndo()</code></p><div class="ctls"><button id="trashreset">Ripristina</button></div></div></article>
+</main>
+<script type="module">
+import { qgSaveButton, qgInvalid, qgBadge, qgCopy, qgConfetti, qgUndo } from "./qg-motion-3.js";
+const $ = id => document.getElementById(id);
+const wait = ms => new Promise(r => setTimeout(r, ms));
+$('saveok').addEventListener('click', e => qgSaveButton(e.currentTarget, () => wait(1100)));
+$('saveko').addEventListener('click', e => qgSaveButton(e.currentTarget, async () => { await wait(1100); throw new Error('rete'); }));
+
+$('pwgo').addEventListener('click', () => qgInvalid($('pwfield'), 'Password non corretta'));
+$('pw').addEventListener('input', () => qgInvalid($('pwfield'), null));
+
+let n = 2; const bdg = $('bdg');
+$('bdgplus').addEventListener('click', () => qgBadge(bdg, ++n));
+$('bdgzero').addEventListener('click', () => { n = 0; qgBadge(bdg, 0); });
+
+$('copygo').addEventListener('click', () => qgCopy($('copywrap'), 'https://drive.esempio/condivisione/abc123'));
+
+$('flamego').addEventListener('click', () => { const f = $('flm'); const out = f.classList.toggle('is-out'); $('streakn').textContent = out ? '0' : '12'; $('streakt').textContent = out ? 'serie interrotta' : 'giorni di fila'; });
+
+const RES = [['Lezione di reti','Calendario'],['Cose imparate: routing statico','Diario'],['foto-vacanze.zip','Drive'],['ENI.MI','Mercati'],['Bere acqua','Abitudini'],['Impostazioni del tema','Impostazioni']];
+let pal = null, sel = 0, items = [];
+const closePal = () => { if (!pal) return; const p = pal; pal = null; p.forEach(el => { el.classList.add('is-leaving'); el.addEventListener('animationend', () => el.remove(), { once: true }); }); $('palgo').focus(); };
+const drawRes = q => {
+  items = RES.filter(([t, s]) => (t + ' ' + s).toLowerCase().includes(q.toLowerCase()));
+  sel = 0;
+  const ul = pal[1].querySelector('ul');
+  ul.innerHTML = '<span class="qg-palette-sel" aria-hidden="true"></span>' + items.map(([t, s], i) => `<li role="option" style="animation-delay:${i * 30}ms" data-i="${i}"><span></span><small></small></li>`).join('');
+  ul.querySelectorAll('li').forEach((li, i) => { li.firstChild.textContent = items[i][0]; li.lastChild.textContent = items[i][1]; });
+  ul.style.setProperty('--sel', 0);
+  ul.querySelector('.qg-palette-sel').style.display = items.length ? '' : 'none';
+};
+const openPal = () => {
+  if (pal) return;
+  const bd = document.createElement('div'); bd.className = 'qg-palette-backdrop';
+  const p = document.createElement('div'); p.className = 'qg-palette'; p.setAttribute('role', 'dialog'); p.setAttribute('aria-label', 'Ricerca rapida');
+  p.innerHTML = '<input placeholder="Cerca in QG…" aria-label="Cerca in QG"><ul role="listbox"></ul>';
+  document.body.append(bd, p); pal = [bd, p];
+  bd.addEventListener('click', closePal);
+  const inp = p.querySelector('input'); inp.focus();
+  inp.addEventListener('input', () => drawRes(inp.value));
+  p.addEventListener('click', e => { if (e.target.closest('li')) closePal(); });
+  drawRes('');
+};
+$('palgo').addEventListener('click', openPal);
+document.addEventListener('keydown', e => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); pal ? closePal() : openPal(); return; }
+  if (!pal) return;
+  if (e.key === 'Escape') closePal();
+  if (e.key === 'Enter') closePal();
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); if (!items.length) return; sel = (sel + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length; pal[1].querySelector('ul').style.setProperty('--sel', sel); }
+});
+
+$('confgo').addEventListener('click', e => qgConfetti(e.currentTarget));
+
+const T = ['Bozza: idea per un video','Nota vecchia sulla spesa','Segnalibro duplicato'];
+const drawTrash = () => { $('trash').innerHTML = T.map(t => `<div class="qg-collapse"><div><div><span></span><button class="del">Elimina</button></div></div></div>`).join(''); $('trash').querySelectorAll('.qg-collapse').forEach((c, i) => c.querySelector('span').textContent = T[i]); };
+drawTrash(); $('trashreset').addEventListener('click', drawTrash);
+$('trash').addEventListener('click', async e => {
+  const b = e.target.closest('.del'); if (!b) return;
+  const row = b.closest('.qg-collapse'); row.classList.add('is-collapsed');
+  const undone = await qgUndo('Voce eliminata');
+  if (undone) row.classList.remove('is-collapsed'); else row.remove();
+});
+</script>
+
+<style>
 footer{border-top:1px solid var(--qg-border);padding:28px 24px;text-align:center;color:var(--qg-text-muted);font-size:14px}
 </style>
-<footer>Kit animazioni QG · qg-motion.css + QGMotion.tsx · le voci nel riquadro "Contenuti in arrivo" sono di esempio</footer>
+<footer>Kit animazioni QG · qg-motion.css + QGMotion.tsx + qg-motion-2.css/.js + qg-motion-3.css/.js · voci, prezzi e numeri sono di esempio</footer>
 <script>
 {
 const $ = id => document.getElementById(id);
@@ -128,8 +372,8 @@ const replay = (el, cls) => { el.classList.remove(cls); void el.getBoundingClien
 
 /* one-shot */
 const successMark = $('success');
-const errorMark = $('error').querySelector('svg');
-replay(successMark, 'qg-success'); replay(errorMark, 'qg-error');
+const errorMark = document.getElementById('errorbox');
+replay(successMark, 'qg-success'); replay(errorMark, 'qg-failed');
 
 /* skeleton -> contenuti */
 const skel = $('skel');
@@ -154,7 +398,7 @@ document.querySelectorAll('[data-replay]').forEach(b => b.addEventListener('clic
   const k = b.dataset.replay;
   if (k === 'splash') { const s = $('splash'); s.replaceWith(s.cloneNode(true)); }
   if (k === 'success') replay(successMark, 'qg-success');
-  if (k === 'error') replay(errorMark, 'qg-error');
+  if (k === 'error') replay(errorMark, 'qg-failed');
   if (k === 'skel') runSkel();
 }));
 

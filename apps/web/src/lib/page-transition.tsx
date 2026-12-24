@@ -188,7 +188,7 @@ export function QGPageTransition({
     if (!mobile || !element) return;
     // The code of the tabs is ready before the first swipe.
     const preload = setTimeout(preloadSections, 1500);
-    let start: { x: number; y: number; id: number; time: number } | null = null;
+    let start: { x: number; y: number; id: number; time: number; row: boolean } | null = null;
     let giveUp: ReturnType<typeof setTimeout> | undefined;
 
     const release = (held: Swipe) => {
@@ -210,7 +210,13 @@ export function QGPageTransition({
       if (target?.closest('[data-no-swipe], input, textarea, select, [contenteditable]')) return;
       // The edges belong to Safari's back and forward gestures.
       if (event.clientX < 24 || event.clientX > window.innerWidth - 24) return;
-      start = { x: event.clientX, y: event.clientY, id: event.pointerId, time: event.timeStamp };
+      start = {
+        x: event.clientX,
+        y: event.clientY,
+        id: event.pointerId,
+        time: event.timeStamp,
+        row: Boolean(target?.closest('[data-swipe-left]')),
+      };
     };
     const begin = (event: PointerEvent, to: string, towards: 1 | -1) => {
       const node = currentPage.current;
@@ -241,7 +247,9 @@ export function QGPageTransition({
         if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return;
         const towards = dx < 0 ? 1 : -1;
         const to = neighbourTab(window.location.pathname, towards);
-        if (gestureLock.current || Math.abs(dx) < Math.abs(dy) * 1.5 || to === null) {
+        // To the left a row of the diary or of the bookmarks moves on its own (QGSwipeRow).
+        const rowsOwn = start.row && dx < 0;
+        if (gestureLock.current || rowsOwn || Math.abs(dx) < Math.abs(dy) * 1.5 || to === null) {
           start = null;
           return;
         }

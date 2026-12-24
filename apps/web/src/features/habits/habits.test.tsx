@@ -37,7 +37,7 @@ describe('habits page', () => {
 
     const reading = screen.getByRole('heading', { name: 'Leggere' }).closest('li');
     expect(within(reading!).getByText('3 volte a settimana')).toBeInTheDocument();
-    expect(within(reading!).getByLabelText('2 su 3 questa settimana')).toBeInTheDocument();
+    expect(within(reading!).getByText('2 su 3 questa settimana')).toBeInTheDocument();
   });
 
   it('creates a habit', async () => {

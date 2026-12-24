@@ -1,4 +1,6 @@
 import { BellRing, Plus, Trash2 } from 'lucide-react';
+import { deleteWithUndo, usePendingDeletes } from '@/lib/undo';
+import { QGCollapse } from '@/components/qg-rows';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { toast } from 'sonner';
@@ -25,11 +27,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { errorMessage } from '@/lib/api';
+import { QGSaveButton } from '@/components/qg-save-button';
+import { useAfterSaved } from '@/lib/use-after-saved';
 import { formatDateTime } from '@/lib/format';
 import { useAlerts, useCreateAlert, useDeleteAlert, useToggleAlert } from './api';
 import { formatDecimal } from './format';
-import { QGEmpty, QGSaving } from '@/components/qg-motion';
+import { QGEmpty } from '@/components/qg-motion';
 
 const KIND_LABELS: Record<PriceAlert['kind'], string> = {
   above: 'Sale sopra',
@@ -49,6 +52,7 @@ export function AlertsPanel({ symbol }: { symbol?: string }) {
   const alerts = useAlerts(symbol);
   const toggle = useToggleAlert();
   const remove = useDeleteAlert();
+  const deleting = usePendingDeletes();
   const [adding, setAdding] = useState(false);
   return (
     <div className="space-y-3">
@@ -68,7 +72,12 @@ export function AlertsPanel({ symbol }: { symbol?: string }) {
           ) : (
             <ul className="divide-y rounded-xl border bg-card">
               {list.map((alert) => (
-                <li key={alert.id} className="flex flex-wrap items-center gap-3 px-3 py-2.5">
+                <QGCollapse
+                  as="li"
+                  key={alert.id}
+                  closed={deleting.has(`alert:${String(alert.id)}`)}
+                  className="flex flex-wrap items-center gap-3 px-3 py-2.5"
+                >
                   <BellRing className="size-4 shrink-0 text-muted-foreground" aria-hidden />
                   <span className="min-w-0 flex-1">
                     <span className="block text-sm font-medium">
@@ -106,15 +115,16 @@ export function AlertsPanel({ symbol }: { symbol?: string }) {
                     className="text-destructive hover:text-destructive"
                     aria-label={`Elimina l’avviso ${alert.symbol} ${describe(alert)}`}
                     onClick={() =>
-                      remove.mutate(alert.id, {
-                        onSuccess: () => toast.success('Avviso eliminato.'),
-                        onError: (error) => toast.error(errorMessage(error)),
-                      })
+                      void deleteWithUndo(
+                        `alert:${String(alert.id)}`,
+                        `Avviso su ${alert.symbol} eliminato.`,
+                        () => remove.mutateAsync(alert.id),
+                      )
                     }
                   >
                     <Trash2 aria-hidden />
                   </Button>
-                </li>
+                </QGCollapse>
               ))}
             </ul>
           )
@@ -127,6 +137,7 @@ export function AlertsPanel({ symbol }: { symbol?: string }) {
 
 function AlertDialog({ symbol, onClose }: { symbol?: string | undefined; onClose: () => void }) {
   const create = useCreateAlert();
+  const afterSaved = useAfterSaved();
   const [form, setForm] = useState<AlertInput>({
     symbol: symbol ?? '',
     kind: 'above',
@@ -150,7 +161,7 @@ function AlertDialog({ symbol, onClose }: { symbol?: string | undefined; onClose
             create.mutate(form, {
               onSuccess: () => {
                 toast.success('Avviso creato.');
-                onClose();
+                afterSaved(onClose);
               },
             });
           }}
@@ -205,10 +216,9 @@ function AlertDialog({ symbol, onClose }: { symbol?: string | undefined; onClose
             <Button type="button" variant="outline" onClick={onClose}>
               Annulla
             </Button>
-            <Button type="submit" disabled={create.isPending}>
-              {create.isPending && <QGSaving />}
+            <QGSaveButton type="submit" mutation={create}>
               Crea avviso
-            </Button>
+            </QGSaveButton>
           </DialogFooter>
         </form>
       </DialogContent>

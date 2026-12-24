@@ -24,16 +24,6 @@ import {
 import { Field } from '@/components/field';
 import { FormError } from '@/components/form-error';
 import { QueryState } from '@/components/query-state';
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@/components/ui/alert-dialog';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { SortableList } from '@/components/sortable-list';
 import { Button } from '@/components/ui/button';
@@ -56,9 +46,12 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { QGSaveButton } from '@/components/qg-save-button';
+import { useAfterSaved } from '@/lib/use-after-saved';
 import { ApiError, errorMessage } from '@/lib/api';
 import { formatBytes, formatDuration, formatRelative } from '@/lib/format';
 import { moved } from '@/lib/moved';
+import { deleteWithUndo, usePendingDeletes } from '@/lib/undo';
 import { cn } from '@/lib/utils';
 import {
   useCheckService,
@@ -78,6 +71,7 @@ const STATUS_TEXT: Record<Service['status'], string> = {
 export function HomelabPage() {
   const homelab = useHomelab();
   const reorder = useReorderServices();
+  const deleting = usePendingDeletes();
   const [searchParams, setSearchParams] = useSearchParams();
   const [editing, setEditing] = useState<Service | null>(null);
   const [dialogOpen, setDialogOpen] = useState(searchParams.get('nuovo') === '1');
@@ -127,6 +121,7 @@ export function HomelabPage() {
                   onReorder={(next) => reorder.mutateAsync(next.map((service) => service.id))}
                   className="space-y-3"
                   aria-label="Servizi"
+                  closed={(service) => deleting.has(`service:${String(service.id)}`)}
                   cards
                   hint
                 >
@@ -377,7 +372,6 @@ function ServiceCard({
   const check = useCheckService();
   const reorder = useReorderServices();
   const remove = useDeleteService();
-  const [confirming, setConfirming] = useState(false);
 
   const move = (delta: number) => {
     const ids = services.map((item) => item.id);
@@ -387,133 +381,115 @@ function ServiceCard({
   };
 
   return (
-    <>
-      <Card className="gap-3 p-4">
-        <div className="flex items-start gap-3">
-          <div className="min-w-0 flex-1">
-            <h3 className="flex items-center gap-2 font-medium">
-              <StatusDot status={service.status} />
-              {service.openUrl === null ? (
-                <span className="truncate">{service.name}</span>
-              ) : (
-                <a
-                  href={service.openUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex min-w-0 items-center gap-1 rounded-sm hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-                >
-                  <span className="truncate">{service.name}</span>
-                  <ExternalLink className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />
-                  <span className="sr-only">(apri in una nuova scheda)</span>
-                </a>
-              )}
-            </h3>
-            <p className="truncate text-xs text-muted-foreground">{service.url}</p>
-          </div>
-          <div className="text-right text-sm">
-            <p
-              className={cn(
-                'font-medium',
-                service.status === 'down' && 'text-destructive',
-                service.status === 'up' && 'text-success',
-              )}
-            >
-              {STATUS_TEXT[service.status]}
-            </p>
-            <p className="text-xs text-muted-foreground qg-num">
-              {service.latencyMs !== null && service.status === 'up'
-                ? `${String(service.latencyMs)} ms`
-                : ''}
-              {service.uptime24h !== null &&
-                `${service.latencyMs !== null && service.status === 'up' ? ' · ' : ''}${service.uptime24h.toLocaleString('it-IT')}% in 24 h`}
-            </p>
-          </div>
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="icon" aria-label={`Azioni per ${service.name}`}>
-                <MoreHorizontal aria-hidden />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem
-                onSelect={() =>
-                  check.mutate(service.id, {
-                    onSuccess: (result) =>
-                      result.status === 'up'
-                        ? toast.success(`${result.name} risponde.`)
-                        : toast.error(`${result.name}: ${result.lastError ?? 'nessuna risposta'}.`),
-                    onError: (error) => toast.error(errorMessage(error)),
-                  })
-                }
+    <Card className="gap-3 p-4">
+      <div className="flex items-start gap-3">
+        <div className="min-w-0 flex-1">
+          <h3 className="flex items-center gap-2 font-medium">
+            <StatusDot status={service.status} />
+            {service.openUrl === null ? (
+              <span className="truncate">{service.name}</span>
+            ) : (
+              <a
+                href={service.openUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex min-w-0 items-center gap-1 rounded-sm hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
               >
-                <RefreshCw aria-hidden />
-                Controlla adesso
-              </DropdownMenuItem>
-              <DropdownMenuItem onSelect={onEdit}>
-                <Pencil aria-hidden />
-                Modifica
-              </DropdownMenuItem>
-              <DropdownMenuItem disabled={index === 0} onSelect={() => move(-1)}>
-                <ArrowUp aria-hidden />
-                Sposta su
-              </DropdownMenuItem>
-              <DropdownMenuItem disabled={index === services.length - 1} onSelect={() => move(1)}>
-                <ArrowDown aria-hidden />
-                Sposta giù
-              </DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem variant="destructive" onSelect={() => setConfirming(true)}>
-                <Trash2 aria-hidden />
-                Elimina
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+                <span className="truncate">{service.name}</span>
+                <ExternalLink className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />
+                <span className="sr-only">(apri in una nuova scheda)</span>
+              </a>
+            )}
+          </h3>
+          <p className="truncate text-xs text-muted-foreground">{service.url}</p>
         </div>
-        <HistoryStrip history={service.history} />
-        <p className="text-xs text-muted-foreground" aria-live="polite">
-          {check.isPending ? (
-            <span className="inline-flex items-center gap-1">
-              <QGSaving />
-              Controllo in corso…
-            </span>
-          ) : (
-            <>
-              {service.lastCheckedAt
-                ? `Ultimo controllo ${formatRelative(service.lastCheckedAt)}`
-                : 'Mai controllato'}
-              {service.lastChangeAt &&
-                ` · ${service.status === 'down' ? 'giù' : 'su'} da ${formatRelative(service.lastChangeAt)}`}
-              {service.lastError && service.status !== 'up' && ` · ${service.lastError}`}
-            </>
-          )}
-        </p>
-      </Card>
-
-      <AlertDialog open={confirming} onOpenChange={setConfirming}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Eliminare «{service.name}»?</AlertDialogTitle>
-            <AlertDialogDescription>
-              Smetto di controllarlo e cancello la sua cronologia. Il servizio vero non viene
-              toccato.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Annulla</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={() => {
-                remove
-                  .mutateAsync(service.id)
-                  .then(() => toast.success('Servizio eliminato.'))
-                  .catch((error: unknown) => toast.error(errorMessage(error)));
-              }}
+        <div className="text-right text-sm">
+          <p
+            className={cn(
+              'font-medium',
+              service.status === 'down' && 'text-destructive',
+              service.status === 'up' && 'text-success',
+            )}
+          >
+            {STATUS_TEXT[service.status]}
+          </p>
+          <p className="text-xs text-muted-foreground qg-num">
+            {service.latencyMs !== null && service.status === 'up'
+              ? `${String(service.latencyMs)} ms`
+              : ''}
+            {service.uptime24h !== null &&
+              `${service.latencyMs !== null && service.status === 'up' ? ' · ' : ''}${service.uptime24h.toLocaleString('it-IT')}% in 24 h`}
+          </p>
+        </div>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="ghost" size="icon" aria-label={`Azioni per ${service.name}`}>
+              <MoreHorizontal aria-hidden />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuItem
+              onSelect={() =>
+                check.mutate(service.id, {
+                  onSuccess: (result) =>
+                    result.status === 'up'
+                      ? toast.success(`${result.name} risponde.`)
+                      : toast.error(`${result.name}: ${result.lastError ?? 'nessuna risposta'}.`),
+                  onError: (error) => toast.error(errorMessage(error)),
+                })
+              }
             >
+              <RefreshCw aria-hidden />
+              Controlla adesso
+            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={onEdit}>
+              <Pencil aria-hidden />
+              Modifica
+            </DropdownMenuItem>
+            <DropdownMenuItem disabled={index === 0} onSelect={() => move(-1)}>
+              <ArrowUp aria-hidden />
+              Sposta su
+            </DropdownMenuItem>
+            <DropdownMenuItem disabled={index === services.length - 1} onSelect={() => move(1)}>
+              <ArrowDown aria-hidden />
+              Sposta giù
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem
+              variant="destructive"
+              onSelect={() =>
+                void deleteWithUndo(
+                  `service:${String(service.id)}`,
+                  `«${service.name}» non viene più controllato.`,
+                  () => remove.mutateAsync(service.id),
+                )
+              }
+            >
+              <Trash2 aria-hidden />
               Elimina
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-    </>
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
+      <HistoryStrip history={service.history} />
+      <p className="text-xs text-muted-foreground" aria-live="polite">
+        {check.isPending ? (
+          <span className="inline-flex items-center gap-1">
+            <QGSaving />
+            Controllo in corso…
+          </span>
+        ) : (
+          <>
+            {service.lastCheckedAt
+              ? `Ultimo controllo ${formatRelative(service.lastCheckedAt)}`
+              : 'Mai controllato'}
+            {service.lastChangeAt &&
+              ` · ${service.status === 'down' ? 'giù' : 'su'} da ${formatRelative(service.lastChangeAt)}`}
+            {service.lastError && service.status !== 'up' && ` · ${service.lastError}`}
+          </>
+        )}
+      </p>
+    </Card>
   );
 }
 
@@ -525,6 +501,7 @@ function ServiceForm({ service, onDone }: { service: Service | null; onDone: () 
   const [skipTlsVerify, setSkipTlsVerify] = useState(service?.skipTlsVerify ?? false);
   const [notify, setNotify] = useState(service?.notify ?? true);
   const save = useSaveService();
+  const afterSaved = useAfterSaved();
   const issues = save.error instanceof ApiError ? save.error.issues : [];
   const issue = (field: string) => issues.find((item) => item.path.startsWith(field))?.message;
   const isHttps = url.trim().toLowerCase().startsWith('https:');
@@ -549,7 +526,7 @@ function ServiceForm({ service, onDone }: { service: Service | null; onDone: () 
               ? `${result.name} aggiunto: risponde.`
               : `${result.name} salvato. Primo controllo: ${result.lastError ?? 'nessuna risposta'}.`,
           );
-          onDone();
+          afterSaved(onDone);
         },
       },
     );
@@ -624,10 +601,9 @@ function ServiceForm({ service, onDone }: { service: Service | null; onDone: () 
         <Button type="button" variant="outline" onClick={onDone}>
           Annulla
         </Button>
-        <Button type="submit" disabled={save.isPending}>
-          {save.isPending && <QGSaving />}
-          {save.isPending ? 'Controllo…' : 'Salva'}
-        </Button>
+        <QGSaveButton type="submit" mutation={save}>
+          Salva
+        </QGSaveButton>
       </DialogFooter>
     </form>
   );

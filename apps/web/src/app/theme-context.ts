@@ -11,7 +11,8 @@ export interface ThemeContextValue {
   preference: ThemePreference;
   /** The theme on screen: «Automatico» is light or dark, never sand. */
   resolved: Theme;
-  setPreference: (preference: ThemePreference) => void;
+  /** `at`: the touched point, where the new theme starts to spread from. */
+  setPreference: (preference: ThemePreference, at?: { clientX: number; clientY: number }) => void;
 }
 
 export const ThemeContext = createContext<ThemeContextValue | null>(null);

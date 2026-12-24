@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react';
+import { QGSaveButton } from '@/components/qg-save-button';
 import { USER_NAME_MAX } from '@qg/shared';
 import { FormError } from '@/components/form-error';
-import { QGSaving } from '@/components/qg-motion';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -39,10 +39,9 @@ export function NameForm({
           autoCapitalize="words"
           onChange={(event) => setName(event.target.value)}
         />
-        <Button type="submit" disabled={save.isPending || name.trim() === initial}>
-          {save.isPending && <QGSaving />}
+        <QGSaveButton type="submit" mutation={save} disabled={name.trim() === initial}>
           Conferma
-        </Button>
+        </QGSaveButton>
         {children}
       </div>
       <FormError error={save.error} />

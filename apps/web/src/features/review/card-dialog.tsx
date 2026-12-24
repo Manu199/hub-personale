@@ -20,9 +20,10 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { cn } from '@/lib/utils';
+import { QGSaveButton } from '@/components/qg-save-button';
+import { useAfterSaved } from '@/lib/use-after-saved';
+import { QGSegment } from '@/components/qg-segment';
 import { useCreateCards, useUpdateCards } from './api';
-import { QGSaving } from '@/components/qg-motion';
 
 const TEXTAREA =
   'w-full rounded-lg border border-input bg-card dark:bg-input/30 px-3 py-2 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none';
@@ -77,6 +78,7 @@ function CardForm({
   const create = useCreateCards();
   const update = useUpdateCards();
   const mutation = card ? update : create;
+  const afterSaved = useAfterSaved();
   const ordinals = clozeOrdinals(text);
 
   /** Wraps the selected words in the next {{cN::…}}. */
@@ -109,7 +111,7 @@ function CardForm({
             ? 'Scheda creata.'
             : `${String(result.cards.length)} schede create.`,
       );
-      onDone();
+      afterSaved(onDone);
     };
     if (card) update.mutate({ id: card.id, content }, { onSuccess });
     else create.mutate({ entryId, ...content }, { onSuccess });
@@ -125,35 +127,15 @@ function CardForm({
       </DialogHeader>
 
       {!card && (
-        <div
-          className="flex w-max gap-1 rounded-lg bg-muted p-1"
-          role="radiogroup"
-          aria-label="Tipo di scheda"
-        >
-          {(
-            [
-              ['basic', 'Domanda e risposta'],
-              ['cloze', 'Testo con lacune'],
-            ] as const
-          ).map(([value, label]) => (
-            <button
-              key={value}
-              type="button"
-              role="radio"
-              aria-checked={kind === value}
-              onClick={() => setKind(value)}
-              className={cn(
-                'qg-tap rounded-md px-3 py-1.5 text-sm font-medium',
-                'focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
-                kind === value
-                  ? 'bg-card text-foreground shadow-sm dark:bg-background'
-                  : 'text-muted-foreground hover:text-foreground',
-              )}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
+        <QGSegment
+          label="Tipo di scheda"
+          options={[
+            { value: 'basic', label: 'Domanda e risposta' },
+            { value: 'cloze', label: 'Testo con lacune' },
+          ]}
+          value={kind}
+          onChange={setKind}
+        />
       )}
 
       {kind === 'basic' ? (
@@ -223,10 +205,9 @@ function CardForm({
         <Button type="button" variant="outline" onClick={onDone}>
           Annulla
         </Button>
-        <Button type="submit" disabled={mutation.isPending}>
-          {mutation.isPending && <QGSaving />}
+        <QGSaveButton type="submit" mutation={mutation}>
           {card ? 'Salva' : 'Crea'}
-        </Button>
+        </QGSaveButton>
       </DialogFooter>
     </form>
   );

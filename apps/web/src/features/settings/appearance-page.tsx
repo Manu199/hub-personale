@@ -25,7 +25,7 @@ export function AppearancePage() {
                 type="button"
                 role="radio"
                 aria-checked={checked}
-                onClick={() => setPreference(value)}
+                onClick={(event) => setPreference(value, event)}
                 className={cn(
                   'flex items-center gap-3 rounded-lg border p-4 text-left transition-colors',
                   'focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',

@@ -26,8 +26,10 @@ test('school register events in the calendar', async ({ page }, testInfo) => {
   try {
     await login(page);
     await page.goto('/calendario?data=2026-12-15');
-    await page.getByRole('combobox', { name: 'Vista' }).click();
-    await page.getByRole('option', { name: 'Agenda', exact: true }).click();
+    await page
+      .getByRole('group', { name: 'Vista' })
+      .getByRole('button', { name: 'Agenda', exact: true })
+      .click();
     const calendar = page.locator('.qg-calendar');
 
     await syncNow.click();

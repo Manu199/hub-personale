@@ -1,10 +1,11 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, KeyRound, LogIn, ShieldCheck } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { Navigate, useSearchParams } from 'react-router';
 import { loginRequestSchema, type LoginRequest } from '@qg/shared';
+import { Field } from '@/components/field';
 import { FormError } from '@/components/form-error';
 import { QGLogo } from '@/components/qg-logo';
 import { PasswordInput } from '@/components/password-input';
@@ -15,6 +16,7 @@ import { Input } from '@/components/ui/input';
 import { InputOTP, InputOTPGroup, InputOTPSlot } from '@/components/ui/input-otp';
 import { Label } from '@/components/ui/label';
 import { ApiError } from '@/lib/api';
+import { qgReplay } from '@/lib/qg-motion';
 import { safeNextPath } from '@/lib/safe-next';
 import { formatCountdown, useCountdown } from '@/lib/use-countdown';
 import { SetupForm } from './setup-form';
@@ -106,25 +108,24 @@ function PasswordStep({
       <CardContent>
         <form onSubmit={(event) => void onSubmit(event)} className="space-y-4" noValidate>
           {notice && <p className="text-sm text-muted-foreground">{notice}</p>}
-          <div className="space-y-2">
-            <Label htmlFor="password">Password</Label>
+          <Field
+            id="password"
+            label="Password"
+            error={fieldError}
+            // A wrong password shakes the field; what went wrong is written under the form.
+            refused={login.isError}
+            attempt={login.submittedAt}
+          >
             <PasswordInput
               id="password"
               autoComplete="current-password"
               // Single-purpose screen: focusing its only field is the expected behaviour.
               // eslint-disable-next-line jsx-a11y-x/no-autofocus
               autoFocus
-              aria-invalid={fieldError ? true : undefined}
-              aria-describedby={fieldError ? 'password-error' : undefined}
               disabled={locked}
               {...form.register('password')}
             />
-            {fieldError && (
-              <p id="password-error" className="text-sm text-destructive">
-                {fieldError}
-              </p>
-            )}
-          </div>
+          </Field>
           <Controller
             control={form.control}
             name="remember"
@@ -164,6 +165,7 @@ function SecondFactorStep({ onRestart }: { onRestart: (message: string) => void 
   const [mode, setMode] = useState<'totp' | 'recovery'>('totp');
   const [code, setCode] = useState('');
   const [recoveryCode, setRecoveryCode] = useState('');
+  const otp = useRef<HTMLDivElement>(null);
   const secondsLocked = useCountdown(useMemo(() => lockDeadline(verify.error), [verify.error]));
 
   async function submit(body: { code: string } | { recoveryCode: string }) {
@@ -176,6 +178,7 @@ function SecondFactorStep({ onRestart }: { onRestart: (message: string) => void 
         return;
       }
       setCode('');
+      if (otp.current) qgReplay(otp.current, 'qg-refused');
     }
   }
 
@@ -203,7 +206,7 @@ function SecondFactorStep({ onRestart }: { onRestart: (message: string) => void 
               if (code.length === 6) void submit({ code });
             }}
           >
-            <div className="flex justify-center">
+            <div ref={otp} className="flex justify-center">
               <InputOTP
                 maxLength={6}
                 value={code}
@@ -249,8 +252,12 @@ function SecondFactorStep({ onRestart }: { onRestart: (message: string) => void 
               if (recoveryCode.trim().length >= 8) void submit({ recoveryCode });
             }}
           >
-            <div className="space-y-2">
-              <Label htmlFor="recovery-code">Codice di recupero</Label>
+            <Field
+              id="recovery-code"
+              label="Codice di recupero"
+              refused={verify.isError}
+              attempt={verify.submittedAt}
+            >
               <Input
                 id="recovery-code"
                 value={recoveryCode}
@@ -265,7 +272,7 @@ function SecondFactorStep({ onRestart }: { onRestart: (message: string) => void 
                 className="font-mono tracking-wider"
                 disabled={locked}
               />
-            </div>
+            </Field>
             <FormError error={verify.error}>
               {locked && (
                 <span className="mt-1 block font-medium qg-num">

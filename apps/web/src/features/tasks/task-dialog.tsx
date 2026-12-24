@@ -27,8 +27,11 @@ import {
 } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
 import { RemindersEditor } from '@/features/calendar/reminders-editor';
+import { QGSaveButton } from '@/components/qg-save-button';
+import { useAfterSaved } from '@/lib/use-after-saved';
 import { apiRequest, errorMessage } from '@/lib/api';
 import { fromRomeInputValue, romeToday, toRomeInputValue } from '@/lib/rome-time';
+import { offerUndo } from '@/lib/undo';
 import { cn } from '@/lib/utils';
 import {
   taskKeys,
@@ -170,6 +173,7 @@ function TaskForm({
     setValues((current) => ({ ...current, ...patch }));
   };
   const pending = create.isPending || update.isPending || remove.isPending;
+  const afterSaved = useAfterSaved({ always: true });
 
   return (
     <form
@@ -183,7 +187,7 @@ function TaskForm({
             {
               onSuccess: () => {
                 toast.success('Attività aggiornata.');
-                onClose();
+                afterSaved(onClose);
               },
             },
           );
@@ -193,7 +197,7 @@ function TaskForm({
             {
               onSuccess: () => {
                 toast.success(parentUid ? 'Sottoattività aggiunta.' : 'Attività creata.');
-                onClose();
+                afterSaved(onClose);
               },
             },
           );
@@ -337,9 +341,9 @@ function TaskForm({
               // mutate's own callbacks would run.
               void remove.mutateAsync(task.uid).then(
                 () => {
-                  toast.success('Attività spostata nel cestino.', {
-                    action: { label: 'Annulla', onClick: () => restore.mutate(task.uid) },
-                  });
+                  void offerUndo('Attività spostata nel cestino.', () =>
+                    restore.mutateAsync(task.uid),
+                  );
                   onClose();
                 },
                 (error: unknown) => toast.error(errorMessage(error)),
@@ -356,10 +360,13 @@ function TaskForm({
           <Button type="button" variant="outline" onClick={onClose}>
             Annulla
           </Button>
-          <Button type="submit" disabled={values.title.trim() === '' || pending}>
-            {(create.isPending || update.isPending) && <QGSaving />}
+          <QGSaveButton
+            type="submit"
+            mutation={task ? update : create}
+            disabled={values.title.trim() === '' || pending}
+          >
             Salva
-          </Button>
+          </QGSaveButton>
         </div>
       </DialogFooter>
     </form>

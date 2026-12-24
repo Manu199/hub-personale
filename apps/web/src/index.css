@@ -10,6 +10,9 @@
 /* In the base layer, so Tailwind utilities still win over its element rules. */
 @import '../../../brand/code/qg-typography.css' layer(base);
 @import '../../../brand/motion/qg-motion.css';
+/* Second and third series: in a layer, so the utilities on a button or a field still win. */
+@import '../../../brand/motion/qg-motion-2.css' layer(components);
+@import '../../../brand/motion/qg-motion-3.css' layer(components);
 @import '../../../brand/motion/navigation/qg-nav.css';
 
 /* <html data-theme="dark">, or no attribute («Automatico») on a dark system. */
@@ -441,33 +444,250 @@
   mask-image: linear-gradient(to bottom, black calc(100% - 1.5rem), transparent);
 }
 
-/* A live price that just moved: a short green or red glow behind it. */
-@keyframes qg-flash-up {
+/* --- Kit animations, second and third series: fitted to our components --------------------- */
+
+/* Rows that fold away: clipped only while folded, or cards would lose shadow and focus ring. */
+.qg-collapse {
+  grid-template-columns: minmax(0, 1fr);
+  transition:
+    grid-template-rows 0.3s var(--qg-ease),
+    margin 0.3s var(--qg-ease),
+    opacity 0.25s;
+}
+.qg-collapse > * {
+  min-height: 0;
+  overflow: visible;
+}
+.qg-collapse.is-collapsed {
+  margin-block: 0;
+  border-width: 0;
+}
+.qg-collapse.is-collapsed > * {
+  overflow: hidden;
+}
+
+/* The list item around a folded row: no gap and no divider of its own. */
+.qg-row-closed {
+  margin-block: 0;
+  border-width: 0;
+}
+
+/* Swiped rows: what is underneath shows only while the row moves. */
+.qg-swipe {
+  touch-action: pan-y pinch-zoom;
+}
+.qg-swipe:not(.is-moving) {
+  overflow: visible;
+}
+.qg-swipe:not(.is-moving) .qg-swipe-action {
+  visibility: hidden;
+}
+
+/* A to-do being ticked: the line is drawn from the left, on every row of a long title. */
+.qg-strike {
+  background: linear-gradient(currentColor, currentColor) 0 55% / 0 1.5px no-repeat;
+  transition:
+    background-size 0.35s var(--qg-ease) 0.15s,
+    color 0.3s;
+}
+.qg-strike.is-done {
+  background-size: 100% 1.5px;
+  color: var(--qg-text-muted);
+}
+
+/* Compact pills for a mouse, the kit's 40 px for a finger. */
+@layer components {
+  .qg-segment button {
+    min-height: 2rem;
+  }
+  @media (pointer: coarse) {
+    .qg-segment button {
+      min-height: 2.5rem;
+    }
+  }
+}
+.qg-segment button:is([aria-pressed='true'], [aria-selected='true']) {
+  color: var(--qg-text);
+}
+
+/* Reached or not, a ring is still when the page opens: it bounces only when touched. */
+.qg-ring.is-complete:not(.is-bump) {
+  animation: none;
+}
+
+/* Ring: the label follows the size of the smaller rings. */
+.qg-ring {
+  container-type: size;
+}
+.qg-ring-label {
+  font-size: max(12px, 21cqw);
+}
+
+/* Fields: only the shake, the red border and the message coming down (the look is ours). */
+@layer components {
+  .qg-field input {
+    min-height: 0;
+  }
+}
+.qg-field.is-invalid
+  :is(input, textarea, [data-slot='select-trigger']):not([type='checkbox'], [aria-hidden='true']) {
+  border-color: var(--qg-danger);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--qg-danger) 20%, transparent);
+}
+@keyframes qg-message-in {
   from {
-    background-color: color-mix(in oklab, var(--color-success) 28%, transparent);
-  }
-  to {
-    background-color: transparent;
+    grid-template-rows: 0fr;
+    opacity: 0;
   }
 }
-@keyframes qg-flash-down {
-  from {
-    background-color: color-mix(in oklab, var(--color-destructive) 28%, transparent);
-  }
-  to {
-    background-color: transparent;
+.qg-field.is-invalid .qg-field-msg {
+  animation: qg-message-in 0.25s var(--qg-ease);
+}
+
+/* A refused code shakes too. */
+.qg-refused {
+  animation: qg-shake 0.45s var(--qg-ease);
+}
+
+/* «Copiato» ends where its button ends: beside the edge of a window it would be cut. */
+.qg-copy-wrap > [role='status'] {
+  position: absolute;
+  inset-inline-end: 2.9rem;
+  top: 0;
+}
+.qg-copied {
+  left: 0;
+  bottom: calc(100% + 8px);
+}
+
+/* «Annulla»: over the open windows, readable on both of its colours. */
+.qg-undo {
+  pointer-events: auto;
+}
+.qg-undo > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.qg-undo button {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.qg-undo button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -2px;
+}
+
+/* Details inside a card: no second box. */
+.qg-expand {
+  border-radius: var(--radius-xl);
+}
+.qg-expand-plain {
+  border: 0;
+  background: none;
+}
+.qg-expand-plain > summary {
+  justify-content: flex-start;
+  min-height: 2.5rem;
+  padding: 0;
+}
+.qg-expand-plain > summary > span {
+  flex: none;
+}
+.qg-expand-plain > .qg-expand-body > div {
+  padding-inline: 0;
+}
+
+/* Only the arrow turns, not the icon before the title, and it turns back as soon as it closes. */
+.qg-expand > summary > span svg {
+  width: 1rem;
+  height: 1rem;
+  transform: none;
+}
+.qg-expand:not(.is-open) > summary > svg {
+  transform: none;
+}
+
+/* The flag «Importante»: the kit's star with its name beside it. */
+.qg-star-flag {
+  grid-auto-flow: column;
+  gap: 0.375rem;
+  width: auto;
+  height: 1.75rem;
+  padding-inline: 0.625rem;
+  border: 1px solid var(--qg-border);
+  border-radius: var(--radius-md);
+  background: var(--qg-surface);
+  color: var(--qg-text);
+}
+.qg-star-flag svg {
+  width: 0.875rem;
+  height: 0.875rem;
+}
+.qg-star-flag[aria-pressed='true'] {
+  background: var(--qg-surface-2);
+  color: var(--qg-text);
+}
+.qg-star-flag[aria-pressed='true'] svg {
+  color: var(--qg-warning);
+}
+.qg-star-flag::after {
+  left: calc(0.625rem + 0.4375rem);
+}
+
+/* It bursts only when touched. */
+.qg-star-flag:not(.is-touched) svg,
+.qg-star-flag:not(.is-touched)::after {
+  animation: none !important;
+}
+
+/* Quick search: results come in one after the other, the highlight slides between them. */
+.qg-palette-sel {
+  height: auto;
+  background: var(--qg-surface-2);
+  transition:
+    top 0.2s var(--qg-ease),
+    height 0.2s var(--qg-ease);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .qg-palette-list [role='option'] {
+    animation: qg-fade-up 0.3s var(--qg-ease) both;
   }
 }
-.qg-flash-up {
-  animation: qg-flash-up 1s ease-out;
+
+/* Notifications (sonner draws and stacks them): the kit's card and its small bounce. */
+.toaster[data-sonner-toaster] {
+  font-family: var(--qg-font);
 }
-.qg-flash-down {
-  animation: qg-flash-down 1s ease-out;
+[data-sonner-toast].qg-notice[data-styled='true'] {
+  border-radius: 14px;
+  box-shadow: 0 10px 30px rgb(0 0 0 / 0.18);
+  transition:
+    transform 0.5s var(--qg-bounce),
+    opacity 0.3s,
+    height 0.4s,
+    box-shadow 0.2s;
+}
+[data-sonner-toast].qg-notice[data-styled='true'][data-removed='true'] {
+  transition:
+    transform 0.25s var(--qg-ease),
+    opacity 0.25s;
+}
+[data-sonner-toast].qg-notice[data-styled='true'] [data-icon] {
+  width: auto;
+  height: auto;
+  margin-inline: 0 0.5rem;
 }
 @media (prefers-reduced-motion: reduce) {
-  .qg-flash-up,
-  .qg-flash-down {
-    animation-duration: 0.01ms;
+  .qg-collapse,
+  .qg-strike,
+  .qg-palette-sel,
+  [data-sonner-toast].qg-notice[data-styled='true'] {
+    transition: none;
+  }
+  .qg-refused,
+  .qg-field.is-invalid .qg-field-msg {
+    animation: none;
   }
 }
 
@@ -497,7 +717,7 @@
 }
 
 /* A ticked checkbox pops its tick. */
-@keyframes qg-pop {
+@keyframes qg-tick-pop {
   0% {
     transform: scale(0.3);
     opacity: 0;
@@ -512,7 +732,7 @@
 }
 @media (prefers-reduced-motion: no-preference) {
   [data-slot='checkbox-indicator'] > svg {
-    animation: qg-pop 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    animation: qg-tick-pop 0.28s cubic-bezier(0.22, 1, 0.36, 1);
   }
   /* Icons in buttons grow a little under the pointer and shrink while pressed. */
   [data-slot='button'] > svg,

@@ -49,6 +49,9 @@ test('the whole row opens it, and only one window at a time is open', async ({ p
   await page.getByRole('checkbox', { name: 'Completata: Riga da toccare' }).click();
   await expect(title).toHaveCount(0);
   await expect(dialog).toHaveCount(0);
+  // Ticked by mistake: it comes back.
+  await page.locator('.qg-undo').getByRole('button', { name: 'Annulla' }).click();
+  await expect(title).toBeVisible();
 
   // An appointment of the Home opens itself, and deleting it asks in the same window.
   await page.goto('/');

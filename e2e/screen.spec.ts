@@ -44,8 +44,14 @@ test('home profile with a read-only link for a screen', async ({ page, browser }
   // Deleted: the link dies and the device goes back to the main layout.
   await page.goto('/impostazioni/home');
   await page.getByRole('button', { name: `Elimina «${name}»` }).click();
-  await page.getByRole('alertdialog').getByRole('button', { name: 'Elimina' }).click();
   await expect(page.getByRole('button', { name, exact: true })).toHaveCount(0);
+  // Taken back once, then for good: it is deleted when the bar goes away.
+  const undo = page.locator('.qg-undo');
+  await undo.getByRole('button', { name: 'Annulla' }).click();
+  await page.getByRole('button', { name, exact: true }).click();
+  await page.getByRole('button', { name: `Elimina «${name}»` }).click();
+  await expect(undo).toBeVisible();
+  await expect(undo).toHaveCount(0, { timeout: 10_000 });
   await wall.goto(url);
   await expect(wall.getByText(/Questo link non è valido/)).toBeVisible();
   await page.goto('/');

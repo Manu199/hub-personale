@@ -1,7 +1,7 @@
-import { Check, Copy, Download } from 'lucide-react';
+import { Check, Download } from 'lucide-react';
 import { useState } from 'react';
-import { toast } from 'sonner';
 import { APP_NAME } from '@qg/shared';
+import { QGCopyButton } from '@/components/qg-copy-button';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
@@ -13,15 +13,6 @@ import { Label } from '@/components/ui/label';
 export function RecoveryCodesView({ codes, onDone }: { codes: string[]; onDone: () => void }) {
   const [saved, setSaved] = useState(false);
   const text = codes.join('\n');
-
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(text);
-      toast.success('Codici copiati negli appunti.');
-    } catch {
-      toast.error('Copia non riuscita: selezionali e copiali a mano.');
-    }
-  }
 
   function download() {
     const content = `${APP_NAME} — codici di recupero\n\n${text}\n\nOgni codice vale una volta sola.\n`;
@@ -50,10 +41,9 @@ export function RecoveryCodesView({ codes, onDone }: { codes: string[]; onDone: 
         ))}
       </ul>
       <div className="flex flex-wrap gap-2">
-        <Button type="button" variant="outline" onClick={() => void copy()}>
-          <Copy aria-hidden />
+        <QGCopyButton text={text} label="Copia i codici">
           Copia
-        </Button>
+        </QGCopyButton>
         <Button type="button" variant="outline" onClick={download}>
           <Download aria-hidden />
           Scarica .txt

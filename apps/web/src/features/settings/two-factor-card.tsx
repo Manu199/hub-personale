@@ -1,4 +1,5 @@
 import { ShieldCheck, ShieldOff } from 'lucide-react';
+import { QGExpand } from '@/components/qg-expand';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import type { SecurityStatus, TotpSetupResponse } from '@qg/shared';
@@ -147,14 +148,15 @@ function EnableFlow({ onClose }: { onClose: () => void }) {
             alt="Codice QR da inquadrare con l'app di autenticazione"
             className="mx-auto size-48 rounded-lg bg-white p-2"
           />
-          <details className="text-sm">
-            <summary className="cursor-pointer text-muted-foreground">
-              Non riesci a inquadrarlo? Inserisci la chiave a mano
-            </summary>
-            <p className="mt-2 rounded-md bg-muted p-2 font-mono text-xs break-all select-all">
+          <QGExpand
+            plain
+            className="text-sm"
+            summary="Non riesci a inquadrarlo? Inserisci la chiave a mano"
+          >
+            <p className="rounded-md bg-muted p-2 font-mono text-xs break-all select-all">
               {pending.secret}
             </p>
-          </details>
+          </QGExpand>
           <Field id="totp-first-code" label="Codice a 6 cifre">
             <Input
               id="totp-first-code"

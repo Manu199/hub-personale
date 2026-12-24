@@ -5,6 +5,7 @@ import { VAULT_PASSPHRASE_MIN } from '@qg/shared';
 import { Field } from '@/components/field';
 import { FormError } from '@/components/form-error';
 import { PasswordInput } from '@/components/password-input';
+import { QGCopyButton } from '@/components/qg-copy-button';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import {
@@ -147,18 +148,9 @@ function RecoveryKeyView({
       <p className="rounded-lg border bg-muted/40 p-4 text-center font-mono text-sm tracking-wider break-all select-all">
         {recoveryKey}
       </p>
-      <Button
-        type="button"
-        variant="outline"
-        onClick={() =>
-          void navigator.clipboard.writeText(recoveryKey).then(
-            () => toast.success('Chiave copiata.'),
-            () => toast.error('Copia non riuscita: selezionala e copiala a mano.'),
-          )
-        }
-      >
+      <QGCopyButton text={recoveryKey} label="Copia la chiave">
         Copia la chiave
-      </Button>
+      </QGCopyButton>
       <div className="flex items-center gap-2">
         <Checkbox
           id="recovery-saved"

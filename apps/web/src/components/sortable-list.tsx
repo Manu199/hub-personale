@@ -13,6 +13,7 @@ import { dragEnded, dragStarted, useHoldToDragSensors } from '@/lib/drag';
 import { AnimatedItem, AnimatedList } from '@/lib/motion';
 import { cn } from '@/lib/utils';
 import { DragLayer } from './drag-layer';
+import { QGCollapse } from './qg-rows';
 
 type Id = string | number;
 
@@ -34,6 +35,7 @@ export function SortableList<T>({
   disabled = false,
   hint = false,
   ordered = false,
+  closed,
   'aria-label': label,
 }: {
   items: readonly T[];
@@ -49,6 +51,8 @@ export function SortableList<T>({
   /** Explains the gesture under the list. */
   hint?: boolean;
   ordered?: boolean;
+  /** Rows folded away: deleted, but the deletion can still be taken back. */
+  closed?: (item: T) => boolean;
   'aria-label'?: string;
 }) {
   const sensors = useHoldToDragSensors();
@@ -111,11 +115,13 @@ export function SortableList<T>({
                 <AnimatedItem
                   key={getId(item)}
                   layout={false}
-                  className="group/row overflow-visible"
+                  className={cn('group/row overflow-visible', closed?.(item) && 'qg-row-closed')}
                 >
-                  <SortableRow id={getId(item)} disabled={still} className={classOf(item)}>
-                    {children(item, index)}
-                  </SortableRow>
+                  <QGCollapse closed={closed?.(item) ?? false}>
+                    <SortableRow id={getId(item)} disabled={still} className={classOf(item)}>
+                      {children(item, index)}
+                    </SortableRow>
+                  </QGCollapse>
                 </AnimatedItem>
               ))}
             </AnimatedList>

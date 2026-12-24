@@ -34,14 +34,16 @@ import { Input } from '@/components/ui/input';
 import { HabitTick } from '@/features/habits/habit-tick';
 import { useWatchlist } from '@/features/market/api';
 import { PriceChange, QuotePrice } from '@/features/market/quote-parts';
-import { useCompleteTask } from '@/features/tasks/api';
+import { useTickOff } from '@/features/tasks/use-tick-off';
 import { useWalletStatus, useWalletSummary } from '@/features/wallet/api';
 import { useWorkStatus, useWorkSummary } from '@/features/work/api';
 import { errorMessage } from '@/lib/api';
-import { CountUp, ProgressRing } from '@/lib/count-up';
+import { CountUp } from '@/lib/count-up';
 import { formatCalendarDate, formatTime } from '@/lib/format';
 import { useLiveQuote } from '@/lib/live';
 import { romeToday } from '@/lib/rome-time';
+import { QGCollapse } from '@/components/qg-rows';
+import { QGFlame, QGRing } from '@/components/qg-progress';
 import { cn } from '@/lib/utils';
 import { SCHOOL_KINDS } from '@/features/school/kinds';
 import { agendaItems, type AgendaItem } from './agenda-items';
@@ -326,27 +328,25 @@ export function AgendaWidget({ home }: { home: HomeData }) {
 }
 
 function TaskRow({ task, overdue }: { task: TaskOccurrence; overdue: boolean }) {
-  const complete = useCompleteTask();
+  const tick = useTickOff();
   const id = `home-task-${task.key}`;
   return (
-    <li className="flex items-start gap-2 text-sm">
+    <QGCollapse as="li" closed={tick.folded} className="flex items-start gap-2 text-sm">
       <Checkbox
         id={id}
         className="mt-0.5"
-        checked={task.completed}
-        disabled={complete.isPending}
+        checked={task.completed || tick.ticked}
         onCheckedChange={(checked) => {
-          const completed = checked === true;
-          complete
-            .mutateAsync({ uid: task.uid, completed })
-            .then(() => {
-              if (completed) toast.success(`«${task.title}» fatto.`);
-            })
-            .catch((error: unknown) => toast.error(errorMessage(error)));
+          if (!tick.pending) tick.setCompleted(task.uid, checked === true, task.title);
         }}
       />
       <label htmlFor={id} className="min-w-0 flex-1">
-        <span className={cn(task.completed && 'text-muted-foreground line-through')}>
+        <span
+          className={cn(
+            task.completed ? 'text-muted-foreground line-through' : 'qg-strike',
+            tick.ticked && 'is-done',
+          )}
+        >
           {task.title}
         </span>
         <span
@@ -359,7 +359,7 @@ function TaskRow({ task, overdue }: { task: TaskOccurrence; overdue: boolean }) 
               : `alle ${formatTime(new Date(task.start))}${task.project ? ` · ${task.project}` : ''}`}
         </span>
       </label>
-    </li>
+    </QGCollapse>
   );
 }
 
@@ -428,11 +428,11 @@ export function HabitsWidget({ home }: { home: HomeData }) {
       ) : (
         <div className="space-y-3">
           <div className="flex items-center gap-3">
-            <ProgressRing fraction={done / home.habits.length}>
+            <QGRing done={done} goal={home.habits.length} size={48}>
               <span className="text-xs font-semibold qg-num">
                 <CountUp value={done} format={(value) => String(Math.round(value))} />
               </span>
-            </ProgressRing>
+            </QGRing>
             <p className="text-sm text-muted-foreground">
               {done} di {home.habits.length} completate
             </p>
@@ -446,7 +446,8 @@ export function HabitsWidget({ home }: { home: HomeData }) {
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sm font-medium">{habit.name}</span>
                   {habit.streak > 0 && (
-                    <span className="text-xs text-muted-foreground">
+                    <span className="flex items-center gap-1 text-xs text-muted-foreground">
+                      <QGFlame alive className="h-3.5 w-3" />
                       serie: {habit.streak} {habit.frequency === 'weekly' ? 'settimane' : 'giorni'}
                     </span>
                   )}

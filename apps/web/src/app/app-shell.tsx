@@ -36,6 +36,7 @@ import { PrivacyToggle, ShakeToHide } from './privacy-controls';
 import { KeyboardShortcuts } from './shortcuts';
 import { useTheme } from './theme-context';
 import { THEME_OPTIONS, themeName } from './theme-options';
+import { ReviewBadge } from '@/features/review/review-badge';
 import { ThemeToggle } from './theme-toggle';
 import { QGSaving } from '@/components/qg-motion';
 
@@ -245,6 +246,7 @@ function Sidebar() {
                     {!collapsed && (
                       <>
                         <span className="flex-1">{label}</span>
+                        {to === '/ripasso' && <ReviewBadge />}
                         <kbd
                           className="hidden rounded border bg-background px-1 font-sans text-xs text-muted-foreground group-hover/nav:inline group-focus-visible/nav:inline"
                           aria-hidden
@@ -301,7 +303,7 @@ function ThemeCycle() {
       className="text-muted-foreground"
       aria-label={label}
       title={label}
-      onClick={() => setPreference(next.value)}
+      onClick={(event) => setPreference(next.value, event)}
     >
       <IconSwap swapKey={current.value}>
         <Icon aria-hidden />
@@ -356,6 +358,7 @@ function BottomNav() {
               className={({ isActive }) => itemClass(isActive)}
             >
               <Icon className="size-5" aria-hidden />
+              {to === '/ripasso' && <ReviewBadge className={CORNER} />}
               {label}
             </NavLink>
           </li>
@@ -371,6 +374,7 @@ function BottomNav() {
             }}
           >
             <LayoutGrid className="size-5" aria-hidden />
+            {!order.includes('/ripasso') && <ReviewBadge className={CORNER} />}
             Altro
           </button>
         </li>
@@ -379,6 +383,9 @@ function BottomNav() {
     </nav>
   );
 }
+
+/** On the shoulder of a tab's icon. */
+const CORNER = 'absolute top-1 left-[calc(50%+0.25rem)]';
 
 const SHEET_ROW =
   'flex min-h-12 w-full items-center gap-3 px-4 text-left focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset';
@@ -439,7 +446,14 @@ function MoreSheet({
           <QGSheetItem
             key={to}
             to={to}
-            icon={<Icon className="size-6" aria-hidden />}
+            icon={
+              <span className="relative">
+                <Icon className="size-6" aria-hidden />
+                {to === '/ripasso' && (
+                  <ReviewBadge className="absolute -top-2 left-[calc(100%-0.25rem)]" />
+                )}
+              </span>
+            }
             label={label}
             current={pathname === to || pathname.startsWith(`${to}/`)}
             onSelect={close}
