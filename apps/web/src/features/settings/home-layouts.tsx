@@ -74,8 +74,7 @@ export function HomeLayouts({ home }: { home: HomeData }) {
         <CardHeader>
           <CardTitle>Home</CardTitle>
           <CardDescription>
-            Scegli cosa vedere nella pagina «Oggi» e in che ordine. Con i profili ogni dispositivo
-            può avere la sua Home: i dati sono gli stessi, cambia solo cosa si vede.
+            Cosa vedere e in che ordine. Con i profili ogni dispositivo ha la sua Home.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -258,9 +257,8 @@ function ScreenLink({ profile }: { profile: HomeProfile }) {
       <CardHeader>
         <CardTitle>Link per uno schermo</CardTitle>
         <CardDescription>
-          Mostra «{profile.name}» a tutto schermo con l&apos;ora grande, senza password: per un
-          salvaschermo, uno sfondo o la TV. Si può solo guardare e il diario non compare mai, ma chi
-          ha il link vede tutti i riquadri accesi.
+          «{profile.name}» a tutto schermo, per la TV o un salvaschermo. Si apre senza password: chi
+          ha il link vede i riquadri accesi, mai il diario.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-3">

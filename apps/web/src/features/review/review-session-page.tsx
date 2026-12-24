@@ -1,3 +1,4 @@
+import { CardsSkeleton } from '@/components/skeletons';
 import { CheckCircle2, Undo2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
@@ -68,7 +69,11 @@ export function ReviewSessionPage() {
         </Select>
         {queue.data && <Counts counts={queue.data.counts} />}
       </div>
-      <QueryState query={queue} label="le schede da ripassare">
+      <QueryState
+        query={queue}
+        label="le schede da ripassare"
+        skeleton={<CardsSkeleton cards={1} lines={4} />}
+      >
         {(data) => <Session queue={data} onRefresh={() => void queue.refetch()} />}
       </QueryState>
     </div>

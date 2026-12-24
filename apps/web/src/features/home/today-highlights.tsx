@@ -25,7 +25,7 @@ export function TodayHighlights({ home }: { home: HomeData }) {
       {tests.map((item) => (
         <Link
           key={item.key}
-          to={`/calendario?data=${home.date}`}
+          to={item.to}
           className="flex items-center gap-3 rounded-xl bg-destructive px-4 py-3 text-status-foreground shadow-md transition hover:bg-destructive/90 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
         >
           <GraduationCap className="size-7 shrink-0" aria-hidden />
@@ -42,7 +42,7 @@ export function TodayHighlights({ home }: { home: HomeData }) {
       {others.length > 0 && (
         <ul className="grid gap-2 sm:grid-cols-2">
           {others.map((item) => (
-            <HighlightCard key={item.key} item={item} date={home.date} />
+            <HighlightCard key={item.key} item={item} />
           ))}
         </ul>
       )}
@@ -62,12 +62,12 @@ export function TodayHighlights({ home }: { home: HomeData }) {
   );
 }
 
-function HighlightCard({ item, date }: { item: AgendaItem; date: string }) {
+function HighlightCard({ item }: { item: AgendaItem }) {
   const Icon = item.kind ? GraduationCap : CalendarDays;
   return (
     <li>
       <Link
-        to={`/calendario?data=${date}`}
+        to={item.to}
         style={{ backgroundColor: item.color, color: item.onColor }}
         className="flex h-full items-center gap-3 rounded-xl px-4 py-2.5 shadow-sm transition hover:brightness-110 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
       >

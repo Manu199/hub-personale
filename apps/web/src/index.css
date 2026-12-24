@@ -567,3 +567,36 @@
     animation: none;
   }
 }
+
+/*
+ * The whole row is the target: its main link or button covers it, the other controls stay on top.
+ * The main one and what is between it and the row must not be positioned.
+ */
+@layer components {
+  .qg-row {
+    position: relative;
+    isolation: isolate;
+  }
+  .qg-row-main {
+    outline: none;
+    &::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+    }
+  }
+  .qg-row :is(a, button, label, input):not(.qg-row-main) {
+    position: relative;
+    z-index: 1;
+  }
+  .qg-row:has(.qg-row-main:focus-visible) {
+    outline: 2px solid var(--ring);
+    outline-offset: -2px;
+  }
+  @media (hover: hover) {
+    .qg-row:has(.qg-row-main:hover) {
+      background-color: color-mix(in oklab, var(--accent) 50%, transparent);
+    }
+  }
+}

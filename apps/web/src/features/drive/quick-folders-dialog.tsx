@@ -42,9 +42,8 @@ export function QuickFoldersDialog({ current, onClose }: { current: string; onCl
         <DialogHeader>
           <DialogTitle>Cartelle rapide</DialogTitle>
           <DialogDescription>
-            Scorciatoie alle cartelle che usi di più. Se una cartella non esiste ancora, viene
-            creata al primo caricamento. Per cambiare l&apos;ordine tieni premuti i puntini e
-            trascina.
+            Se una cartella non esiste, viene creata al primo caricamento. Tieni premuti i puntini
+            per spostarla.
           </DialogDescription>
         </DialogHeader>
         <SortableList

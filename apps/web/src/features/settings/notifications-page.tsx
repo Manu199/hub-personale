@@ -1,3 +1,4 @@
+import { CardsSkeleton, RowsSkeleton } from '@/components/skeletons';
 import { Bell, BellOff, Send, ShieldAlert, Smartphone, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
@@ -31,7 +32,13 @@ export function NotificationsPage() {
     <div className="grid gap-4 lg:grid-cols-2">
       <ThisDeviceCard />
       <TestCard />
-      <QueryState query={settings} label="le impostazioni delle notifiche">
+      <QueryState
+        query={settings}
+        label="le impostazioni delle notifiche"
+        skeleton={
+          <CardsSkeleton cards={2} lines={5} className="grid gap-4 lg:col-span-2 lg:grid-cols-2" />
+        }
+      >
         {(data) => (
           <>
             <NtfyCard settings={data} />
@@ -67,9 +74,6 @@ function ThisDeviceCard() {
           <Smartphone className="size-4" aria-hidden />
           Questo dispositivo
         </CardTitle>
-        <CardDescription>
-          Notifiche push del browser (Web Push), senza servizi esterni da configurare.
-        </CardDescription>
       </CardHeader>
       <CardContent className="space-y-3">
         {state.isPending ? (
@@ -115,9 +119,7 @@ function TestCard() {
           <Send className="size-4" aria-hidden />
           Prova
         </CardTitle>
-        <CardDescription>
-          Manda subito una notifica a tutti i canali attivi, per controllare che arrivi.
-        </CardDescription>
+        <CardDescription>Manda subito una notifica a tutti i canali attivi.</CardDescription>
       </CardHeader>
       <CardContent className="space-y-3">
         <Button
@@ -170,8 +172,7 @@ function NtfyCard({ settings }: { settings: NotificationSettings }) {
           ntfy
         </CardTitle>
         <CardDescription>
-          In alternativa (o in aggiunta) alle notifiche del browser: un server ntfy, anche
-          self-hosted, e la sua app sul telefono.
+          Notifiche dall’app ntfy, anche insieme a quelle del browser.
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -347,12 +348,10 @@ function DevicesCard() {
     <Card>
       <CardHeader>
         <CardTitle>Dispositivi con le notifiche attive</CardTitle>
-        <CardDescription>
-          Un dispositivo che non risponde più viene tolto da solo dopo alcuni tentativi.
-        </CardDescription>
+        <CardDescription>Quelli che non rispondono più vengono tolti da soli.</CardDescription>
       </CardHeader>
       <CardContent>
-        <QueryState query={devices} label="i dispositivi">
+        <QueryState query={devices} label="i dispositivi" skeleton={<RowsSkeleton rows={1} />}>
           {(list) =>
             list.length === 0 ? (
               <p className="text-sm text-muted-foreground">Nessun dispositivo.</p>

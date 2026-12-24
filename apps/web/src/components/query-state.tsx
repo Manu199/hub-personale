@@ -3,7 +3,7 @@ import { RotateCcw } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import { Skeleton } from '@/components/ui/skeleton';
+import { RowsSkeleton } from '@/components/skeletons';
 import { errorMessage } from '@/lib/api';
 import { QGError } from '@/components/qg-motion';
 
@@ -23,14 +23,7 @@ export function QueryState<T>({
   children: (data: T) => ReactNode;
 }) {
   if (query.isPending) {
-    return (
-      skeleton ?? (
-        <div role="status" aria-label="Caricamento in corso" className="space-y-3">
-          <Skeleton className="h-32 w-full" />
-          <Skeleton className="h-32 w-full" />
-        </div>
-      )
-    );
+    return skeleton ?? <RowsSkeleton />;
   }
   if (query.isError) {
     return (

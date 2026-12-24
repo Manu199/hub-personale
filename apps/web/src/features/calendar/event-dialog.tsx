@@ -1,3 +1,4 @@
+import { FormSkeleton } from '@/components/skeletons';
 import { MapPin, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
@@ -23,7 +24,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { Skeleton } from '@/components/ui/skeleton';
 import { errorMessage } from '@/lib/api';
 import { fromRomeInputValue, toRomeInputValue } from '@/lib/rome-time';
 import {
@@ -43,7 +43,7 @@ import {
 } from './event-form';
 import { RecurrenceEditor } from './recurrence-editor';
 import { RemindersEditor } from './reminders-editor';
-import { ScopeDialog } from './scope-dialog';
+import { ScopeChoice } from './scope-dialog';
 import { QGError, QGSaving } from '@/components/qg-motion';
 
 export type EventDialogTarget =
@@ -72,13 +72,7 @@ export function EventDialog({
       </p>
     );
   } else if (!calendars.data || (target.kind === 'edit' && detail.data === undefined)) {
-    body = (
-      <div role="status" aria-label="Caricamento in corso" className="space-y-3">
-        <Skeleton className="h-9 w-full" />
-        <Skeleton className="h-9 w-full" />
-        <Skeleton className="h-24 w-full" />
-      </div>
-    );
+    body = <FormSkeleton fields={4} />;
   } else {
     const calendarList = calendars.data;
     const initial =
@@ -237,6 +231,21 @@ function EventForm({
       () => undefined,
     );
   };
+
+  // In this same window, keeping what was typed.
+  if (asking) {
+    return (
+      <ScopeChoice
+        action={asking}
+        allowThis={asking === 'delete' || !ruleChanged}
+        onCancel={() => setAsking(null)}
+        onChoose={(scope) => {
+          if (asking === 'edit') save(scope);
+          else destroy(scope);
+        }}
+      />
+    );
+  }
 
   return (
     <form
@@ -438,18 +447,6 @@ function EventForm({
           </Button>
         </div>
       </DialogFooter>
-
-      {asking && (
-        <ScopeDialog
-          action={asking}
-          allowThis={asking === 'delete' || !ruleChanged}
-          onCancel={() => setAsking(null)}
-          onChoose={(scope) => {
-            if (asking === 'edit') save(scope);
-            else destroy(scope);
-          }}
-        />
-      )}
     </form>
   );
 }

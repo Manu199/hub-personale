@@ -53,9 +53,7 @@ export function AlertsPanel({ symbol }: { symbol?: string }) {
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-sm text-muted-foreground">
-          Arrivano come notifica (Impostazioni → Notifiche) quando la condizione si verifica.
-        </p>
+        <p className="text-sm text-muted-foreground">Arrivano come notifica.</p>
         <Button variant="outline" onClick={() => setAdding(true)}>
           <Plus aria-hidden />
           Nuovo avviso

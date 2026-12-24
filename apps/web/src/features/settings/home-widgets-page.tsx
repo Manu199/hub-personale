@@ -1,3 +1,4 @@
+import { CardsSkeleton } from '@/components/skeletons';
 import { toast } from 'sonner';
 import { QueryState } from '@/components/query-state';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -9,15 +10,17 @@ import { HomeLayouts } from './home-layouts';
 export function HomeWidgetsPage() {
   const home = useHome();
   return (
-    <QueryState query={home} label="le impostazioni della Home">
+    <QueryState
+      query={home}
+      label="le impostazioni della Home"
+      skeleton={<CardsSkeleton cards={2} lines={4} className="space-y-6" />}
+    >
       {(data) => (
         <div className="space-y-6">
           <Card>
             <CardHeader>
               <CardTitle>Saluto</CardTitle>
-              <CardDescription>
-                Il nome con cui ti saluta la Home. Lascialo vuoto per un saluto senza nome.
-              </CardDescription>
+              <CardDescription>Il nome con cui ti saluta la Home.</CardDescription>
             </CardHeader>
             <CardContent>
               <NameForm

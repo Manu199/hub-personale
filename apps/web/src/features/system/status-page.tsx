@@ -75,9 +75,11 @@ function StatusCards({ status }: { status: SystemStatus }) {
         title="Database"
         description="SQLite"
         badge={
-          <Badge variant={database.ok ? 'secondary' : 'destructive'}>
-            {database.ok ? 'Operativo' : 'Non raggiungibile'}
-          </Badge>
+          database.ok ? (
+            <span className="text-sm text-muted-foreground">Operativo</span>
+          ) : (
+            <Badge variant="destructive">Non raggiungibile</Badge>
+          )
         }
       >
         <Row label="Versione SQLite" value={database.sqliteVersion} />

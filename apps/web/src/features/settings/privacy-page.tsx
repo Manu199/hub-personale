@@ -15,9 +15,8 @@ export function PrivacyPage() {
         <CardHeader>
           <CardTitle>Modalità privacy</CardTitle>
           <CardDescription>
-            Nasconde importi del portafoglio, spese, ore di lavoro e stipendio quando qualcuno
-            guarda lo schermo. La attivi anche con l&apos;occhio in alto; la scelta vale per questo
-            dispositivo.
+            Nasconde soldi e ore di lavoro su questo dispositivo. La attivi anche con l&apos;occhio
+            in alto.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -64,10 +63,7 @@ function ShakeCard({ enabled }: { enabled: boolean }) {
     <Card>
       <CardHeader>
         <CardTitle>Scuoti per nascondere</CardTitle>
-        <CardDescription>
-          Scuoti il telefono con decisione per nascondere o mostrare i dati sensibili, da qualsiasi
-          pagina.
-        </CardDescription>
+        <CardDescription>Funziona da qualsiasi pagina.</CardDescription>
       </CardHeader>
       <CardContent className="space-y-3">
         <div className="flex items-center gap-2">

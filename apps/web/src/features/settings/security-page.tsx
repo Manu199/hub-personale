@@ -1,3 +1,4 @@
+import { CardsSkeleton } from '@/components/skeletons';
 import { Clock } from 'lucide-react';
 import { toast } from 'sonner';
 import { REMEMBER_DAYS_OPTIONS, type SecurityPreferences, type SecurityStatus } from '@qg/shared';
@@ -20,7 +21,11 @@ import { errorMessage } from '@/lib/api';
 export function SecurityPage() {
   const security = useSecurityStatus();
   return (
-    <QueryState query={security} label="le impostazioni di sicurezza">
+    <QueryState
+      query={security}
+      label="le impostazioni di sicurezza"
+      skeleton={<CardsSkeleton cards={3} lines={4} className="grid gap-4 lg:grid-cols-2" />}
+    >
       {(status) => (
         <div className="grid gap-4 lg:grid-cols-2">
           <TwoFactorCard status={status} />
@@ -44,8 +49,8 @@ function RememberCard({ status }: { status: SecurityStatus }) {
           Durata di &ldquo;Ricordami&rdquo;
         </CardTitle>
         <CardDescription>
-          Per quanti giorni di inattività un dispositivo resta collegato se all&apos;accesso spunti
-          &ldquo;Ricordami&rdquo;. Senza la spunta, la sessione scade dopo 12 ore di inattività.
+          Giorni senza usarlo prima che un dispositivo si scolleghi. Senza &ldquo;Ricordami&rdquo;
+          bastano 12 ore.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-3">

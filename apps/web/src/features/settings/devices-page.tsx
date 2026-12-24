@@ -40,8 +40,7 @@ export function DevicesPage() {
       <CardHeader>
         <CardTitle>Dispositivi collegati</CardTitle>
         <CardDescription>
-          I browser in cui hai effettuato l&apos;accesso. Se non ne riconosci uno, chiudilo e cambia
-          la password.
+          Se non ne riconosci uno, disconnettilo e cambia la password.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
@@ -117,11 +116,11 @@ function DeviceRow({ session }: { session: SessionSummary }) {
         <p className="flex flex-wrap items-center gap-2 text-sm font-medium">
           {describeUserAgent(session.userAgent)}
           {session.current && <Badge variant="secondary">Questo dispositivo</Badge>}
-          {session.remember && <Badge variant="outline">Ricordami</Badge>}
         </p>
         <p className="qg-num text-xs text-muted-foreground">
           {session.ip} · attivo {formatRelative(session.lastSeenAt)} · accesso del{' '}
           {formatDateTime(session.createdAt)}
+          {session.remember && ' · Ricordami'}
         </p>
       </div>
       <Button

@@ -1,3 +1,4 @@
+import { CardsSkeleton } from '@/components/skeletons';
 import {
   ArrowDown,
   ArrowUp,
@@ -36,7 +37,6 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import {
@@ -93,10 +93,9 @@ export function BookmarksPage() {
       <header className="space-y-1">
         <h1 className="qg-display">Segnalibri</h1>
         <p className="text-sm text-muted-foreground">
-          Link da leggere con calma: titolo e anteprima arrivano dalla pagina.
           {bookmarks.data && bookmarks.data.unread > 0
-            ? ` Ne hai ${String(bookmarks.data.unread)} da leggere.`
-            : ''}
+            ? `${String(bookmarks.data.unread)} da leggere.`
+            : 'Link da leggere con calma.'}
         </p>
       </header>
 
@@ -163,7 +162,7 @@ export function BookmarksPage() {
         </div>
       )}
 
-      <QueryState query={bookmarks} label="i segnalibri">
+      <QueryState query={bookmarks} label="i segnalibri" skeleton={<CardsSkeleton lines={2} />}>
         {(data) =>
           data.bookmarks.length === 0 ? (
             <EmptyState status={status} filtered={tag !== '' || q !== ''} />
@@ -318,7 +317,7 @@ function BookmarkCard({
 
   return (
     <>
-      <Card className={cn('flex-row gap-4 p-4', read && 'opacity-75')}>
+      <Card className={cn('qg-row flex-row gap-4 p-4', read && 'opacity-75')}>
         {bookmark.hasImage && (
           <img
             src={bookmarkImageUrl(bookmark.id)}
@@ -333,7 +332,7 @@ function BookmarkCard({
               href={bookmark.url}
               target="_blank"
               rel="noopener noreferrer"
-              className="hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+              className="qg-row-main"
             >
               {bookmark.title}
               <ExternalLink
@@ -350,11 +349,9 @@ function BookmarkCard({
             <p className="line-clamp-2 text-sm text-muted-foreground">{bookmark.description}</p>
           )}
           {bookmark.tags.length > 0 && (
-            <div className="flex flex-wrap gap-1 pt-1">
+            <div className="flex flex-wrap gap-x-2 text-xs text-muted-foreground">
               {bookmark.tags.map((tag) => (
-                <Badge key={tag} variant="secondary">
-                  #{tag}
-                </Badge>
+                <span key={tag}>#{tag}</span>
               ))}
             </div>
           )}

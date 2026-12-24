@@ -1,3 +1,4 @@
+import { CardsSkeleton } from '@/components/skeletons';
 import { CARD_STATE_LABELS, CARD_STATES, type ReviewStats } from '@qg/shared';
 import { QueryState } from '@/components/query-state';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -7,7 +8,11 @@ import { useReviewStats } from './api';
 export function StatsPage() {
   const stats = useReviewStats();
   return (
-    <QueryState query={stats} label="le statistiche">
+    <QueryState
+      query={stats}
+      label="le statistiche"
+      skeleton={<CardsSkeleton cards={4} className="grid gap-3 sm:grid-cols-2" />}
+    >
       {(data) => <Stats stats={data} />}
     </QueryState>
   );

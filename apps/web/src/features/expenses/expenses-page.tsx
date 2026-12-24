@@ -1,3 +1,4 @@
+import { CardsSkeleton } from '@/components/skeletons';
 import {
   ChevronLeft,
   ChevronRight,
@@ -103,9 +104,7 @@ export function ExpensesPage() {
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div className="space-y-1">
           <h1 className="qg-display">Spese</h1>
-          <p className="text-sm text-muted-foreground">
-            Annota al volo quanto spendi; qui trovi il riepilogo del mese.
-          </p>
+          <p className="text-sm text-muted-foreground">Il riepilogo del mese.</p>
         </div>
         <Button onClick={openNew}>
           <Plus aria-hidden />
@@ -172,7 +171,11 @@ export function ExpensesPage() {
       {view === 'wallet' ? (
         <WalletView month={month} qgCategories={data.data?.categories ?? []} />
       ) : (
-        <QueryState query={data} label="le spese">
+        <QueryState
+          query={data}
+          label="le spese"
+          skeleton={<CardsSkeleton cards={4} lines={3} className="grid gap-4 sm:grid-cols-2" />}
+        >
           {(summary) => (
             <MonthView
               summary={summary}
@@ -369,9 +372,11 @@ function ExpenseRow({ expense, onEdit }: { expense: Expense; onEdit: () => void 
   const [confirming, setConfirming] = useState(false);
   const label = `${formatEuro(expense.amountCents)} in ${expense.category}`;
   return (
-    <li className="flex items-center gap-3 py-2">
+    <li className="qg-row flex items-center gap-3 py-2">
       <div className="min-w-0 flex-1">
-        <p className="text-sm">{expense.category}</p>
+        <button type="button" onClick={onEdit} className="qg-row-main block text-left text-sm">
+          {expense.category}
+        </button>
         {expense.note && <p className="truncate text-xs text-muted-foreground">{expense.note}</p>}
       </div>
       <WalletState expense={expense} />
@@ -513,9 +518,7 @@ function ExpenseForm({
     <form onSubmit={submit} className="space-y-4" noValidate>
       <DialogHeader>
         <DialogTitle>{expense ? 'Modifica spesa' : 'Nuova spesa'}</DialogTitle>
-        <DialogDescription>
-          Dalla Home fai prima: scrivi «s: 4,50 cibo caffè» nella cattura rapida.
-        </DialogDescription>
+        <DialogDescription>Più veloce dalla Home: «s: 4,50 cibo caffè».</DialogDescription>
       </DialogHeader>
       <div className="grid gap-4 sm:grid-cols-2">
         <Field id={`${id}-amount`} label="Importo (€)" error={amountError ?? issue('amountCents')}>

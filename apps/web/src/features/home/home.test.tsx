@@ -299,7 +299,9 @@ describe('home', () => {
     const top = await screen.findByRole('region', { name: 'In evidenza oggi' });
     const test = within(top).getByRole('link', { name: /Verifica oggi/ });
     expect(test).toHaveTextContent('Storia · Verifica scritta');
-    expect(test).toHaveAttribute('href', `/calendario?data=${today}`);
+    expect(test.getAttribute('href')).toMatch(
+      new RegExp(`^/calendario\\?data=${today}&registro=\\d+$`),
+    );
     // A light calendar colour gets dark text.
     const current = within(top).getByRole('link', { name: /Verifica di reti/ });
     expect(current).toHaveStyle({ color: '#000000' });
@@ -320,6 +322,10 @@ describe('home', () => {
     expect(card.getByText('Storia · Verifica scritta')).toBeInTheDocument();
     expect(card.getAllByText('Registro · Verifica')).toHaveLength(2);
     expect(card.getByText('Matematica · Compiti')).toBeInTheDocument();
+    // A line opens its own event in the calendar.
+    expect(card.getByRole('link', { name: 'Verifica di reti' }).getAttribute('href')).toMatch(
+      /^\/calendario\?data=\d{4}-\d{2}-\d{2}&evento=/,
+    );
   });
 
   it('previews and saves a quick capture', async () => {

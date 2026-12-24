@@ -1,3 +1,4 @@
+import { TextSkeleton } from '@/components/skeletons';
 import { ArrowLeft, Link2, Lock, Pencil, RotateCcw, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
@@ -18,7 +19,6 @@ import {
 import { Button } from '@/components/ui/button';
 import { EntryCardsSection } from '@/features/review/entry-cards-section';
 import { AttachmentsSection } from './attachments-section';
-import { Skeleton } from '@/components/ui/skeleton';
 import { errorMessage } from '@/lib/api';
 import { formatDateTime, formatLongDate, formatTime } from '@/lib/format';
 import { useCategories, useEntry, useEntryAction } from './api';
@@ -32,7 +32,7 @@ export function EntryPage() {
   const { id = '' } = useParams();
   const entry = useEntry(id);
   return (
-    <QueryState query={entry} label="la voce" skeleton={<Skeleton className="h-96 w-full" />}>
+    <QueryState query={entry} label="la voce" skeleton={<TextSkeleton title lines={8} />}>
       {(data) => <EntryView entry={data} />}
     </QueryState>
   );

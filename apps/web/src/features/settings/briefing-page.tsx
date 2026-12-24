@@ -1,3 +1,4 @@
+import { FormSkeleton, TextSkeleton } from '@/components/skeletons';
 import { Eye, Send } from 'lucide-react';
 import { useId, useState } from 'react';
 import { Link } from 'react-router';
@@ -41,13 +42,16 @@ export function BriefingPage() {
         <CardHeader>
           <CardTitle>Riepilogo del mattino</CardTitle>
           <CardDescription>
-            Una notifica al giorno con meteo, impegni, to-do, abitudini, ripasso, ore di lavoro e
-            portafoglio. Arriva sui dispositivi e su ntfy come i promemoria; se il server era spento
-            a quell&apos;ora parte appena torna, ma non dopo le {BRIEFING_LATEST_HOUR}:00.
+            Una notifica al giorno con quello che scegli qui sotto. Se il server era spento parte
+            appena torna, ma non dopo le {BRIEFING_LATEST_HOUR}:00.
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <QueryState query={briefing} label="il riepilogo del mattino">
+          <QueryState
+            query={briefing}
+            label="il riepilogo del mattino"
+            skeleton={<FormSkeleton fields={6} />}
+          >
             {(state) => <BriefingForm key={JSON.stringify(state.settings)} state={state} />}
           </QueryState>
         </CardContent>
@@ -173,10 +177,7 @@ function PreviewCard() {
     <Card>
       <CardHeader>
         <CardTitle>Prova</CardTitle>
-        <CardDescription>
-          Guarda il testo di oggi o mandalo subito: il riepilogo automatico di domani arriva lo
-          stesso.
-        </CardDescription>
+        <CardDescription>Quello automatico arriva lo stesso.</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="flex flex-wrap gap-2">
@@ -214,7 +215,7 @@ function PreviewCard() {
           </Button>
         </div>
         {shown && (
-          <QueryState query={preview} label="l'anteprima">
+          <QueryState query={preview} label="l'anteprima" skeleton={<TextSkeleton lines={5} />}>
             {(data) => <PreviewText preview={data} />}
           </QueryState>
         )}

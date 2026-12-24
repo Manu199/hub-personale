@@ -15,7 +15,7 @@ import { useAddToWatchlist, useHistory, useQuote, useWatchlist } from './api';
 import { NewsSection } from './news-section';
 import { SymbolPatternsSection } from './patterns-panel';
 import { PriceChart, type ChartKind } from './price-chart';
-import { Disclaimer, PriceChange, QuoteBadges, QuotePrice } from './quote-parts';
+import { Disclaimer, PriceChange, QuoteState, QuotePrice } from './quote-parts';
 
 const CHART_KINDS: { id: ChartKind; label: string }[] = [
   { id: 'line', label: 'Linea' },
@@ -83,7 +83,7 @@ export function SymbolPage() {
               <QuotePrice quote={quote} className="text-3xl" />
               <PriceChange quote={quote} className="text-lg" />
             </div>
-            <QuoteBadges quote={quote} showProvider />
+            <QuoteState quote={quote} showProvider />
             {quote?.asOf && (
               <p className="qg-num text-xs text-muted-foreground">
                 Ultimo prezzo: {formatDateTime(quote.asOf)}
@@ -149,8 +149,7 @@ export function SymbolPage() {
         </QueryState>
         {item?.exchange === 'Spot' && (
           <p className="text-xs text-muted-foreground">
-            Il prezzo è spot in tempo reale; il grafico mostra il contratto future più vicino, che
-            può scostarsi di poco.
+            Il grafico mostra il contratto future più vicino: può scostarsi di poco dal prezzo.
           </p>
         )}
       </section>

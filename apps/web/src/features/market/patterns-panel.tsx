@@ -1,8 +1,8 @@
+import { RowsSkeleton } from '@/components/skeletons';
 import { ChevronRight } from 'lucide-react';
 import { Link } from 'react-router';
 import type { PatternSignalItem, SymbolPatterns } from '@qg/shared';
 import { QueryState } from '@/components/query-state';
-import { Skeleton } from '@/components/ui/skeleton';
 import { formatCalendarDate } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { usePatternScan, useSymbolPatterns } from './api';
@@ -95,11 +95,7 @@ export function SymbolPatternsSection({ symbol }: { symbol: string }) {
       <h2 id="patterns-heading" className="text-lg font-semibold">
         Pattern candele
       </h2>
-      <QueryState
-        query={patterns}
-        label="i pattern"
-        skeleton={<Skeleton className="h-24 w-full" />}
-      >
+      <QueryState query={patterns} label="i pattern" skeleton={<RowsSkeleton rows={2} />}>
         {(data) => {
           const last = data.candles[0];
           return (
@@ -136,7 +132,7 @@ export function SymbolPatternsSection({ symbol }: { symbol: string }) {
 export function PatternScanPanel() {
   const scan = usePatternScan();
   return (
-    <QueryState query={scan} label="i segnali" skeleton={<Skeleton className="h-40 w-full" />}>
+    <QueryState query={scan} label="i segnali" skeleton={<RowsSkeleton />}>
       {(data) => {
         const found = data.items.filter((item) => item.signals.length > 0);
         return (
@@ -187,9 +183,7 @@ export function PatternScanPanel() {
                 Dati non disponibili per {data.failed.join(', ')}: riprova più tardi.
               </p>
             )}
-            <p className="text-xs text-muted-foreground">
-              Pattern calcolati sulle candele giornaliere delle ultime sedute chiuse (Yahoo).
-            </p>
+            <p className="text-xs text-muted-foreground">Calcolati sulle ultime sedute chiuse.</p>
           </div>
         );
       }}

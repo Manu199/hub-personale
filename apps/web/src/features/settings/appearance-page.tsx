@@ -9,9 +9,7 @@ export function AppearancePage() {
     <Card>
       <CardHeader>
         <CardTitle>Tema</CardTitle>
-        <CardDescription>
-          La scelta vale per questo dispositivo e resta salvata nel browser.
-        </CardDescription>
+        <CardDescription>Vale solo per questo dispositivo.</CardDescription>
       </CardHeader>
       <CardContent>
         <div

@@ -63,10 +63,8 @@ export function CalendarFeedsPage() {
             Feed per il calendario del telefono
           </CardTitle>
           <CardDescription>
-            Un indirizzo privato (sola lettura) che il calendario dell’iPhone, Google Calendar o
-            Thunderbird possono «sottoscrivere» per mostrare i tuoi eventi. Chi conosce l’indirizzo
-            vede il calendario: non condividerlo, e se pensi che sia finito nelle mani sbagliate
-            generane uno nuovo.
+            Un indirizzo da aggiungere al calendario dell’iPhone o di Google per vedere lì i tuoi
+            eventi. Chi lo conosce li vede: non condividerlo.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -343,10 +341,7 @@ function FeedUrlDialog({ url, onClose }: { url: string; onClose: () => void }) {
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>Indirizzo del feed</DialogTitle>
-          <DialogDescription>
-            Copialo adesso: per sicurezza non viene salvato e non potrà essere mostrato di nuovo
-            (puoi sempre generarne uno nuovo).
-          </DialogDescription>
+          <DialogDescription>Copialo adesso: non potrà essere mostrato di nuovo.</DialogDescription>
         </DialogHeader>
         <div className="flex gap-2">
           <Input

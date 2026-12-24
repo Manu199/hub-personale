@@ -54,14 +54,32 @@ export function CalendarsDialog({ onClose }: { onClose: () => void }) {
     reorder.mutate(moved(ids, index, delta));
   };
 
+  // One window at a time: these take the place of the list, which comes back after them.
+  if (editing) {
+    return (
+      <CalendarEditDialog
+        calendar={editing === 'new' ? undefined : editing}
+        onClose={() => setEditing(null)}
+      />
+    );
+  }
+  if (deleting) {
+    return (
+      <DeleteCalendarDialog
+        calendar={deleting}
+        others={list.filter((calendar) => calendar.id !== deleting.id)}
+        onClose={() => setDeleting(null)}
+      />
+    );
+  }
+
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Calendari</DialogTitle>
           <DialogDescription>
-            Ogni evento appartiene a un calendario, con il suo colore. Tieni premuto e trascina per
-            cambiare l&apos;ordine.
+            Tieni premuto e trascina per cambiare l&apos;ordine.
           </DialogDescription>
         </DialogHeader>
         <SortableList
@@ -131,19 +149,6 @@ export function CalendarsDialog({ onClose }: { onClose: () => void }) {
           </Button>
           <Button onClick={onClose}>Fatto</Button>
         </DialogFooter>
-        {editing && (
-          <CalendarEditDialog
-            calendar={editing === 'new' ? undefined : editing}
-            onClose={() => setEditing(null)}
-          />
-        )}
-        {deleting && (
-          <DeleteCalendarDialog
-            calendar={deleting}
-            others={list.filter((calendar) => calendar.id !== deleting.id)}
-            onClose={() => setDeleting(null)}
-          />
-        )}
       </DialogContent>
     </Dialog>
   );

@@ -1,3 +1,4 @@
+import { CardsSkeleton, RowsSkeleton } from '@/components/skeletons';
 import { ArrowDownLeft, ArrowUpRight, RefreshCw, Repeat, Settings2 } from 'lucide-react';
 import { useId, useState } from 'react';
 import { toast } from 'sonner';
@@ -6,7 +7,6 @@ import { Field } from '@/components/field';
 import { FormError } from '@/components/form-error';
 import { QueryState } from '@/components/query-state';
 import { Sensitive } from '@/components/sensitive';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -26,7 +26,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { Skeleton } from '@/components/ui/skeleton';
 import { errorMessage } from '@/lib/api';
 import { formatCalendarDate, formatTime } from '@/lib/format';
 import {
@@ -93,14 +92,14 @@ export function WalletView({ month, qgCategories }: { month: string; qgCategorie
       <QueryState
         query={overview}
         label="i conti di Wallet"
-        skeleton={<Skeleton className="h-32" />}
+        skeleton={<CardsSkeleton cards={1} lines={3} />}
       >
         {(value) => <Accounts overview={value} />}
       </QueryState>
       <QueryState
         query={data}
         label="i movimenti di Wallet"
-        skeleton={<Skeleton className="h-64" />}
+        skeleton={<RowsSkeleton rows={6} lead="icon" />}
       >
         {(value) => <MonthDetail data={value} />}
       </QueryState>
@@ -294,7 +293,9 @@ function MonthDetail({ data }: { data: WalletMonth }) {
 
 function RecordRow({ record }: { record: WalletRecord }) {
   const Icon = record.transfer ? Repeat : record.amountCents < 0 ? ArrowUpRight : ArrowDownLeft;
-  const detail = [record.accountName, record.counterParty, record.note].filter(Boolean).join(' · ');
+  const detail = [record.accountName, record.counterParty, record.note, record.fromQg && 'da QG']
+    .filter(Boolean)
+    .join(' · ');
   return (
     <li className="flex items-center gap-3 py-2">
       <Icon
@@ -308,14 +309,7 @@ function RecordRow({ record }: { record: WalletRecord }) {
         aria-hidden
       />
       <div className="min-w-0 flex-1">
-        <p className="flex items-center gap-2 text-sm">
-          <span className="truncate">{record.transfer ? 'Trasferimento' : record.category}</span>
-          {record.fromQg && (
-            <Badge variant="secondary" className="shrink-0">
-              da QG
-            </Badge>
-          )}
-        </p>
+        <p className="truncate text-sm">{record.transfer ? 'Trasferimento' : record.category}</p>
         {detail && <p className="truncate text-xs text-muted-foreground">{detail}</p>}
       </div>
       <span
@@ -440,9 +434,8 @@ function SyncSettingsForm({
       <DialogHeader>
         <DialogTitle>Copia su Wallet</DialogTitle>
         <DialogDescription>
-          Le spese che scrivi a mano in QG (anche dalla cattura rapida) da ora in poi diventano
-          movimenti del conto contanti di Wallet; modifiche ed eliminazioni le seguono. I conti
-          bancari si aggiornano da soli in Wallet. Le spese già presenti non vengono copiate.
+          Le nuove spese scritte in QG vanno nel conto contanti di Wallet, con le loro modifiche.
+          Quelle già presenti non vengono copiate.
         </DialogDescription>
       </DialogHeader>
       <div className="flex items-center gap-2">
@@ -473,8 +466,7 @@ function SyncSettingsForm({
         <fieldset className="space-y-2">
           <legend className="text-sm font-medium">Categorie</legend>
           <p className="text-xs text-muted-foreground">
-            Senza abbinamento la spesa arriva su Wallet senza categoria, con quella di QG nella
-            nota.
+            Senza abbinamento, la categoria di QG finisce nella nota.
           </p>
           <ul className="space-y-2">
             {names.map((name) => (

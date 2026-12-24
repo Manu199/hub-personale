@@ -55,8 +55,7 @@ export function AddLinkDialog() {
         <DialogHeader>
           <DialogTitle>Aggiungi da un link</DialogTitle>
           <DialogDescription>
-            Incolla il link diretto a un PDF, fino a 100 MB: opere senza più copyright, dispense,
-            manuali o file tuoi.
+            Il link diretto a un PDF libero o tuo, fino a 100 MB.
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={submit} className="space-y-4" noValidate>

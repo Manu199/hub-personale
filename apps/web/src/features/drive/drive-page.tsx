@@ -1,3 +1,4 @@
+import { RowsSkeleton } from '@/components/skeletons';
 import {
   ChevronRight,
   CloudOff,
@@ -38,7 +39,6 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { Skeleton } from '@/components/ui/skeleton';
 import { errorMessage } from '@/lib/api';
 import { formatBytes, formatRelative } from '@/lib/format';
 import { cn } from '@/lib/utils';
@@ -148,7 +148,7 @@ export function DrivePage() {
       <QueryState
         query={status}
         label="lo stato del Drive"
-        skeleton={<Skeleton className="h-10 w-full" />}
+        skeleton={<RowsSkeleton rows={6} lead="picture" />}
       >
         {(data) => <StatusBanner status={data} onRetry={() => void status.refetch()} />}
       </QueryState>
@@ -161,7 +161,11 @@ export function DrivePage() {
             onManage={() => setDialog({ kind: 'quick-folders' })}
           />
           <Breadcrumb path={path} onOpen={open} />
-          <QueryState query={list} label="la cartella">
+          <QueryState
+            query={list}
+            label="la cartella"
+            skeleton={<RowsSkeleton rows={6} lead="picture" />}
+          >
             {(data) =>
               data.entries.length === 0 ? (
                 <div className="rounded-xl border border-dashed py-14 text-center text-sm text-muted-foreground">
@@ -356,11 +360,11 @@ function EntryRow({
   const [thumbFailed, setThumbFailed] = useState(false);
   const canPreview = entry.kind === 'file' && previewKind(entry.mime) !== null;
   return (
-    <li className="flex items-center gap-3 px-3 py-2">
+    <li className="qg-row flex items-center gap-3 px-3 py-2">
       <button
         type="button"
         onClick={onOpen}
-        className="flex min-w-0 flex-1 items-center gap-3 rounded-md text-left focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+        className="qg-row-main flex min-w-0 flex-1 items-center gap-3 text-left"
       >
         <span className="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-md bg-muted">
           {entry.hasPreview && !thumbFailed ? (

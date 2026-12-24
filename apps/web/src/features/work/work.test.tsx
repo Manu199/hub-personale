@@ -112,9 +112,7 @@ describe('work widget', () => {
     renderRoute('/');
     expect(await screen.findByText('24:00 h')).toBeInTheDocument();
     expect(screen.getByText(/3 giorni a .* · ieri 8:00 h/)).toBeInTheDocument();
-    expect(
-      screen.getByText('+8:00 h rispetto allo stesso periodo del mese scorso.'),
-    ).toBeInTheDocument();
+    expect(screen.getByText('+8:00 h sul mese scorso, stesso periodo.')).toBeInTheDocument();
     // The widget link and the menu entry both lead to the page.
     for (const link of screen.getAllByRole('link', { name: /Lavoro/ })) {
       expect(link).toHaveAttribute('href', '/lavoro');

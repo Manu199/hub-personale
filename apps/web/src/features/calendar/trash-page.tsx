@@ -84,9 +84,7 @@ export function CalendarTrashPage() {
           </AlertDialog>
         )}
       </header>
-      <p className="text-sm text-muted-foreground">
-        Eventi e attività eliminati restano qui 30 giorni, poi vengono eliminati in automatico.
-      </p>
+      <p className="text-sm text-muted-foreground">Eventi e attività restano qui 30 giorni.</p>
       <QueryState query={trash} label="il cestino">
         {(data) =>
           count === 0 ? (

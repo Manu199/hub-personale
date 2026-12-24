@@ -1,3 +1,4 @@
+import { FormSkeleton } from '@/components/skeletons';
 import { useMemo, useRef, useState } from 'react';
 import { ArrowLeft, ClipboardPaste, FileText, Plus, Trash2, X } from 'lucide-react';
 import { Link } from 'react-router';
@@ -113,9 +114,9 @@ export function TimetablePage() {
         </Button>
         <h1 className="qg-display">Orario scuola</h1>
       </header>
-      <QueryState query={timetable} label="l’orario">
+      <QueryState query={timetable} label="l’orario" skeleton={<FormSkeleton fields={5} />}>
         {(saved) => (
-          <QueryState query={calendars} label="i calendari">
+          <QueryState query={calendars} label="i calendari" skeleton={<FormSkeleton fields={5} />}>
             {(list) => <TimetableForm saved={saved} calendars={list} />}
           </QueryState>
         )}
@@ -448,8 +449,7 @@ function TimetableForm({ saved, calendars }: { saved: Timetable | null; calendar
         <CardContent className="space-y-3">
           {draft.breaks.length === 0 ? (
             <p className="text-sm text-muted-foreground">
-              Carica il PDF del calendario della scuola: le date che trovo compaiono qui, da
-              controllare. Oppure aggiungile a mano.
+              Carica il PDF del calendario della scuola, oppure aggiungile a mano.
             </p>
           ) : (
             <ul className="space-y-2">
@@ -588,8 +588,8 @@ function TimetableForm({ saved, calendars }: { saved: Timetable | null; calendar
               </div>
             </div>
             <p className="text-sm text-muted-foreground">
-              Calcolano le ore di tutte le lezioni. Le singole ore si cambiano qui sotto, alla fine:
-              se ritocchi questi due campi vengono ricalcolate.
+              Valgono per tutte le lezioni. Ritocca le singole ore per ultime: cambiando questi
+              campi si ricalcolano.
             </p>
           </div>
           {TIMETABLE_WEEKDAYS.map((weekday) => {

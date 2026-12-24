@@ -129,9 +129,7 @@ function HabitForm({ habit, onDone }: { habit: Habit | null; onDone: () => void 
     <form onSubmit={submit} className="space-y-4" noValidate>
       <DialogHeader>
         <DialogTitle>{habit ? 'Modifica abitudine' : 'Nuova abitudine'}</DialogTitle>
-        <DialogDescription>
-          Ogni giorno la segni dalla Home o da qui; la serie si allunga finché non salti.
-        </DialogDescription>
+        <DialogDescription>Poi la segni dalla Home o da qui.</DialogDescription>
       </DialogHeader>
 
       <Field id={`${id}-name`} label="Nome" error={issue('name')}>

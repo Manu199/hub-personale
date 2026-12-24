@@ -1,3 +1,4 @@
+import { RowsSkeleton, TextSkeleton } from '@/components/skeletons';
 import {
   BookMarked,
   BriefcaseBusiness,
@@ -30,7 +31,6 @@ import { Sensitive } from '@/components/sensitive';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
-import { Skeleton } from '@/components/ui/skeleton';
 import { HabitTick } from '@/features/habits/habit-tick';
 import { useWatchlist } from '@/features/market/api';
 import { PriceChange, QuotePrice } from '@/features/market/quote-parts';
@@ -146,7 +146,7 @@ export function WeatherWidget() {
   const weather = useWeather(true);
   return (
     <WidgetCard title="Meteo" link={{ to: '/meteo', label: 'Dettagli' }}>
-      <QueryState query={weather} label="il meteo" skeleton={<Skeleton className="h-24 w-full" />}>
+      <QueryState query={weather} label="il meteo" skeleton={<TextSkeleton lines={4} />}>
         {({ places: [first, ...others] }) =>
           first ? (
             <div className="space-y-3">
@@ -276,16 +276,19 @@ function AgendaList({ items, empty }: { items: AgendaItem[]; empty: string }) {
         <li
           key={item.key}
           className={cn(
-            'flex gap-3 rounded-md border-l-4 py-1 pl-2 text-sm',
+            'qg-row flex gap-3 rounded-md border-l-4 py-1 pl-2 text-sm',
             item.kind === 'verifica' && 'bg-destructive/10',
           )}
           style={{ borderLeftColor: item.color }}
         >
           <span className="w-24 shrink-0 text-muted-foreground qg-num">{item.time}</span>
           <span className="min-w-0">
-            <span className={cn('font-medium', item.kind === 'verifica' && 'font-bold')}>
+            <Link
+              to={item.to}
+              className={cn('qg-row-main font-medium', item.kind === 'verifica' && 'font-bold')}
+            >
               {item.title}
-            </span>
+            </Link>
             {item.kind && (
               <span className="block text-xs font-semibold" style={{ color: item.color }}>
                 Registro · {SCHOOL_KINDS[item.kind].label}
@@ -521,11 +524,7 @@ export function MarketsWidget() {
   const watchlist = useWatchlist();
   return (
     <WidgetCard title="Mercati" link={{ to: '/mercati', label: 'Mercati' }}>
-      <QueryState
-        query={watchlist}
-        label="i mercati"
-        skeleton={<Skeleton className="h-24 w-full" />}
-      >
+      <QueryState query={watchlist} label="i mercati" skeleton={<RowsSkeleton boxed={false} />}>
         {(items) =>
           items.length === 0 ? (
             <Empty>La lista dei titoli è vuota.</Empty>
@@ -616,7 +615,7 @@ export function ExpensesWidget({ home }: { home: HomeData }) {
             ) : (
               <>
                 <Sensitive>{`${difference > 0 ? '+' : difference < 0 ? '−' : ''}${formatEuro(Math.abs(difference))}`}</Sensitive>{' '}
-                rispetto allo stesso periodo del mese scorso.
+                sul mese scorso, stesso periodo.
               </>
             )}
           </p>
@@ -635,13 +634,9 @@ export function WalletWidget() {
   return (
     <WidgetCard title="Conti Wallet" link={{ to: '/spese?vista=wallet', label: 'Wallet' }}>
       {status.data && !configured ? (
-        <Empty>Wallet non è collegato: trovi come fare nella scheda Wallet delle Spese.</Empty>
+        <Empty>Wallet non è collegato.</Empty>
       ) : (
-        <QueryState
-          query={summary}
-          label="i conti di Wallet"
-          skeleton={<Skeleton className="h-16 w-full" />}
-        >
+        <QueryState query={summary} label="i conti di Wallet" skeleton={<TextSkeleton />}>
           {(data) => {
             const monthName = monthFormat.format(new Date(`${data.month}-01T00:00:00Z`));
             const difference = data.expenseCents - data.previousToDateCents;
@@ -664,7 +659,7 @@ export function WalletWidget() {
                         <>
                           {' · '}
                           <Sensitive>{`${difference > 0 ? '+' : difference < 0 ? '−' : ''}${formatEuro(Math.abs(difference))}`}</Sensitive>{' '}
-                          sullo stesso periodo del mese scorso
+                          sul mese scorso
                         </>
                       )}
                     </p>
@@ -707,13 +702,9 @@ export function WorkWidget() {
   return (
     <WidgetCard title="Ore di lavoro" link={{ to: '/lavoro', label: 'Lavoro' }}>
       {status.data && !configured ? (
-        <Empty>Il foglio delle ore non è collegato: trovi come fare nella pagina Lavoro.</Empty>
+        <Empty>Il foglio delle ore non è collegato.</Empty>
       ) : (
-        <QueryState
-          query={summary}
-          label="le ore di lavoro"
-          skeleton={<Skeleton className="h-16 w-full" />}
-        >
+        <QueryState query={summary} label="le ore di lavoro" skeleton={<TextSkeleton />}>
           {(data) => {
             const monthName = monthFormat.format(new Date(`${data.month}-01T00:00:00Z`));
             const difference =
@@ -744,11 +735,11 @@ export function WorkWidget() {
                   {difference !== null && (
                     <p className="text-sm text-muted-foreground">
                       {difference === 0 ? (
-                        'Come lo stesso periodo del mese scorso.'
+                        'Come il mese scorso.'
                       ) : (
                         <>
                           <Sensitive>{`${difference > 0 ? '+' : '−'}${formatWorkMinutes(Math.abs(difference))} h`}</Sensitive>{' '}
-                          rispetto allo stesso periodo del mese scorso.
+                          sul mese scorso, stesso periodo.
                         </>
                       )}
                     </p>

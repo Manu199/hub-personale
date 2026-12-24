@@ -1,3 +1,4 @@
+import { CardsSkeleton } from '@/components/skeletons';
 import { Pencil, Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router';
@@ -29,7 +30,7 @@ import { formatCalendarDate } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { useDeletePosition, usePortfolio, useSavePosition } from './api';
 import { formatDecimal, formatEur, formatPrice } from './format';
-import { QuoteBadges } from './quote-parts';
+import { QuoteState } from './quote-parts';
 import { changeClass } from './style';
 import { QGEmpty, QGSaving } from '@/components/qg-motion';
 
@@ -39,7 +40,11 @@ export function PortfolioPanel() {
   const remove = useDeletePosition();
 
   return (
-    <QueryState query={portfolio} label="il portafoglio">
+    <QueryState
+      query={portfolio}
+      label="il portafoglio"
+      skeleton={<CardsSkeleton lines={1} className="grid gap-3 sm:grid-cols-3" />}
+    >
       {(data) => (
         <div className="space-y-4">
           <section aria-label="Totali" className="grid gap-3 sm:grid-cols-3">
@@ -75,17 +80,18 @@ export function PortfolioPanel() {
           </div>
           {data.positions.length === 0 ? (
             <QGEmpty className="rounded-xl border border-dashed py-12 text-center text-sm text-muted-foreground">
-              <p>
-                Nessuna posizione. Aggiungi le azioni che possiedi per seguirne valore e rendimento.
-              </p>
+              <p>Nessuna posizione. Aggiungi le azioni che possiedi.</p>
             </QGEmpty>
           ) : (
             <ul className="divide-y rounded-xl border bg-card">
               {data.positions.map((position) => (
-                <li key={position.id} className="flex flex-wrap items-center gap-3 px-3 py-2.5">
+                <li
+                  key={position.id}
+                  className="qg-row flex flex-wrap items-center gap-3 px-3 py-2.5"
+                >
                   <Link
                     to={`/mercati/${encodeURIComponent(position.symbol)}`}
-                    className="min-w-0 flex-1 rounded-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                    className="qg-row-main min-w-0 flex-1"
                   >
                     <span className="block font-semibold">{position.symbol}</span>
                     <span className="qg-num block text-xs text-muted-foreground">
@@ -113,7 +119,7 @@ export function PortfolioPanel() {
                     </span>
                   </span>
                   <span className="hidden md:block">
-                    <QuoteBadges quote={position.quote} />
+                    <QuoteState quote={position.quote} />
                   </span>
                   <Button
                     variant="ghost"

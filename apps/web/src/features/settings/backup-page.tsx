@@ -10,7 +10,6 @@ import {
 } from '@qg/shared';
 import { QueryState } from '@/components/query-state';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { fileUrl } from '@/features/drive/api';
@@ -58,10 +57,9 @@ export function BackupPage() {
         <CardHeader>
           <CardTitle>Backup</CardTitle>
           <CardDescription>
-            Ogni notte alle 03:30 una copia compressa del database va su Nextcloud. Si tengono{' '}
-            {BACKUP_RETENTION.daily} copie giornaliere, {BACKUP_RETENTION.weekly} settimanali (della
-            domenica) e le ultime {BACKUP_RETENTION.manual} manuali. I file del Drive sono già su
-            Nextcloud e non servono qui.
+            Ogni notte alle 03:30 il database va su Nextcloud. Restano {BACKUP_RETENTION.daily}{' '}
+            copie giornaliere, {BACKUP_RETENTION.weekly} settimanali e {BACKUP_RETENTION.manual}{' '}
+            manuali.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -109,9 +107,8 @@ export function BackupPage() {
         <CardHeader>
           <CardTitle>Come ripristinare</CardTitle>
           <CardDescription>
-            Il ripristino sostituisce tutto il database con quello del backup: quello che hai
-            scritto dopo va perso. Il database attuale resta conservato a parte, nella cartella dei
-            dati, così puoi tornare indietro.
+            Quello che hai scritto dopo il backup va perso. Il database attuale resta comunque nella
+            cartella dei dati.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-3 text-sm">
@@ -168,7 +165,7 @@ function BackupRow({ backup, folder }: { backup: Backup; folder: string }) {
       <div className="min-w-0 flex-1">
         <p className="flex flex-wrap items-center gap-2">
           <span className="qg-num">{formatDateTime(backup.startedAt)}</span>
-          <Badge variant="secondary">{BACKUP_KIND_LABELS[backup.kind]}</Badge>
+          <span className="text-muted-foreground">{BACKUP_KIND_LABELS[backup.kind]}</span>
           {backup.sizeBytes !== null && (
             <span className="text-muted-foreground">{formatBytes(backup.sizeBytes)}</span>
           )}

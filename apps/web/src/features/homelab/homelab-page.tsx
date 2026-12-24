@@ -1,3 +1,4 @@
+import { CardsSkeleton } from '@/components/skeletons';
 import {
   ArrowDown,
   ArrowUp,
@@ -91,9 +92,7 @@ export function HomelabPage() {
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div className="space-y-1">
           <h1 className="qg-display">Homelab</h1>
-          <p className="text-sm text-muted-foreground">
-            Ogni minuto controllo che i servizi rispondano; se uno cade ti arriva una notifica.
-          </p>
+          <p className="text-sm text-muted-foreground">Controllati ogni minuto.</p>
         </div>
         <Button onClick={() => openEditor(null)}>
           <Plus aria-hidden />
@@ -101,7 +100,11 @@ export function HomelabPage() {
         </Button>
       </header>
 
-      <QueryState query={homelab} label="lo stato dell’homelab">
+      <QueryState
+        query={homelab}
+        label="lo stato dell’homelab"
+        skeleton={<CardsSkeleton lines={2} />}
+      >
         {(data) => (
           <>
             <ProxmoxCard status={data.proxmox} />
@@ -111,10 +114,7 @@ export function HomelabPage() {
               </h2>
               {data.services.length === 0 ? (
                 <QGEmpty className="rounded-xl border border-dashed px-4 py-10 text-center text-sm text-muted-foreground">
-                  <p>
-                    Nessun servizio. Aggiungi Nextcloud, Immich, Nginx Proxy Manager… con il loro
-                    indirizzo nella rete di casa.
-                  </p>
+                  <p>Nessun servizio. Aggiungine uno con il suo indirizzo di casa.</p>
                   <Button variant="outline" onClick={() => openEditor(null)}>
                     <Plus aria-hidden />
                     Aggiungi il primo
@@ -560,8 +560,7 @@ function ServiceForm({ service, onDone }: { service: Service | null; onDone: () 
       <DialogHeader>
         <DialogTitle>{service ? 'Modifica servizio' : 'Nuovo servizio'}</DialogTitle>
         <DialogDescription>
-          Un indirizzo http(s) è online se risponde (anche con una pagina di login); per altro usa
-          tcp://host:porta, per esempio tcp://192.168.1.10:22.
+          Un indirizzo http(s), oppure tcp://host:porta per il resto.
         </DialogDescription>
       </DialogHeader>
       <Field id={`${id}-name`} label="Nome" error={issue('name')}>

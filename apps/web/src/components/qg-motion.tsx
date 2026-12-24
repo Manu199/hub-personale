@@ -182,23 +182,6 @@ export function QGPullRefresh({
   );
 }
 
-/** Skeleton rows while a list waits for its data. */
-export function QGSkeleton({ rows = 3 }: { rows?: number }) {
-  return (
-    <div role="status" aria-label="Caricamento dei contenuti" className="grid gap-2.5">
-      {Array.from({ length: rows }, (_, index) => (
-        <div key={index} className="flex items-center gap-3 rounded-xl bg-card p-3">
-          <div className="qg-skel size-9 flex-none rounded-lg" />
-          <div className="grid flex-1 gap-2">
-            <div className="qg-skel h-3 w-[70%]" />
-            <div className="qg-skel h-2.5 w-[40%]" />
-          </div>
-        </div>
-      ))}
-    </div>
-  );
-}
-
 const SPLASH_ID = 'qg-splash';
 const SPLASH_SEEN = 'qg.splash.seen';
 /** The kit's animation ends at about 1.4 s; the finished logo then stays until this moment. */

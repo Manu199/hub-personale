@@ -24,9 +24,8 @@ export function TabBarPage() {
       <CardHeader>
         <CardTitle>Barra in basso</CardTitle>
         <CardDescription>
-          Sul telefono la barra ha al massimo 5 pulsanti: «Oggi» e «Altro» ci sono sempre, gli altri{' '}
-          {CHOSEN_TABS_MAX} li scegli tu. Le sezioni fuori dalla barra restano in «Altro». La scelta
-          vale per questo dispositivo.
+          «Oggi» e «Altro» ci sono sempre, gli altri {CHOSEN_TABS_MAX} li scegli tu, per questo
+          dispositivo.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">

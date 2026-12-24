@@ -120,8 +120,7 @@ function CardForm({
       <DialogHeader>
         <DialogTitle>{card ? 'Modifica scheda' : 'Nuova scheda'}</DialogTitle>
         <DialogDescription>
-          Domanda e risposta, oppure un testo con delle parti nascoste: ogni parte nascosta diventa
-          una scheda.
+          Domanda e risposta, oppure un testo con parti nascoste.
         </DialogDescription>
       </DialogHeader>
 

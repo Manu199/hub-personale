@@ -1,3 +1,4 @@
+import { FormSkeleton } from '@/components/skeletons';
 import { useId, useState } from 'react';
 import { toast } from 'sonner';
 import type { ReviewSettings } from '@qg/shared';
@@ -16,13 +17,14 @@ export function ReviewSettingsPage() {
     <Card>
       <CardHeader>
         <CardTitle>Ripasso</CardTitle>
-        <CardDescription>
-          Le schede tornano quando stai per dimenticarle (algoritmo FSRS). Qui decidi quante nuove
-          vederne al giorno e quanto vuoi ricordare.
-        </CardDescription>
+        <CardDescription>Le schede tornano quando stai per dimenticarle.</CardDescription>
       </CardHeader>
       <CardContent>
-        <QueryState query={settings} label="le impostazioni del ripasso">
+        <QueryState
+          query={settings}
+          label="le impostazioni del ripasso"
+          skeleton={<FormSkeleton fields={2} />}
+        >
           {(data) => <ReviewSettingsForm initial={data} />}
         </QueryState>
       </CardContent>

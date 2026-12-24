@@ -1,13 +1,37 @@
 import { X } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { toast } from 'sonner';
+import { Skeleton } from '@/components/ui/skeleton';
 import { errorMessage } from '@/lib/api';
 import { useCurrentBook, useHideCurrentBook } from './api';
 
+const SHOWN_KEY = 'qg.home.resume';
+
+function wasShown(): boolean {
+  try {
+    return localStorage.getItem(SHOWN_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
 /** Small tile at the top of the Home with the book being read; nothing when there is none. */
 export function ResumeTile() {
-  const book = useCurrentBook().data;
+  const { data: book, isPending } = useCurrentBook();
   const hide = useHideCurrentBook();
+  // The tile there was last time keeps its place while loading, or the page below would jump.
+  const [expected] = useState(wasShown);
+  const shown = Boolean(book);
+  useEffect(() => {
+    if (isPending) return;
+    try {
+      localStorage.setItem(SHOWN_KEY, shown ? '1' : '0');
+    } catch {
+      // Only the reserved place is lost.
+    }
+  }, [isPending, shown]);
+  if (isPending && expected) return <Skeleton className="h-[70px] w-64 rounded-xl" />;
   if (!book) return null;
   return (
     <div className="qg-fade-up flex w-fit max-w-full items-center rounded-xl border bg-card">

@@ -27,7 +27,7 @@ import {
   Plus,
   Trash2,
 } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { toast } from 'sonner';
 import {
@@ -97,6 +97,9 @@ type EventProps =
   | { kind: 'task'; task: TaskOccurrence }
   | { kind: 'school'; event: SchoolEvent };
 
+/** Written by the links to a day or an event, dropped once they are open. */
+const LINK_PARAMS = ['data', 'evento', 'ricorrenza', 'registro'];
+
 interface PendingMove {
   occurrence: EventOccurrence;
   timing: { allDay: boolean; start: string; end: string };
@@ -105,9 +108,10 @@ interface PendingMove {
 
 export function CalendarPage() {
   const [searchParams, setSearchParams] = useSearchParams();
-  const initialDate = /^\d{4}-\d{2}-\d{2}$/.test(searchParams.get('data') ?? '')
-    ? (searchParams.get('data') ?? undefined)
-    : undefined;
+  const [initialDate] = useState(() => {
+    const date = searchParams.get('data') ?? '';
+    return /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : undefined;
+  });
   const [view, setView] = usePersistentState<ViewId>('qg.calendar.view', defaultView(), (value) =>
     VIEWS.some((item) => item.id === value),
   );
@@ -127,11 +131,26 @@ export function CalendarPage() {
     (value) => typeof value === 'boolean',
   );
   const [range, setRange] = useState<{ from: string; to: string } | null>(null);
-  const [dialog, setDialog] = useState<EventDialogTarget | null>(null);
+  // A link from the Home opens its event at once.
+  const [dialog, setDialog] = useState<EventDialogTarget | null>(() => {
+    const uid = searchParams.get('evento');
+    return uid ? { kind: 'edit', uid, recurrenceId: searchParams.get('ricorrenza') } : null;
+  });
   const [taskUid, setTaskUid] = useState<string | null>(null);
-  const [schoolId, setSchoolId] = useState<number | null>(null);
+  const [schoolId, setSchoolId] = useState<number | null>(() => {
+    const id = Number(searchParams.get('registro'));
+    return Number.isInteger(id) && id > 0 ? id : null;
+  });
   const [managing, setManaging] = useState(false);
   const [pendingMove, setPendingMove] = useState<PendingMove | null>(null);
+
+  // The address is only the way in: a reload must not open the same event again.
+  useEffect(() => {
+    if (!LINK_PARAMS.some((name) => searchParams.has(name))) return;
+    const rest = new URLSearchParams(searchParams);
+    for (const name of LINK_PARAMS) rest.delete(name);
+    setSearchParams(rest, { replace: true });
+  }, [searchParams, setSearchParams]);
 
   const controller = useCalendarController();
   const calendars = useCalendars();
@@ -213,15 +232,6 @@ export function CalendarPage() {
     const from = info.startStr.slice(0, 10);
     const to = info.endStr.slice(0, 10);
     setRange((current) => (current?.from === from && current.to === to ? current : { from, to }));
-    if (searchParams.has('data')) {
-      setSearchParams(
-        (params) => {
-          params.delete('data');
-          return params;
-        },
-        { replace: true },
-      );
-    }
   };
 
   const onSelect = (info: DateSelectInfo) => {

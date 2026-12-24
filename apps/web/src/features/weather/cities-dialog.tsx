@@ -52,8 +52,8 @@ export function CitiesDialog({
         <DialogHeader>
           <DialogTitle>Città</DialogTitle>
           <DialogDescription>
-            Aggiungi le città che ti interessano e spunta quelle da mostrare nella Home. Tieni
-            premuto e trascina per cambiare l&apos;ordine: nella Home la prima è in grande.
+            Spunta quelle da mostrare nella Home: la prima è in grande. Tieni premuto e trascina per
+            spostarle.
           </DialogDescription>
         </DialogHeader>
 

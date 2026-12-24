@@ -1,10 +1,10 @@
+import { RowsSkeleton } from '@/components/skeletons';
 import { ArrowDown, ArrowUp, CalendarDays, Flag, MoreHorizontal, Pencil, Plus } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { toast } from 'sonner';
 import { addDays, TASK_PRIORITY_LABELS, type Task } from '@qg/shared';
 import { QueryState } from '@/components/query-state';
-import { Badge } from '@/components/ui/badge';
 import { SortHint, SortableList } from '@/components/sortable-list';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -137,7 +137,7 @@ export function TasksPage() {
         )}
       </div>
 
-      <QueryState query={tasks} label="le attività">
+      <QueryState query={tasks} label="le attività" skeleton={<RowsSkeleton lead="check" />}>
         {(list) =>
           list.length === 0 ? (
             <QGEmpty className="rounded-xl border border-dashed py-12 text-center text-sm text-muted-foreground">
@@ -285,7 +285,7 @@ function TaskRow({
   };
 
   return (
-    <div className="flex items-start gap-3 p-3">
+    <div className="qg-row flex items-start gap-3 p-3">
       <Checkbox
         className="mt-0.5"
         checked={done}
@@ -297,7 +297,7 @@ function TaskRow({
           type="button"
           onClick={() => onOpen(task.uid)}
           className={cn(
-            'text-left font-medium hover:underline focus-visible:underline focus-visible:outline-none',
+            'qg-row-main text-left font-medium',
             done && 'text-muted-foreground line-through',
           )}
         >
@@ -311,7 +311,7 @@ function TaskRow({
               {TASK_PRIORITY_LABELS[task.priority]}
             </span>
           )}
-          {task.project && <Badge variant="secondary">{task.project}</Badge>}
+          {task.project && <span>{task.project}</span>}
           {task.subtasks.length > 0 && (
             <span>
               {String(subtasksDone)}/{String(task.subtasks.length)} sottoattività

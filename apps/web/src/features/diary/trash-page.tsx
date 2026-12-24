@@ -1,3 +1,4 @@
+import { RowsSkeleton } from '@/components/skeletons';
 import { ArrowLeft, RotateCcw, Trash2 } from 'lucide-react';
 import { Link } from 'react-router';
 import { toast } from 'sonner';
@@ -13,7 +14,6 @@ import {
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
-import { Skeleton } from '@/components/ui/skeleton';
 import { errorMessage } from '@/lib/api';
 import { formatDateTime } from '@/lib/format';
 import { useEmptyTrash, useEntries, useEntryAction } from './api';
@@ -69,11 +69,9 @@ export function TrashPage() {
           </AlertDialog>
         )}
       </header>
-      <p className="text-sm text-muted-foreground">
-        Le voci restano qui 30 giorni, poi vengono eliminate in automatico.
-      </p>
+      <p className="text-sm text-muted-foreground">Le voci restano qui 30 giorni.</p>
       {trash.isPending ? (
-        <Skeleton className="h-32 w-full" />
+        <RowsSkeleton />
       ) : entries.length === 0 ? (
         <QGEmpty className="rounded-xl border border-dashed py-12 text-center text-sm text-muted-foreground">
           <p>Il cestino è vuoto.</p>

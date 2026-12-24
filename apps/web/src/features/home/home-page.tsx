@@ -1,3 +1,4 @@
+import { CardsSkeleton } from '@/components/skeletons';
 import {
   DndContext,
   closestCenter,
@@ -18,7 +19,6 @@ import type { HomeData, HomeWidgetId } from '@qg/shared';
 import { QueryState } from '@/components/query-state';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Skeleton } from '@/components/ui/skeleton';
 import { useSecurityStatus } from '@/features/auth/api';
 import { errorMessage } from '@/lib/api';
 import { formatLongDate, formatTime, greetingFor } from '@/lib/format';
@@ -63,6 +63,8 @@ export function HomePage() {
         <div className="min-w-0">
           <h1 className="qg-greeting break-words">
             {greetingFor(now)}
+            {/* The line of the name, before it is known. */}
+            {home.isPending && <span className="block md:hidden">&nbsp;</span>}
             {home.data?.userName && (
               <>
                 {' '}
@@ -90,8 +92,7 @@ export function HomePage() {
             <div className="space-y-1">
               <CardTitle>Proteggi l&apos;accesso</CardTitle>
               <CardDescription>
-                Il sito è raggiungibile da internet: attiva la verifica in due passaggi, così una
-                password rubata non basta per entrare.
+                Con la verifica in due passaggi una password rubata non basta per entrare.
               </CardDescription>
             </div>
           </CardHeader>
@@ -106,23 +107,18 @@ export function HomePage() {
         </Card>
       )}
 
-      <QueryState
-        query={home}
-        label="la giornata"
-        skeleton={
-          <div
-            role="status"
-            aria-label="Caricamento in corso"
-            className="grid gap-4 md:grid-cols-2"
-          >
-            <Skeleton className="h-24 md:col-span-2" />
-            <Skeleton className="h-48" />
-            <Skeleton className="h-48" />
-          </div>
-        }
-      >
-        {(data) => <Widgets home={data} />}
-      </QueryState>
+      {/* The security card above comes first, or it would push the widgets down. */}
+      {security.isPending ? (
+        <CardsSkeleton cards={4} lines={4} className="grid gap-4 md:grid-cols-2" />
+      ) : (
+        <QueryState
+          query={home}
+          label="la giornata"
+          skeleton={<CardsSkeleton cards={4} lines={4} className="grid gap-4 md:grid-cols-2" />}
+        >
+          {(data) => <Widgets home={data} />}
+        </QueryState>
+      )}
     </div>
   );
 }

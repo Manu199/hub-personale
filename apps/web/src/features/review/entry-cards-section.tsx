@@ -1,9 +1,9 @@
+import { RowsSkeleton } from '@/components/skeletons';
 import { GraduationCap, Plus } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { QueryState } from '@/components/query-state';
 import { Button } from '@/components/ui/button';
-import { Skeleton } from '@/components/ui/skeleton';
 import { useCards } from './api';
 import { CardDialog } from './card-dialog';
 import { CardList } from './card-list';
@@ -32,12 +32,10 @@ export function EntryCardsSection({ entryId }: { entryId: string }) {
           </Button>
         </div>
       </div>
-      <QueryState query={cards} label="le schede" skeleton={<Skeleton className="h-16 w-full" />}>
+      <QueryState query={cards} label="le schede" skeleton={<RowsSkeleton rows={2} />}>
         {(list) =>
           list.length === 0 ? (
-            <p className="text-sm text-muted-foreground">
-              Nessuna scheda: trasforma i punti chiave di questa voce in domande da ripassare.
-            </p>
+            <p className="text-sm text-muted-foreground">Nessuna scheda per questa voce.</p>
           ) : (
             <CardList cards={list} showEntry={false} />
           )

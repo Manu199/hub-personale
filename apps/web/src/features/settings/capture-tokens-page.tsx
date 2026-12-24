@@ -50,10 +50,8 @@ export function CaptureTokensPage() {
             Cattura esterna
           </CardTitle>
           <CardDescription>
-            Un token personale permette a un Comando rapido dell’iPhone o a uno script di scrivere
-            nella cattura veloce della Home senza fare il login. Il token può solo aggiungere (note,
-            to-do, eventi, link, spese): non legge niente. Creane uno per dispositivo, così puoi
-            revocarlo da solo se lo perdi.
+            Con un token un Comando rapido dell’iPhone scrive in QG senza login. Può solo
+            aggiungere, non leggere. Creane uno per dispositivo.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -226,8 +224,7 @@ function SecretDialog({ secret, onClose }: { secret: string; onClose: () => void
         <DialogHeader>
           <DialogTitle>Il tuo token</DialogTitle>
           <DialogDescription>
-            Copialo adesso: per sicurezza non viene salvato e non potrà essere mostrato di nuovo.
-            Trattalo come una password.
+            Copialo adesso: non potrà essere mostrato di nuovo. Trattalo come una password.
           </DialogDescription>
         </DialogHeader>
         <div className="flex gap-2">

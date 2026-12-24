@@ -1,3 +1,4 @@
+import { CardsSkeleton } from '@/components/skeletons';
 import {
   Archive,
   ArchiveRestore,
@@ -70,9 +71,7 @@ export function HabitsPage() {
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="qg-display">Abitudini</h1>
-          <p className="text-sm text-muted-foreground">
-            Segna ogni giorno quello che hai fatto: la serie e la costanza fanno il resto.
-          </p>
+          <p className="text-sm text-muted-foreground">La serie si allunga finché non salti.</p>
         </div>
         <Button onClick={() => openEditor(null)}>
           <Plus aria-hidden />
@@ -83,12 +82,7 @@ export function HabitsPage() {
       <QueryState
         query={habits}
         label="le abitudini"
-        skeleton={
-          <div role="status" aria-label="Caricamento in corso" className="space-y-3">
-            <Skeleton className="h-28 w-full" />
-            <Skeleton className="h-28 w-full" />
-          </div>
-        }
+        skeleton={<CardsSkeleton cards={2} lines={3} />}
       >
         {(list) =>
           list.length === 0 ? (
@@ -295,8 +289,8 @@ function HabitCard({
           <AlertDialogHeader>
             <AlertDialogTitle>Eliminare «{habit.name}»?</AlertDialogTitle>
             <AlertDialogDescription>
-              Si perde anche tutto lo storico e non si può annullare. Se vuoi solo smettere di
-              vederla, archiviala.
+              Si perde anche lo storico e non si può annullare. Per nasconderla soltanto,
+              archiviala.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

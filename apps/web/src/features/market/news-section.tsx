@@ -1,6 +1,6 @@
+import { RowsSkeleton } from '@/components/skeletons';
 import { ExternalLink } from 'lucide-react';
 import { QueryState } from '@/components/query-state';
-import { Skeleton } from '@/components/ui/skeleton';
 import { formatDateTime, formatRelative } from '@/lib/format';
 import { useNews } from './api';
 
@@ -12,7 +12,7 @@ export function NewsSection({ symbol }: { symbol: string }) {
       <h2 id="news-heading" className="text-lg font-semibold">
         Ultime notizie
       </h2>
-      <QueryState query={news} label="le notizie" skeleton={<Skeleton className="h-64 w-full" />}>
+      <QueryState query={news} label="le notizie" skeleton={<RowsSkeleton />}>
         {(items) =>
           items.length === 0 ? (
             <p className="rounded-xl border bg-card p-4 text-sm text-muted-foreground">

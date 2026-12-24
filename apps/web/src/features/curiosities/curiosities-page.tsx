@@ -1,3 +1,4 @@
+import { CardsSkeleton } from '@/components/skeletons';
 import { ChevronLeft, ChevronRight, Settings2 } from 'lucide-react';
 import { useState } from 'react';
 import {
@@ -11,9 +12,8 @@ import {
   type DailyWord,
 } from '@qg/shared';
 import { FormError } from '@/components/form-error';
-import { QGEmpty, QGSaving, QGSkeleton } from '@/components/qg-motion';
+import { QGEmpty, QGSaving } from '@/components/qg-motion';
 import { QueryState } from '@/components/query-state';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import {
@@ -47,7 +47,7 @@ export function CuriositiesPage() {
           Scegli
         </Button>
       </header>
-      <QueryState query={query} label="le curiosità" skeleton={<QGSkeleton rows={4} />}>
+      <QueryState query={query} label="le curiosità" skeleton={<CardsSkeleton lines={3} />}>
         {(data) => (
           <>
             <DayPicker data={data} onChange={setDate} />
@@ -97,7 +97,7 @@ function Day({ data }: { data: Curiosities }) {
   if (data.words.length === 0 && !data.fact) {
     return (
       <QGEmpty className="rounded-xl border border-dashed px-4 py-10 text-center text-sm text-muted-foreground">
-        <p>Non hai scelto nessuna lingua né argomento: tocca «Scegli» per cominciare.</p>
+        <p>Tocca «Scegli» per scegliere lingue e argomenti.</p>
       </QGEmpty>
     );
   }
@@ -106,7 +106,7 @@ function Day({ data }: { data: Curiosities }) {
       {data.fact && (
         <Card className="qg-fade-up">
           <CardHeader>
-            <Badge variant="secondary">{FACT_TOPIC_LABELS[data.fact.topic]}</Badge>
+            <p className="text-xs text-muted-foreground">{FACT_TOPIC_LABELS[data.fact.topic]}</p>
             <CardTitle className="text-lg">
               <h2>{data.fact.title}</h2>
             </CardTitle>
@@ -135,7 +135,7 @@ function WordCard({ item }: { item: DailyWord }) {
   return (
     <Card className="qg-fade-up gap-3">
       <CardHeader>
-        <Badge variant="secondary">{WORD_LANGUAGE_LABELS[item.language]}</Badge>
+        <p className="text-xs text-muted-foreground">{WORD_LANGUAGE_LABELS[item.language]}</p>
         <CardTitle className="text-2xl">
           <h2 lang={item.language}>{item.word}</h2>
         </CardTitle>
@@ -162,9 +162,7 @@ function ChoiceDialog({ saved, onClose }: { saved: CuriositySettings; onClose: (
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Che cosa vuoi imparare</DialogTitle>
-          <DialogDescription>
-            Ogni giorno una parola per ogni lingua scelta e una curiosità tra questi argomenti.
-          </DialogDescription>
+          <DialogDescription>Ogni giorno una parola per lingua e una curiosità.</DialogDescription>
         </DialogHeader>
         <Choices
           legend="Lingue"

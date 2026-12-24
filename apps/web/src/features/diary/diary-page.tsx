@@ -1,3 +1,4 @@
+import { CardsSkeleton } from '@/components/skeletons';
 import {
   Bookmark,
   CalendarDays,
@@ -535,13 +536,7 @@ function Timeline({
   }, [inView, hasNextPage, isFetchingNextPage, fetchNextPage]);
 
   if (query.isPending) {
-    return (
-      <div role="status" aria-label="Caricamento in corso" className="space-y-3">
-        {[0, 1, 2].map((key) => (
-          <Skeleton key={key} className="h-24 w-full rounded-xl" />
-        ))}
-      </div>
-    );
+    return <CardsSkeleton lines={2} />;
   }
   if (query.isError) {
     return (

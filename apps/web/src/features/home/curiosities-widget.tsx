@@ -1,3 +1,4 @@
+import { TextSkeleton } from '@/components/skeletons';
 import { Settings2 } from 'lucide-react';
 import { useState } from 'react';
 import {
@@ -20,7 +21,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { Skeleton } from '@/components/ui/skeleton';
 import { useHomeCuriosities, useSaveHomeCuriosities } from '@/features/curiosities/api';
 import { Choices } from '@/features/curiosities/choices';
 import { Empty, WidgetCard } from './widget-card';
@@ -45,13 +45,13 @@ export function CuriositiesWidget() {
         </Button>
       }
     >
-      <QueryState query={query} label="le curiosità" skeleton={<Skeleton className="h-32" />}>
+      <QueryState query={query} label="le curiosità" skeleton={<TextSkeleton lines={5} />}>
         {({ fact, words, choice }) => (
           <>
             {!fact && words.length === 0 ? (
               <Empty>
                 {choice.fact
-                  ? 'Nessun argomento scelto: apri la pagina e tocca «Scegli».'
+                  ? 'Nessun argomento scelto nella pagina Curiosità.'
                   : 'Non hai scelto niente da mostrare.'}
               </Empty>
             ) : (
@@ -114,9 +114,7 @@ function ChoiceDialog({ saved, onClose }: { saved: CuriosityHomeChoice; onClose:
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Che cosa mostrare nella Home</DialogTitle>
-          <DialogDescription>
-            La pagina Curiosità resta com&apos;è: gli argomenti si scelgono lì.
-          </DialogDescription>
+          <DialogDescription>Gli argomenti si scelgono nella pagina Curiosità.</DialogDescription>
         </DialogHeader>
         <Choices
           legend="Curiosità"

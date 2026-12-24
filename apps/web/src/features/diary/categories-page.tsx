@@ -190,9 +190,7 @@ function CategoryDialog({
       <DialogContent>
         <DialogHeader>
           <DialogTitle>{category ? 'Modifica categoria' : 'Nuova categoria'}</DialogTitle>
-          <DialogDescription>
-            Il modello viene inserito quando inizi una voce di questa categoria.
-          </DialogDescription>
+          <DialogDescription>Il modello compare quando inizi una voce.</DialogDescription>
         </DialogHeader>
         <form
           className="space-y-4"

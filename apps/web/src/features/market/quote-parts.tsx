@@ -1,4 +1,4 @@
-import { Clock, Radio, TriangleAlert } from 'lucide-react';
+import { TriangleAlert } from 'lucide-react';
 import { useState } from 'react';
 import type { Quote } from '@qg/shared';
 import { Badge } from '@/components/ui/badge';
@@ -44,8 +44,8 @@ export function QuotePrice({ quote, className }: { quote: Quote | null; classNam
   );
 }
 
-/** Real time / delayed / not updated, plus the market state and the provider. */
-export function QuoteBadges({
+/** Real time or delayed, the market state and the provider; only a stale price gets a badge. */
+export function QuoteState({
   quote,
   showProvider = false,
 }: {
@@ -54,28 +54,22 @@ export function QuoteBadges({
 }) {
   if (!quote) return null;
   return (
-    <span className="flex flex-wrap items-center gap-1">
+    <span className="flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
       {quote.stale ? (
         <Badge variant="outline" className="gap-1 border-warning/50 bg-card text-warning">
           <TriangleAlert className="size-3" aria-hidden />
           Non aggiornato
         </Badge>
-      ) : quote.delayed ? (
-        <Badge variant="outline" className="gap-1">
-          <Clock className="size-3" aria-hidden />
-          Ritardato
-        </Badge>
       ) : (
-        <Badge variant="outline" className="gap-1 border-success/50 text-success">
-          <Radio className="size-3" aria-hidden />
-          Tempo reale
-        </Badge>
+        <span>{quote.delayed ? 'Ritardato' : 'Tempo reale'}</span>
       )}
-      <Badge variant="secondary">{STATE_LABELS[quote.marketState]}</Badge>
+      <span aria-hidden>·</span>
+      <span>{STATE_LABELS[quote.marketState]}</span>
       {showProvider && (
-        <span className="text-xs text-muted-foreground">
-          Fonte: {quote.provider === 'finnhub' ? 'Finnhub' : 'Yahoo Finance'}
-        </span>
+        <>
+          <span aria-hidden>·</span>
+          <span>{quote.provider === 'finnhub' ? 'Finnhub' : 'Yahoo Finance'}</span>
+        </>
       )}
     </span>
   );
@@ -130,8 +124,8 @@ export function Sparkline({
 export function Disclaimer() {
   return (
     <p className="text-xs text-muted-foreground">
-      Dati solo a scopo informativo, non costituiscono consulenza finanziaria. Le quotazioni di
-      Yahoo Finance sono ritardate di circa 15 minuti.
+      Solo a scopo informativo, non costituiscono consulenza finanziaria. I prezzi di Yahoo Finance
+      hanno circa 15 minuti di ritardo.
     </p>
   );
 }

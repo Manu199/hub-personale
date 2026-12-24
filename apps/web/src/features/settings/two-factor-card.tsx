@@ -42,14 +42,16 @@ export function TwoFactorCard({ status }: { status: SecurityStatus }) {
             <ShieldOff className="size-4" aria-hidden />
           )}
           Verifica in due passaggi
-          <Badge variant={status.totpEnabled ? 'secondary' : 'outline'}>
-            {status.totpEnabled ? 'Attiva' : 'Non attiva'}
-          </Badge>
+          {status.totpEnabled ? (
+            <span className="text-sm font-normal text-muted-foreground">Attiva</span>
+          ) : (
+            <Badge variant="outline">Non attiva</Badge>
+          )}
         </CardTitle>
         <CardDescription>
           {status.totpEnabled
-            ? `Attiva dal ${formatDateTime(status.totpEnabledAt ?? '')}. Al login serve anche il codice dell’app di autenticazione.`
-            : 'Oltre alla password, all’accesso servirà il codice a 6 cifre di un’app come Aegis, 2FAS, Bitwarden o Google Authenticator.'}
+            ? `Dal ${formatDateTime(status.totpEnabledAt ?? '')} serve anche il codice dell’app di autenticazione.`
+            : 'Oltre alla password servirà il codice a 6 cifre di un’app come Aegis, 2FAS o Google Authenticator.'}
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">

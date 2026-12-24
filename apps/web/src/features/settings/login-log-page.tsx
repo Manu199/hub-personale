@@ -1,3 +1,4 @@
+import { RowsSkeleton } from '@/components/skeletons';
 import { useState } from 'react';
 import type { LoginOutcome } from '@qg/shared';
 import { Alert, AlertDescription } from '@/components/ui/alert';
@@ -12,24 +13,20 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { Skeleton } from '@/components/ui/skeleton';
 import { formatDateTime } from '@/lib/format';
 import { describeUserAgent } from '@qg/shared';
 import { useLoginLog, type LoginLogFilter } from '@/features/auth/api';
 import { errorMessage } from '@/lib/api';
 import { QGSaving } from '@/components/qg-motion';
 
-const OUTCOMES: Record<
-  LoginOutcome,
-  { label: string; variant: 'secondary' | 'destructive' | 'outline' }
-> = {
-  success: { label: 'Accesso riuscito', variant: 'secondary' },
-  totp_required: { label: 'Password corretta, in attesa del codice', variant: 'outline' },
-  bad_password: { label: 'Password errata', variant: 'destructive' },
-  bad_totp: { label: 'Codice errato', variant: 'destructive' },
-  bad_recovery_code: { label: 'Codice di recupero errato', variant: 'destructive' },
-  bad_setup_code: { label: 'Codice di configurazione errato', variant: 'destructive' },
-  locked: { label: 'Bloccato (troppi tentativi)', variant: 'destructive' },
+const OUTCOMES: Record<LoginOutcome, { label: string; failed: boolean }> = {
+  success: { label: 'Accesso riuscito', failed: false },
+  totp_required: { label: 'Password corretta, in attesa del codice', failed: false },
+  bad_password: { label: 'Password errata', failed: true },
+  bad_totp: { label: 'Codice errato', failed: true },
+  bad_recovery_code: { label: 'Codice di recupero errato', failed: true },
+  bad_setup_code: { label: 'Codice di configurazione errato', failed: true },
+  locked: { label: 'Bloccato (troppi tentativi)', failed: true },
 };
 
 const FILTERS: { value: LoginLogFilter; label: string }[] = [
@@ -70,11 +67,7 @@ export function LoginLogPage() {
       </CardHeader>
       <CardContent className="space-y-4">
         {log.isPending ? (
-          <div role="status" aria-label="Caricamento in corso" className="space-y-2">
-            {[0, 1, 2, 3].map((row) => (
-              <Skeleton key={row} className="h-12 w-full" />
-            ))}
-          </div>
+          <RowsSkeleton />
         ) : log.isError ? (
           <Alert variant="destructive">
             <AlertDescription>{errorMessage(log.error)}</AlertDescription>
@@ -95,7 +88,11 @@ export function LoginLogPage() {
                   <time dateTime={entry.at} className="w-36 shrink-0 qg-num">
                     {formatDateTime(entry.at)}
                   </time>
-                  <Badge variant={outcome.variant}>{outcome.label}</Badge>
+                  {outcome.failed ? (
+                    <Badge variant="destructive">{outcome.label}</Badge>
+                  ) : (
+                    <span>{outcome.label}</span>
+                  )}
                   <span className="text-muted-foreground">
                     {entry.ip} · {describeUserAgent(entry.userAgent)}
                   </span>

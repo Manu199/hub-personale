@@ -72,8 +72,7 @@ export function TransferDialog({
         <DialogHeader>
           <DialogTitle>Esporta e importa</DialogTitle>
           <DialogDescription>
-            Un archivio ZIP con una nota Markdown per voce, compatibile con Obsidian. Reimportarlo
-            ripristina il diario esattamente com&apos;era.
+            Uno ZIP con una nota per voce, compatibile con Obsidian.
           </DialogDescription>
         </DialogHeader>
 
@@ -113,8 +112,7 @@ export function TransferDialog({
         <section className="space-y-3 border-t pt-4">
           <h3 className="font-medium">Importa</h3>
           <p className="text-sm text-muted-foreground">
-            Le voci già presenti vengono aggiornate, le nuove aggiunte: non viene cancellato nulla.
-            Puoi importare anche note di Obsidian.
+            Aggiorna le voci presenti e aggiunge le nuove, senza cancellare nulla.
           </p>
           <input
             id={fileId}

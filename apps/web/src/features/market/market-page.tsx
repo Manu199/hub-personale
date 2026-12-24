@@ -1,3 +1,4 @@
+import { RowsSkeleton } from '@/components/skeletons';
 import { ArrowDown, ArrowUp, Bell, MoreHorizontal, Plus, Search, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
@@ -39,7 +40,7 @@ import {
 } from './api';
 import { PatternScanPanel } from './patterns-panel';
 import { PortfolioPanel } from './portfolio-panel';
-import { Disclaimer, PriceChange, QuoteBadges, QuotePrice, Sparkline } from './quote-parts';
+import { Disclaimer, PriceChange, QuoteState, QuotePrice, Sparkline } from './quote-parts';
 import { QGAnimatedMark } from '@/components/qg-motion';
 
 const TABS = [
@@ -110,7 +111,8 @@ export function MarketPage() {
 
 function MarketStatusStrip() {
   const status = useMarketStatus();
-  if (!status.data) return null;
+  // Its line is there from the start, or the list below would jump.
+  if (!status.data) return <div className="h-5" />;
   return (
     <ul className="flex flex-wrap gap-x-5 gap-y-1 text-sm" aria-label="Stato delle borse">
       {status.data.exchanges.map((exchange) => (
@@ -140,7 +142,7 @@ function Watchlist({ onAdd }: { onAdd: () => void }) {
   const sparklines = useSparklines(symbols);
   const reorder = useReorderWatchlist();
   return (
-    <QueryState query={watchlist} label="la lista dei titoli">
+    <QueryState query={watchlist} label="la lista dei titoli" skeleton={<RowsSkeleton rows={5} />}>
       {(items) =>
         items.length === 0 ? (
           <div className="rounded-xl border border-dashed py-12 text-center">
@@ -261,10 +263,10 @@ function RowBody({ item, sparkline }: { item: WatchlistItem; sparkline: number[]
           <QuotePrice quote={quote} />
           <PriceChange quote={quote} className="text-xs" />
         </span>
+        <span className="hidden w-40 md:block">
+          <QuoteState quote={quote} />
+        </span>
       </Link>
-      <span className="hidden md:block">
-        <QuoteBadges quote={quote} />
-      </span>
     </div>
   );
 }
@@ -293,9 +295,7 @@ function AddSymbolDialog({ onClose }: { onClose: () => void }) {
         <DialogHeader>
           <DialogTitle>Aggiungi un titolo</DialogTitle>
           <DialogDescription>
-            Cerca per nome o simbolo. Per la Borsa di Milano i simboli finiscono in .MI (es.
-            ENI.MI), per Xetra in .DE. Oro, petrolio e le altre materie prime si trovano anche per
-            nome italiano.
+            Per nome o simbolo. Milano finisce in .MI (ENI.MI), Xetra in .DE.
           </DialogDescription>
         </DialogHeader>
         <div className="relative">

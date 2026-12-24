@@ -58,18 +58,14 @@ export function SchoolEventDialog({ id, onClose }: { id: number; onClose: () => 
         {event && (
           <div className="space-y-4 text-sm">
             <div className="flex flex-wrap items-center gap-2">
-              <Badge
-                variant="outline"
-                style={{ borderColor: SCHOOL_KINDS[event.kind].color }}
-                className="gap-1.5"
-              >
+              <span className="flex items-center gap-1.5 font-medium">
                 <span
                   className="size-2 rounded-full"
                   style={{ backgroundColor: SCHOOL_KINDS[event.kind].color }}
                   aria-hidden
                 />
                 {SCHOOL_KINDS[event.kind].label}
-              </Badge>
+              </span>
               {event.removedAt && (
                 <Badge variant="destructive">Non più presente nel registro</Badge>
               )}

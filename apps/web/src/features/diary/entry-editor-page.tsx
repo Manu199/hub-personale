@@ -1,3 +1,4 @@
+import { FormSkeleton } from '@/components/skeletons';
 import { ArrowLeft, Eye, Lock, PenLine, Pin, Repeat2, Save, Star } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link, useBlocker, useNavigate, useParams, useSearchParams } from 'react-router';
@@ -25,7 +26,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { Skeleton } from '@/components/ui/skeleton';
 import { ApiError } from '@/lib/api';
 import { fromRomeInputValue, toRomeInputValue } from '@/lib/rome-time';
 import { cn } from '@/lib/utils';
@@ -78,12 +78,12 @@ export function EntryEditorPage() {
 
   if (id === undefined) {
     return (
-      <QueryState query={categories} label="le categorie">
+      <QueryState query={categories} label="le categorie" skeleton={<FormSkeleton fields={5} />}>
         {(list) => <EntryForm categories={list} />}
       </QueryState>
     );
   }
-  if (entry.isPending || categories.isPending) return <Skeleton className="h-96 w-full" />;
+  if (entry.isPending || categories.isPending) return <FormSkeleton fields={5} />;
   if (entry.isError) {
     return (
       <QueryState query={entry} label="la voce">
@@ -93,7 +93,7 @@ export function EntryEditorPage() {
   }
   if (categories.isError) {
     return (
-      <QueryState query={categories} label="le categorie">
+      <QueryState query={categories} label="le categorie" skeleton={<FormSkeleton fields={5} />}>
         {() => null}
       </QueryState>
     );
@@ -374,8 +374,8 @@ function EntryForm({ categories, entry }: { categories: Category[]; entry?: Entr
       </fieldset>
       {draft.private && (
         <p className="text-sm text-muted-foreground">
-          Titolo e testo verranno cifrati con la tua passphrase. Categoria, data, flag e tag
-          aggiunti qui sopra restano visibili; gli #hashtag nel testo no.
+          Titolo e testo vengono cifrati. Categoria, data e tag aggiunti qui sopra restano
+          leggibili.
           {entry && ' Le schede di ripasso create da questa voce verranno eliminate.'}
         </p>
       )}

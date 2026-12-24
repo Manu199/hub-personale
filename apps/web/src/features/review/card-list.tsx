@@ -1,3 +1,4 @@
+import { cn } from '@/lib/utils';
 import { MoreHorizontal, Pause, Pencil, Play, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router';
@@ -47,22 +48,27 @@ function CardRow({ card, showEntry }: { card: Card; showEntry: boolean }) {
   const preview = card.kind === 'basic' ? card.front : clozePlainText(card.front);
 
   return (
-    <li className="flex items-start gap-3 px-3 py-2.5">
+    <li className="qg-row flex items-start gap-3 px-3 py-2.5">
       <div className="min-w-0 flex-1 space-y-1">
-        <p className={card.suspended ? 'line-clamp-2 text-muted-foreground' : 'line-clamp-2'}>
-          {preview}
-        </p>
-        <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
-          {card.kind === 'cloze' && (
-            <Badge variant="outline">Lacuna {card.clozeOrdinal ?? 1}</Badge>
+        <button
+          type="button"
+          onClick={() => setEditing(true)}
+          className={cn(
+            'qg-row-main line-clamp-2 text-left',
+            card.suspended && 'text-muted-foreground',
           )}
+        >
+          {preview}
+        </button>
+        <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
+          {card.kind === 'cloze' && <span>Lacuna {card.clozeOrdinal ?? 1} ·</span>}
           {card.suspended ? (
             <Badge variant="secondary">Sospesa</Badge>
           ) : (
-            <Badge variant="secondary">{CARD_STATE_LABELS[card.state]}</Badge>
+            <span>{CARD_STATE_LABELS[card.state]}</span>
           )}
           {!card.suspended && card.state !== 'new' && (
-            <span className="qg-num">prossimo ripasso {formatDateTime(card.due)}</span>
+            <span className="qg-num">· prossimo ripasso {formatDateTime(card.due)}</span>
           )}
           {showEntry && (
             <Link to={`/diario/${card.entryId}`} className="underline underline-offset-2">

@@ -1,3 +1,4 @@
+import { CardsSkeleton } from '@/components/skeletons';
 import { ChevronLeft, ChevronRight, ExternalLink, RotateCcw, Settings2 } from 'lucide-react';
 import { useSearchParams } from 'react-router';
 import { toast } from 'sonner';
@@ -44,9 +45,7 @@ export function WorkPage() {
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div className="space-y-1">
           <h1 className="qg-display">Lavoro</h1>
-          <p className="text-sm text-muted-foreground">
-            Le ore del foglio «Work hours», come le scrive il bot Telegram.
-          </p>
+          <p className="text-sm text-muted-foreground">Dal foglio «Work hours».</p>
         </div>
         {configured && (
           <div className="flex gap-2">
@@ -101,7 +100,11 @@ export function WorkPage() {
               <ChevronRight aria-hidden />
             </Button>
           </nav>
-          <QueryState query={data} label="le ore di lavoro">
+          <QueryState
+            query={data}
+            label="le ore di lavoro"
+            skeleton={<CardsSkeleton cards={2} lines={3} />}
+          >
             {(work) => <MonthView work={work} />}
           </QueryState>
         </>
