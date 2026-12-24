@@ -99,10 +99,10 @@ function Shell() {
                 // Its own section: with the new page's one the entrance would start again.
                 data-page={key.startsWith('#') ? 'home' : key.split('#')[0]}
                 className={cn(
-                  'qg-page-body @container mx-auto w-full max-w-6xl px-4 pt-4 md:px-8 md:pt-8 xl:px-10',
+                  'qg-page-body @container mx-auto w-full max-w-6xl px-4 pt-4 pb-(--qg-below) md:px-8 md:pt-8 xl:px-10',
                   playerVisible
-                    ? 'pb-[calc(10rem+env(safe-area-inset-bottom))] md:pb-28'
-                    : 'pb-[calc(5rem+env(safe-area-inset-bottom))] md:pb-8',
+                    ? '[--qg-below:calc(10rem+env(safe-area-inset-bottom))] md:[--qg-below:7rem]'
+                    : '[--qg-below:calc(5rem+env(safe-area-inset-bottom))] md:[--qg-below:2rem]',
                 )}
               >
                 {outlet}

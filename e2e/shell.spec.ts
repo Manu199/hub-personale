@@ -216,3 +216,35 @@ test('phone: the page left by a swipe does not come in again', async ({ page, is
   await expect(pages).toHaveCount(1);
   expect(await entrances(/Diario/)).toBe(0);
 });
+
+test('phone: the new entry button stays on screen while the diary scrolls', async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(!isMobile, 'the floating button is only on phones');
+  await login(page);
+  await page.goto('/diario');
+  const button = page.locator('.qg-fab');
+  await expect(button).toBeInViewport();
+  const y = async (element: typeof button) => Math.round((await element.boundingBox())?.y ?? -1);
+  const top = () => y(button);
+  const before = await top();
+  // Low on the screen, but above the tab bar.
+  const bar = await y(page.locator('nav').last());
+  expect(before + 56).toBeLessThanOrEqual(bar);
+  expect(before + 56).toBeGreaterThan(bar - 60);
+
+  // A long diary.
+  await button.evaluate((element) => {
+    const long = document.createElement('div');
+    long.style.cssText = 'height: 3000px; flex-shrink: 0';
+    element.before(long);
+  });
+  expect(await top()).toBe(before);
+  await page.locator('.qg-page').evaluate((element) => {
+    element.scrollTop = 900;
+  });
+  await expect.poll(top).toBe(before);
+  await button.click();
+  await expect(page).toHaveURL('/diario/nuova');
+});

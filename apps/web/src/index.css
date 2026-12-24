@@ -701,6 +701,27 @@
   }
 }
 
+/*
+ * A floating button, last child of its page. Not `fixed`: inside a `.qg-page` (`will-change:
+ * transform`) that scrolls away with the content. Sticky keeps it on screen and lets it slide with
+ * its page during a swipe; the page is at least as tall as the screen, so it is always at the bottom.
+ */
+.qg-page-body:has(> * > .qg-fab) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-height: 100%;
+}
+.qg-page-body > *:has(> .qg-fab) {
+  display: flex;
+  flex-direction: column;
+}
+.qg-fab {
+  position: sticky;
+  bottom: var(--qg-below);
+  align-self: flex-end;
+  margin-top: auto;
+}
+
 /* A price moving several times a second: it only flashes, the digits stay readable. */
 .qg-tick.is-quick .qg-tick-value {
   animation: none;

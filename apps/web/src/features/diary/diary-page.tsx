@@ -133,12 +133,8 @@ export function DiaryPage() {
       {!isFiltered && <PinnedEntries categoryById={categoryById} />}
       <Timeline filter={filter} categoryById={categoryById} />
 
-      {/* Phones: a floating button, above the bottom navigation. */}
-      <Button
-        asChild
-        size="icon"
-        className="fixed right-4 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-20 size-14 rounded-full shadow-lg sm:hidden"
-      >
+      {/* Phones: a floating button, above the bottom navigation (see `.qg-fab`). */}
+      <Button asChild size="icon" className="qg-fab z-20 size-14 rounded-full shadow-lg sm:hidden">
         <Link to="/diario/nuova" aria-label="Nuova voce">
           <Plus className="size-6" aria-hidden />
         </Link>

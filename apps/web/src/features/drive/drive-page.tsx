@@ -16,6 +16,7 @@ import {
   Upload,
 } from 'lucide-react';
 import { useRef, useState, type DragEvent } from 'react';
+import { createPortal } from 'react-dom';
 import { Link, useSearchParams } from 'react-router';
 import { toast } from 'sonner';
 import { normalizeDrivePath, parentOf, type DriveEntry, type DriveStatus } from '@qg/shared';
@@ -207,16 +208,19 @@ export function DrivePage() {
         </>
       )}
 
-      {dragging && (
-        <div
-          aria-hidden
-          className="pointer-events-none fixed inset-0 z-40 flex items-center justify-center bg-primary/10 backdrop-blur-[1px]"
-        >
-          <p className="rounded-xl border-2 border-dashed border-primary bg-background px-6 py-4 text-lg font-medium">
-            Rilascia per caricare in {path === '/' ? 'Nextcloud' : path.split('/').pop()}
-          </p>
-        </div>
-      )}
+      {/* In the body: inside a scrolled page it would not cover the screen. */}
+      {dragging &&
+        createPortal(
+          <div
+            aria-hidden
+            className="pointer-events-none fixed inset-0 z-40 flex items-center justify-center bg-primary/10 backdrop-blur-[1px]"
+          >
+            <p className="rounded-xl border-2 border-dashed border-primary bg-background px-6 py-4 text-lg font-medium">
+              Rilascia per caricare in {path === '/' ? 'Nextcloud' : path.split('/').pop()}
+            </p>
+          </div>,
+          document.body,
+        )}
 
       <Dialogs dialog={dialog} path={path} onClose={() => setDialog(null)} onOpen={open} />
     </div>
