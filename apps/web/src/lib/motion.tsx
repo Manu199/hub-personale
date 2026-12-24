@@ -6,7 +6,8 @@ import {
   type Transition,
 } from 'motion/react';
 import * as m from 'motion/react-m';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
+import { isSwiping } from './pager';
 import { cn } from './utils';
 
 /**
@@ -78,7 +79,8 @@ export function AnimatedItem({ className, children, ...props }: HTMLMotionProps<
 
 /**
  * A card of a grid that comes in after the page, one after the other (`index` = its place),
- * so the eye follows them in reading order. Past the eighth they all start together.
+ * so the eye follows them in reading order. Past the eighth they all start together. On a page
+ * opened by a swipe they are already in place.
  */
 export function StaggerItem({
   index,
@@ -90,9 +92,10 @@ export function StaggerItem({
   className?: string;
   children: ReactNode;
 } & Omit<HTMLMotionProps<'div'>, 'initial' | 'animate' | 'transition' | 'children'>) {
+  const [still] = useState(isSwiping);
   return (
     <m.div
-      initial={{ opacity: 0, y: 18, scale: 0.97 }}
+      initial={still ? false : { opacity: 0, y: 18, scale: 0.97 }}
       animate={{ opacity: 1, y: 0, scale: 1 }}
       transition={{
         default: { duration: 0.5, ease: EASE_OUT, delay: 0.12 + Math.min(index, 8) * 0.06 },

@@ -10,6 +10,36 @@ export interface Layers {
   right: HTMLElement | null;
 }
 
+export interface Swipe {
+  /** `back`: taken back, waiting for the router to return to the page still on screen. */
+  phase: 'drag' | 'commit' | 'cancel' | 'back';
+  direction: 1 | -1;
+  /** Address the swipe started from. */
+  from: string;
+  fromRank: number;
+  toRank: number;
+  startX: number;
+  /** Position of the right-hand page, see `Pager.place`. */
+  p: number;
+  /** The new page is mounted. */
+  arrived: boolean;
+  /** Finger speed, px per ms, positive to the right. */
+  speed: number;
+  last: { x: number; time: number };
+  duration: number;
+}
+
+/** The swipe between tabs going on now, from its first movement until its pages are at rest. */
+export const heldSwipe: { current: Swipe | null } = { current: null };
+
+/**
+ * A page opened by a swipe is seen as already there, next to the other: no loading bar, no
+ * entrance, no figures rolling up.
+ */
+export function isSwiping(): boolean {
+  return heldSwipe.current !== null;
+}
+
 const PARALLAX = 30;
 const SHADE = 0.3;
 export const IOS_EASE = 'cubic-bezier(0.32, 0.72, 0, 1)';

@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { isSwiping } from './pager';
 import { qgReplay } from './qg-motion';
 
 /** No counting in tests, under Playwright, or with "reduce motion" on: the final value at once. */
@@ -37,7 +38,8 @@ export function CountUp({
     if (!node) return;
     const from = shown.current ?? 0;
     shown.current = value;
-    if (from === value || still()) {
+    // On a page opened by a swipe the figures are there from the start.
+    if (from === value || still() || (from === 0 && isSwiping())) {
       node.textContent = formatRef.current(value);
       return;
     }

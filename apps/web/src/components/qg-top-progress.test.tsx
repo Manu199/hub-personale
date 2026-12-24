@@ -1,5 +1,6 @@
 import { act, render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { heldSwipe, type Swipe } from '@/lib/pager';
 import { QGTopProgress } from './qg-motion';
 
 const bar = (container: HTMLElement) => container.querySelector('.qg-topbar');
@@ -25,6 +26,16 @@ describe('page-change bar', () => {
     pass(1100);
     expect(bar(container)).not.toBeNull();
     pass(200);
+    expect(bar(container)).toBeNull();
+  });
+
+  it('does not show when a swipe opens the page', () => {
+    const { container, rerender } = render(<QGTopProgress active={false} page="a" />);
+    heldSwipe.current = {} as Swipe;
+    rerender(<QGTopProgress active={false} page="b" />);
+    heldSwipe.current = null;
+    expect(bar(container)).toBeNull();
+    pass(500);
     expect(bar(container)).toBeNull();
   });
 

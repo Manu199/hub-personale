@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { qgReplay } from '@/lib/qg-motion';
+import { isSwiping } from '@/lib/pager';
 import { cn } from '@/lib/utils';
 
 /**
@@ -92,12 +93,13 @@ const SWEEP_MS = 1200;
 
 /**
  * Thin bar at the top of the screen when the section changes: at least one whole pass, however
- * quickly the page opens, and more of them while a slow one is still loading.
+ * quickly the page opens, and more of them while a slow one is still loading. A swipe already
+ * shows the next page under the finger: no bar, unless its code is slow to arrive.
  */
 export function QGTopProgress({ active, page }: { active: boolean; page: string }) {
   const [sweep, setSweep] = useState({ page, running: false });
   // Adjusted during render: the bar starts together with the page's own movement.
-  if (sweep.page !== page) setSweep({ page, running: true });
+  if (sweep.page !== page) setSweep({ page, running: !isSwiping() });
   const [slow, setSlow] = useState(false);
   useEffect(() => {
     if (!active) return;

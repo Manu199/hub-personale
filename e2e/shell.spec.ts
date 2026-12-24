@@ -141,8 +141,14 @@ test('phone: a swipe holds the next page beside the current one', async ({ page,
   await expect(page).toHaveURL('/');
   await expect(greeting).toBeInViewport();
 
-  // Past the middle: the Diary stays.
+  // Past the middle: the Diary stays. Its page is not «loaded»: no bar at the top.
+  await page.locator('.qg-topbar').waitFor({ state: 'detached' });
+  const home = pages.first();
+  await home.evaluate((element) => {
+    element.scrollTop = 40;
+  });
   await drag(340, 60);
+  await expect(page.locator('.qg-topbar')).toHaveCount(0);
   await page.waitForTimeout(150);
   await finger('pointerup', 60);
   await expect(pages).toHaveCount(1);
@@ -151,8 +157,11 @@ test('phone: a swipe holds the next page beside the current one', async ({ page,
 
   // And back, from the left.
   await drag(60, 340);
+  await expect(page.locator('.qg-topbar')).toHaveCount(0);
   await finger('pointerup', 340);
   await expect(page).toHaveURL('/');
   await expect(pages).toHaveCount(1);
   await expect(greeting).toBeInViewport();
+  // Where it was left, not from the top again.
+  await expect.poll(() => pages.first().evaluate((element) => element.scrollTop)).toBe(40);
 });

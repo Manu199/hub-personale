@@ -10,11 +10,14 @@ const THRESHOLD = 70;
 const MAX_PULL = 120;
 /** Where the page rests while refreshing, under the indicator. */
 const HOLD = 56;
+/** Finger movement after which the touch is either a pull or something else. */
+const DECIDE = 10;
 
 /**
  * Pull to refresh on phones (kit «Trascina per aggiornare»): pulling the page down from its top
  * shows the layers one by one; past the threshold a release refetches the page's data while the
- * layers rotate. Touch listeners are not passive, so the pull replaces Safari's bounce.
+ * layers rotate. Only a touch that starts downwards counts: a sideways swipe usually drifts down
+ * too, and on the first tab there is no page change to claim it. Touch listeners are not passive, so the pull replaces Safari's bounce.
  */
 export function PullToRefresh({ enabled }: { enabled: boolean }) {
   const queryClient = useQueryClient();
@@ -26,6 +29,8 @@ export function PullToRefresh({ enabled }: { enabled: boolean }) {
     const pages = document.querySelector<HTMLElement>('.qg-pages');
     if (!enabled || !pages) return;
     let startY: number | null = null;
+    let startX = 0;
+    let pulling = false;
     let pull = 0;
     const body = () => currentPage.current?.firstElementChild as HTMLElement | null;
     const move = (distance: number, animated: boolean) => {
@@ -41,6 +46,8 @@ export function PullToRefresh({ enabled }: { enabled: boolean }) {
       const page = currentPage.current;
       if (busy.current || !touch || event.touches.length > 1 || !page || page.scrollTop > 0) return;
       startY = touch.clientY;
+      startX = touch.clientX;
+      pulling = false;
       pull = 0;
     };
     const onMove = (event: TouchEvent) => {
@@ -55,6 +62,19 @@ export function PullToRefresh({ enabled }: { enabled: boolean }) {
         return;
       }
       const distance = touch.clientY - startY;
+      if (!pulling) {
+        const sideways = Math.abs(touch.clientX - startX);
+        if (Math.max(sideways, Math.abs(distance)) < DECIDE) {
+          // Not decided yet, but Safari must not start its own bounce.
+          if (distance > 0 && page.scrollTop <= 0) event.preventDefault();
+          return;
+        }
+        if (distance < sideways * 1.5) {
+          startY = null;
+          return;
+        }
+        pulling = true;
+      }
       if (distance <= 0 || page.scrollTop > 0) {
         if (pull > 0) move(0, false);
         pull = 0;

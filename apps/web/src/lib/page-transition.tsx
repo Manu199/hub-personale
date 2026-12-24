@@ -1,7 +1,7 @@
 import { useReducedMotion } from 'motion/react';
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { useOutlet } from 'react-router';
-import { IOS_EASE, Pager } from './pager';
+import { heldSwipe, IOS_EASE, Pager, type Swipe } from './pager';
 import {
   currentPage,
   gestureLock,
@@ -37,25 +37,6 @@ interface View extends Page {
   leaving: Page | null;
   /** 1 = forwards (comes in from the right), -1 = backwards (comes in from the left). */
   direction: number;
-}
-
-interface Swipe {
-  /** `back`: taken back, waiting for the router to return to the page still on screen. */
-  phase: 'drag' | 'commit' | 'cancel' | 'back';
-  direction: 1 | -1;
-  /** Address the swipe started from. */
-  from: string;
-  fromRank: number;
-  toRank: number;
-  startX: number;
-  /** Position of the right-hand page, see `Pager.place`. */
-  p: number;
-  /** The new page is mounted. */
-  arrived: boolean;
-  /** Finger speed, px per ms, positive to the right. */
-  speed: number;
-  last: { x: number; time: number };
-  duration: number;
 }
 
 const TAP_MS = 360;
@@ -113,8 +94,9 @@ export function QGPageTransition({
 
   const pages = useRef<HTMLDivElement>(null);
   const nodes = useRef(new Map<string, HTMLElement>());
+  /** Where each page was scrolled when a swipe left it. */
+  const scrolls = useRef(new Map<string, number>());
   const [pager] = useState(() => new Pager());
-  const swipe = useRef<Swipe | null>(null);
   const { key, leaving, direction } = view;
   const leavingKey = leaving?.key ?? null;
 
@@ -125,7 +107,7 @@ export function QGPageTransition({
     setHidden(node, false);
     if (!node || !old) {
       // (A new swipe may have started already: it owns the styles.)
-      if (!swipe.current) pager.reset();
+      if (!heldSwipe.current) pager.reset();
       return;
     }
     const finish = () => {
@@ -137,10 +119,11 @@ export function QGPageTransition({
         for (const animation of element.getAnimations()) animation.cancel();
       }
     }
-    const held = swipe.current;
+    const held = heldSwipe.current;
+    if (leavingKey !== null) scrolls.current.set(leavingKey, old.scrollTop);
     if (held?.phase === 'back') {
       // Already back in place under the user's eyes: only the other page has to go.
-      swipe.current = null;
+      heldSwipe.current = null;
       setHidden(old, true);
       finish();
       return;
@@ -150,9 +133,12 @@ export function QGPageTransition({
     }
     if (held) {
       held.arrived = true;
+      // The page was beside this one all along: it does not come in again, nor from its top.
+      settleEntrance(node);
+      node.scrollTop = scrolls.current.get(key) ?? 0;
       if (held.phase === 'commit') {
         completeSwipe(pager, held, () => {
-          if (swipe.current === held) swipe.current = null;
+          if (heldSwipe.current === held) heldSwipe.current = null;
           finish();
         });
       } else pager.place(held.p);
@@ -194,8 +180,8 @@ export function QGPageTransition({
     const release = (held: Swipe) => {
       clearTimeout(giveUp);
       // Already over: whatever is on screen now is not of this swipe.
-      if (swipe.current !== held) return;
-      swipe.current = null;
+      if (heldSwipe.current !== held) return;
+      heldSwipe.current = null;
       // With two pages the styles go away together with the leaving one (layout effect above).
       if (held.arrived) setView((current) => ({ ...current, leaving: null }));
       else pager.reset();
@@ -204,8 +190,9 @@ export function QGPageTransition({
       start = null;
       if (event.pointerType === 'mouse' || !event.isPrimary) return;
       // Swiping on without waiting: the previous change is completed at once.
-      if (swipe.current?.phase === 'commit' && swipe.current.arrived) release(swipe.current);
-      if (swipe.current) return;
+      if (heldSwipe.current?.phase === 'commit' && heldSwipe.current.arrived)
+        release(heldSwipe.current);
+      if (heldSwipe.current) return;
       const target = event.target instanceof Element ? event.target : null;
       if (target?.closest('[data-no-swipe], input, textarea, select, [contenteditable]')) return;
       // The edges belong to Safari's back and forward gestures.
@@ -221,7 +208,7 @@ export function QGPageTransition({
     const begin = (event: PointerEvent, to: string, towards: 1 | -1) => {
       const node = currentPage.current;
       const p = towards > 0 ? 1 : 0;
-      swipe.current = {
+      heldSwipe.current = {
         phase: 'drag',
         direction: towards,
         from: address(),
@@ -240,7 +227,7 @@ export function QGPageTransition({
     };
     const move = (event: PointerEvent) => {
       if (event.pointerId !== start?.id) return;
-      const held = swipe.current;
+      const held = heldSwipe.current;
       if (!held) {
         const dx = event.clientX - start.x;
         const dy = event.clientY - start.y;
@@ -271,7 +258,7 @@ export function QGPageTransition({
       if (event.pointerId !== start?.id) return;
       const { x, time } = start;
       start = null;
-      const held = swipe.current;
+      const held = heldSwipe.current;
       if (held?.phase !== 'drag') return;
       lockGestures(false);
       // A finger that stopped before leaving the screen has no speed left.
@@ -313,7 +300,7 @@ export function QGPageTransition({
     };
     // Once the page is held, nothing else scrolls.
     const hold = (event: TouchEvent) => {
-      if (swipe.current?.phase === 'drag' && event.cancelable) event.preventDefault();
+      if (heldSwipe.current?.phase === 'drag' && event.cancelable) event.preventDefault();
     };
     element.addEventListener('pointerdown', down);
     element.addEventListener('touchmove', hold, { passive: false });
@@ -323,8 +310,8 @@ export function QGPageTransition({
     return () => {
       clearTimeout(preload);
       clearTimeout(giveUp);
-      if (swipe.current?.phase === 'drag') lockGestures(false);
-      swipe.current = null;
+      if (heldSwipe.current?.phase === 'drag') lockGestures(false);
+      heldSwipe.current = null;
       element.removeEventListener('pointerdown', down);
       element.removeEventListener('touchmove', hold);
       window.removeEventListener('pointermove', move);
@@ -364,6 +351,14 @@ export function QGPageTransition({
       />
     </div>
   );
+}
+
+/** Puts the entrance animations of a page at their end (the endless ones, loaders, go on). */
+function settleEntrance(page: HTMLElement): void {
+  if (!('getAnimations' in page)) return;
+  for (const animation of page.getAnimations({ subtree: true })) {
+    if (animation.effect?.getComputedTiming().endTime !== Infinity) animation.finish();
+  }
 }
 
 function completeSwipe(pager: Pager, held: Swipe, done: () => void): void {
