@@ -66,8 +66,8 @@ export function QGPageTransition({
   pageKey: string;
   pathname: string;
   navigate: (to: string | -1, options?: { replace?: boolean }) => void;
-  /** `leaving`: the page is going away. */
-  renderPage: (outlet: ReactNode, leaving: boolean) => ReactNode;
+  /** `key`: the page's own `pageKey`, while it leaves too. `leaving`: it is going away. */
+  renderPage: (outlet: ReactNode, key: string, leaving: boolean) => ReactNode;
 }) {
   const reduce = useReducedMotion() ?? false;
   const mobile = useIsMobile();
@@ -339,7 +339,7 @@ export function QGPageTransition({
           }}
           className="qg-page"
         >
-          {renderPage(page.outlet, page.key !== key)}
+          {renderPage(page.outlet, page.key, page.key !== key)}
         </div>
       ))}
       <span

@@ -93,10 +93,11 @@ function Shell() {
             pageKey={pageKey}
             pathname={pathname}
             navigate={goTo}
-            renderPage={(outlet, leaving) => (
+            renderPage={(outlet, key, leaving) => (
               <main
                 id={leaving ? undefined : 'main'}
-                data-page={section === '' ? 'home' : section}
+                // Its own section: with the new page's one the entrance would start again.
+                data-page={key.startsWith('#') ? 'home' : key.split('#')[0]}
                 className={cn(
                   'qg-page-body @container mx-auto w-full max-w-6xl px-4 pt-4 md:px-8 md:pt-8 xl:px-10',
                   playerVisible

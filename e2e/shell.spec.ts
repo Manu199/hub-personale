@@ -1,3 +1,4 @@
+import type { Page } from '@playwright/test';
 import { expect, goToSection, login, test } from './fixtures';
 
 test('the shell adapts to the screen: sidebar on desktop, bottom bar on phones', async ({
@@ -96,15 +97,8 @@ test('the server sends the security headers on the SPA too', async ({ request })
   expect(headers['x-robots-tag']).toContain('noindex');
 });
 
-test('phone: a swipe holds the next page beside the current one', async ({ page, isMobile }) => {
-  test.skip(!isMobile, 'swipes are only on phones');
-  await login(page);
-  const greeting = page.getByRole('heading', {
-    level: 1,
-    name: /Buongiorno|Buon pomeriggio|Buonasera|Buonanotte/,
-  });
-  const pages = page.locator('.qg-page');
-  // A finger on the title, moved in small steps; Playwright has no swipe of its own.
+/** A finger on the title, moved in small steps; Playwright has no swipe of its own. */
+function touch(page: Page) {
   const finger = (type: string, x: number, y = 90) =>
     page.evaluate(
       ([name, clientX, clientY]) => {
@@ -128,6 +122,18 @@ test('phone: a swipe holds the next page beside the current one', async ({ page,
       await page.waitForTimeout(20);
     }
   };
+  return { finger, drag };
+}
+
+test('phone: a swipe holds the next page beside the current one', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'swipes are only on phones');
+  await login(page);
+  const greeting = page.getByRole('heading', {
+    level: 1,
+    name: /Buongiorno|Buon pomeriggio|Buonasera|Buonanotte/,
+  });
+  const pages = page.locator('.qg-page');
+  const { finger, drag } = touch(page);
 
   // The Diary shows up next to the Home while the finger is still down.
   await drag(320, 230);
@@ -164,4 +170,49 @@ test('phone: a swipe holds the next page beside the current one', async ({ page,
   await expect(greeting).toBeInViewport();
   // Where it was left, not from the top again.
   await expect.poll(() => pages.first().evaluate((element) => element.scrollTop)).toBe(40);
+});
+
+test('phone: the page left by a swipe does not come in again', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'swipes are only on phones');
+  // The other tests run without animations: here they are what is checked.
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await login(page);
+  const { finger, drag } = touch(page);
+  const pages = page.locator('.qg-page');
+  const entrances = (title: RegExp) =>
+    page.evaluate(
+      ([source]) => {
+        const leaving = [...document.querySelectorAll('.qg-page')].find((element) =>
+          new RegExp(source).test(element.querySelector('h1')?.textContent ?? ''),
+        );
+        return (leaving?.getAnimations({ subtree: true }) ?? []).filter(
+          (animation) =>
+            animation instanceof CSSAnimation &&
+            animation.animationName === 'qg-fade-up' &&
+            animation.playState === 'running',
+        ).length;
+      },
+      [title.source] as const,
+    );
+  const greeting = /^Buon/;
+
+  await expect(page.locator('.qg-page h1')).toHaveText(greeting);
+  await page.waitForTimeout(1200);
+  await drag(320, 230);
+  await expect(pages).toHaveCount(2);
+  expect(await entrances(greeting)).toBe(0);
+  await page.waitForTimeout(150);
+  await finger('pointerup', 230);
+  await expect(pages).toHaveCount(1);
+
+  // The other way round: the Diary beside the Home, then taken back.
+  await page.goto('/diario');
+  await expect(page.locator('.qg-page h1')).toHaveText('Diario');
+  await page.waitForTimeout(1200);
+  await drag(60, 150);
+  await page.waitForTimeout(150);
+  await finger('pointerup', 150);
+  await expect(page).toHaveURL('/diario');
+  await expect(pages).toHaveCount(1);
+  expect(await entrances(/Diario/)).toBe(0);
 });
