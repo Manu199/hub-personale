@@ -28,7 +28,7 @@ import {
 import { QGSaveButton } from '@/components/qg-save-button';
 import { useAfterSaved } from '@/lib/use-after-saved';
 import { formatCalendarDate } from '@/lib/format';
-import { QGCollapse } from '@/components/qg-rows';
+import { QGCollapse, QGDeleteRow } from '@/components/qg-rows';
 import { deleteWithUndo, usePendingDeletes } from '@/lib/undo';
 import { cn } from '@/lib/utils';
 import { useDeletePosition, usePortfolio, useSavePosition } from './api';
@@ -42,6 +42,12 @@ export function PortfolioPanel() {
   const [editing, setEditing] = useState<Position | 'new' | null>(null);
   const remove = useDeletePosition();
   const deleting = usePendingDeletes();
+  const erase = (position: { id: number; symbol: string }) =>
+    deleteWithUndo(
+      `position:${String(position.id)}`,
+      `Posizione ${position.symbol} eliminata.`,
+      () => remove.mutateAsync(position.id),
+    );
 
   return (
     <QueryState
@@ -93,63 +99,62 @@ export function PortfolioPanel() {
                   as="li"
                   key={position.id}
                   closed={deleting.has(`position:${String(position.id)}`)}
-                  className="qg-row flex flex-wrap items-center gap-3 px-3 py-2.5"
                 >
-                  <Link
-                    to={`/mercati/${encodeURIComponent(position.symbol)}`}
-                    className="qg-row-main min-w-0 flex-1"
+                  <QGDeleteRow
+                    flat
+                    className="qg-row flex flex-wrap items-center gap-3 px-3 py-2.5"
+                    onDelete={() => erase(position)}
                   >
-                    <span className="block font-semibold">{position.symbol}</span>
-                    <span className="qg-num block text-xs text-muted-foreground">
-                      <Sensitive>
-                        {formatDecimal(position.quantity)} ×{' '}
-                        {formatPrice(Number(position.avgPrice), position.currency)} medio
-                      </Sensitive>
-                    </span>
-                  </Link>
-                  <span className="text-right">
-                    <span className="block font-semibold qg-num">
-                      <Sensitive>{formatEur(position.marketValueEur)}</Sensitive>
-                    </span>
-                    <span
-                      className={cn(
-                        'block text-xs qg-num',
-                        changeClass(Number(position.totalPlEur)),
-                      )}
+                    <Link
+                      to={`/mercati/${encodeURIComponent(position.symbol)}`}
+                      className="qg-row-main min-w-0 flex-1"
                     >
-                      <Sensitive>
-                        {formatEur(position.totalPlEur, { signed: true })}
-                        {position.totalPlPercent !== null &&
-                          ` (${position.totalPlPercent.replace('.', ',')}%)`}
-                      </Sensitive>
+                      <span className="block font-semibold">{position.symbol}</span>
+                      <span className="qg-num block text-xs text-muted-foreground">
+                        <Sensitive>
+                          {formatDecimal(position.quantity)} ×{' '}
+                          {formatPrice(Number(position.avgPrice), position.currency)} medio
+                        </Sensitive>
+                      </span>
+                    </Link>
+                    <span className="text-right">
+                      <span className="block font-semibold qg-num">
+                        <Sensitive>{formatEur(position.marketValueEur)}</Sensitive>
+                      </span>
+                      <span
+                        className={cn(
+                          'block text-xs qg-num',
+                          changeClass(Number(position.totalPlEur)),
+                        )}
+                      >
+                        <Sensitive>
+                          {formatEur(position.totalPlEur, { signed: true })}
+                          {position.totalPlPercent !== null &&
+                            ` (${position.totalPlPercent.replace('.', ',')}%)`}
+                        </Sensitive>
+                      </span>
                     </span>
-                  </span>
-                  <span className="hidden md:block">
-                    <QuoteState quote={position.quote} />
-                  </span>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    aria-label={`Modifica ${position.symbol}`}
-                    onClick={() => setEditing(position)}
-                  >
-                    <Pencil aria-hidden />
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="text-destructive hover:text-destructive"
-                    aria-label={`Elimina la posizione ${position.symbol}`}
-                    onClick={() =>
-                      void deleteWithUndo(
-                        `position:${String(position.id)}`,
-                        `Posizione ${position.symbol} eliminata.`,
-                        () => remove.mutateAsync(position.id),
-                      )
-                    }
-                  >
-                    <Trash2 aria-hidden />
-                  </Button>
+                    <span className="hidden md:block">
+                      <QuoteState quote={position.quote} />
+                    </span>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      aria-label={`Modifica ${position.symbol}`}
+                      onClick={() => setEditing(position)}
+                    >
+                      <Pencil aria-hidden />
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="text-destructive hover:text-destructive"
+                      aria-label={`Elimina la posizione ${position.symbol}`}
+                      onClick={() => void erase(position)}
+                    >
+                      <Trash2 aria-hidden />
+                    </Button>
+                  </QGDeleteRow>
                 </QGCollapse>
               ))}
             </ul>

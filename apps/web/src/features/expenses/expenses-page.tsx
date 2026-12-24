@@ -49,7 +49,7 @@ import { ApiError } from '@/lib/api';
 import { formatCalendarDate } from '@/lib/format';
 import { romeToday } from '@/lib/rome-time';
 import { QGSegment } from '@/components/qg-segment';
-import { QGCollapse } from '@/components/qg-rows';
+import { QGCollapse, QGDeleteRow } from '@/components/qg-rows';
 import { deleteWithUndo, usePendingDeletes } from '@/lib/undo';
 import { cn } from '@/lib/utils';
 import { WalletView } from '@/features/wallet/wallet-view';
@@ -345,42 +345,41 @@ function ExpenseRow({ expense, onEdit }: { expense: Expense; onEdit: () => void 
   const key = `expense:${String(expense.id)}`;
   const deleting = usePendingDeletes().has(key);
   const label = `${formatEuro(expense.amountCents)} in ${expense.category}`;
+  const erase = () =>
+    deleteWithUndo(key, `Spesa in ${expense.category} eliminata.`, () =>
+      remove.mutateAsync(expense.id),
+    );
   return (
-    <QGCollapse as="li" closed={deleting} className="qg-row flex items-center gap-3 py-2">
-      <div className="min-w-0 flex-1">
-        <button type="button" onClick={onEdit} className="qg-row-main block text-left text-sm">
-          {expense.category}
-        </button>
-        {expense.note && <p className="truncate text-xs text-muted-foreground">{expense.note}</p>}
-      </div>
-      <WalletState expense={expense} />
-      <span className="text-sm font-medium qg-num">
-        <Sensitive>{formatEuro(expense.amountCents)}</Sensitive>
-      </span>
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button variant="ghost" size="icon" aria-label={`Azioni per la spesa di ${label}`}>
-            <MoreHorizontal aria-hidden />
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end">
-          <DropdownMenuItem onSelect={onEdit}>
-            <Pencil aria-hidden />
-            Modifica
-          </DropdownMenuItem>
-          <DropdownMenuItem
-            variant="destructive"
-            onSelect={() =>
-              void deleteWithUndo(key, `Spesa in ${expense.category} eliminata.`, () =>
-                remove.mutateAsync(expense.id),
-              )
-            }
-          >
-            <Trash2 aria-hidden />
-            Elimina
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
+    <QGCollapse as="li" closed={deleting}>
+      <QGDeleteRow flat className="qg-row flex items-center gap-3 py-2" onDelete={erase}>
+        <div className="min-w-0 flex-1">
+          <button type="button" onClick={onEdit} className="qg-row-main block text-left text-sm">
+            {expense.category}
+          </button>
+          {expense.note && <p className="truncate text-xs text-muted-foreground">{expense.note}</p>}
+        </div>
+        <WalletState expense={expense} />
+        <span className="text-sm font-medium qg-num">
+          <Sensitive>{formatEuro(expense.amountCents)}</Sensitive>
+        </span>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="ghost" size="icon" aria-label={`Azioni per la spesa di ${label}`}>
+              <MoreHorizontal aria-hidden />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuItem onSelect={onEdit}>
+              <Pencil aria-hidden />
+              Modifica
+            </DropdownMenuItem>
+            <DropdownMenuItem variant="destructive" onSelect={() => void erase()}>
+              <Trash2 aria-hidden />
+              Elimina
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </QGDeleteRow>
     </QGCollapse>
   );
 }

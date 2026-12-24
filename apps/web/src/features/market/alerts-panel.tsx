@@ -1,6 +1,6 @@
 import { BellRing, Plus, Trash2 } from 'lucide-react';
 import { deleteWithUndo, usePendingDeletes } from '@/lib/undo';
-import { QGCollapse } from '@/components/qg-rows';
+import { QGCollapse, QGDeleteRow } from '@/components/qg-rows';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { toast } from 'sonner';
@@ -53,6 +53,10 @@ export function AlertsPanel({ symbol }: { symbol?: string }) {
   const toggle = useToggleAlert();
   const remove = useDeleteAlert();
   const deleting = usePendingDeletes();
+  const erase = (alert: { id: number; symbol: string }) =>
+    deleteWithUndo(`alert:${String(alert.id)}`, `Avviso su ${alert.symbol} eliminato.`, () =>
+      remove.mutateAsync(alert.id),
+    );
   const [adding, setAdding] = useState(false);
   return (
     <div className="space-y-3">
@@ -76,54 +80,53 @@ export function AlertsPanel({ symbol }: { symbol?: string }) {
                   as="li"
                   key={alert.id}
                   closed={deleting.has(`alert:${String(alert.id)}`)}
-                  className="flex flex-wrap items-center gap-3 px-3 py-2.5"
                 >
-                  <BellRing className="size-4 shrink-0 text-muted-foreground" aria-hidden />
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-sm font-medium">
-                      {!symbol && (
-                        <Link
-                          to={`/mercati/${encodeURIComponent(alert.symbol)}`}
-                          className="mr-1 font-semibold hover:underline"
-                        >
-                          {alert.symbol}
-                        </Link>
-                      )}
-                      {describe(alert)}
-                    </span>
-                    <span className="qg-num block text-xs text-muted-foreground">
-                      {alert.rearm ? 'Si ripete' : 'Una volta sola'}
-                      {alert.lastTriggeredAt &&
-                        ` · ultimo avviso ${formatDateTime(alert.lastTriggeredAt)}`}
-                    </span>
-                  </span>
-                  <div className="flex items-center gap-2">
-                    <Checkbox
-                      id={`alert-active-${String(alert.id)}`}
-                      checked={alert.active}
-                      onCheckedChange={(checked) =>
-                        toggle.mutate({ id: alert.id, active: checked === true })
-                      }
-                    />
-                    <Label htmlFor={`alert-active-${String(alert.id)}`} className="font-normal">
-                      Attivo
-                    </Label>
-                  </div>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="text-destructive hover:text-destructive"
-                    aria-label={`Elimina l’avviso ${alert.symbol} ${describe(alert)}`}
-                    onClick={() =>
-                      void deleteWithUndo(
-                        `alert:${String(alert.id)}`,
-                        `Avviso su ${alert.symbol} eliminato.`,
-                        () => remove.mutateAsync(alert.id),
-                      )
-                    }
+                  <QGDeleteRow
+                    flat
+                    className="flex flex-wrap items-center gap-3 px-3 py-2.5"
+                    onDelete={() => erase(alert)}
                   >
-                    <Trash2 aria-hidden />
-                  </Button>
+                    <BellRing className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-sm font-medium">
+                        {!symbol && (
+                          <Link
+                            to={`/mercati/${encodeURIComponent(alert.symbol)}`}
+                            className="mr-1 font-semibold hover:underline"
+                          >
+                            {alert.symbol}
+                          </Link>
+                        )}
+                        {describe(alert)}
+                      </span>
+                      <span className="qg-num block text-xs text-muted-foreground">
+                        {alert.rearm ? 'Si ripete' : 'Una volta sola'}
+                        {alert.lastTriggeredAt &&
+                          ` · ultimo avviso ${formatDateTime(alert.lastTriggeredAt)}`}
+                      </span>
+                    </span>
+                    <div className="flex items-center gap-2">
+                      <Checkbox
+                        id={`alert-active-${String(alert.id)}`}
+                        checked={alert.active}
+                        onCheckedChange={(checked) =>
+                          toggle.mutate({ id: alert.id, active: checked === true })
+                        }
+                      />
+                      <Label htmlFor={`alert-active-${String(alert.id)}`} className="font-normal">
+                        Attivo
+                      </Label>
+                    </div>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="text-destructive hover:text-destructive"
+                      aria-label={`Elimina l’avviso ${alert.symbol} ${describe(alert)}`}
+                      onClick={() => void erase(alert)}
+                    >
+                      <Trash2 aria-hidden />
+                    </Button>
+                  </QGDeleteRow>
                 </QGCollapse>
               ))}
             </ul>

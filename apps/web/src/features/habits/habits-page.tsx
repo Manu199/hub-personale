@@ -28,7 +28,8 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { errorMessage } from '@/lib/api';
 import { formatCalendarDate } from '@/lib/format';
 import { moved } from '@/lib/moved';
-import { deleteWithUndo, usePendingDeletes } from '@/lib/undo';
+import { QGSwipeRow } from '@/components/qg-rows';
+import { deleteWithUndo, offerUndo, usePendingDeletes } from '@/lib/undo';
 import { QGExpand } from '@/components/qg-expand';
 import { QGFlame } from '@/components/qg-progress';
 import { cn } from '@/lib/utils';
@@ -164,116 +165,128 @@ function HabitCard({
       onError: (error) => toast.error(errorMessage(error)),
     });
   };
-  const archive = () =>
-    update.mutate(
-      { id: habit.id, input: { ...habitInput(habit), archived: true } },
-      {
-        onSuccess: () => toast.success(`«${habit.name}» archiviata.`),
-        onError: (error) => toast.error(errorMessage(error)),
-      },
-    );
+  const setArchived = (archived: boolean) =>
+    update.mutateAsync({ id: habit.id, input: { ...habitInput(habit), archived } });
+  const archive = async () => {
+    try {
+      await setArchived(true);
+    } catch (error) {
+      toast.error(errorMessage(error));
+      throw error;
+    }
+    return offerUndo(`«${habit.name}» archiviata.`, () => setArchived(false));
+  };
 
   return (
-    <Card className="gap-3 p-4">
-      <div className="flex items-center gap-3">
-        <span
-          className="flex size-11 shrink-0 items-center justify-center rounded-xl text-2xl"
-          style={{ backgroundColor: `${habit.color}22` }}
-          aria-hidden
-        >
-          {habit.icon}
-        </span>
-        <div className="min-w-0 flex-1">
-          <h2 className="truncate font-medium">{habit.name}</h2>
-          <p className="text-xs text-muted-foreground">{describeHabit(habit)}</p>
+    <QGSwipeRow
+      label="Archivia"
+      icon={<Archive className="size-5" aria-hidden />}
+      // Its history is not lost: deleting stays in the menu.
+      onAction={archive}
+    >
+      <Card className="gap-3 p-4">
+        <div className="flex items-center gap-3">
+          <span
+            className="flex size-11 shrink-0 items-center justify-center rounded-xl text-2xl"
+            style={{ backgroundColor: `${habit.color}22` }}
+            aria-hidden
+          >
+            {habit.icon}
+          </span>
+          <div className="min-w-0 flex-1">
+            <h2 className="truncate font-medium">{habit.name}</h2>
+            <p className="text-xs text-muted-foreground">{describeHabit(habit)}</p>
+          </div>
+          {habit.today.due || habit.frequency === 'weekly' ? (
+            <HabitTick habit={habit} />
+          ) : (
+            <span className="text-xs text-muted-foreground">Oggi riposo</span>
+          )}
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="ghost" size="icon" aria-label={`Azioni per «${habit.name}»`}>
+                <MoreHorizontal aria-hidden />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem onSelect={onEdit}>
+                <Pencil aria-hidden />
+                Modifica
+              </DropdownMenuItem>
+              <DropdownMenuItem disabled={index === 0} onSelect={() => move(-1)}>
+                <ArrowUp aria-hidden />
+                Sposta su
+              </DropdownMenuItem>
+              <DropdownMenuItem disabled={index === ids.length - 1} onSelect={() => move(1)}>
+                <ArrowDown aria-hidden />
+                Sposta giù
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => void archive().catch(() => undefined)}>
+                <Archive aria-hidden />
+                Archivia
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem
+                variant="destructive"
+                onSelect={() =>
+                  void deleteWithUndo(
+                    `habit:${String(habit.id)}`,
+                    `«${habit.name}» eliminata.`,
+                    () => remove.mutateAsync(habit.id),
+                  )
+                }
+              >
+                <Trash2 aria-hidden />
+                Elimina
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
-        {habit.today.due || habit.frequency === 'weekly' ? (
-          <HabitTick habit={habit} />
-        ) : (
-          <span className="text-xs text-muted-foreground">Oggi riposo</span>
-        )}
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="icon" aria-label={`Azioni per «${habit.name}»`}>
-              <MoreHorizontal aria-hidden />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            <DropdownMenuItem onSelect={onEdit}>
-              <Pencil aria-hidden />
-              Modifica
-            </DropdownMenuItem>
-            <DropdownMenuItem disabled={index === 0} onSelect={() => move(-1)}>
-              <ArrowUp aria-hidden />
-              Sposta su
-            </DropdownMenuItem>
-            <DropdownMenuItem disabled={index === ids.length - 1} onSelect={() => move(1)}>
-              <ArrowDown aria-hidden />
-              Sposta giù
-            </DropdownMenuItem>
-            <DropdownMenuItem onSelect={archive}>
-              <Archive aria-hidden />
-              Archivia
-            </DropdownMenuItem>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem
-              variant="destructive"
-              onSelect={() =>
-                void deleteWithUndo(`habit:${String(habit.id)}`, `«${habit.name}» eliminata.`, () =>
-                  remove.mutateAsync(habit.id),
-                )
-              }
-            >
-              <Trash2 aria-hidden />
-              Elimina
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
-      </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <WeekStrip habit={habit} />
-        <dl className="flex gap-4 text-sm">
-          <div className="flex items-center gap-1" title="Serie attuale">
-            <dt className="sr-only">Serie attuale</dt>
-            <QGFlame alive={habit.streak > 0} />
-            <dd className="font-semibold qg-num">
-              {habit.streak} {habit.frequency === 'weekly' ? 'sett.' : 'g'}
-            </dd>
-          </div>
-          <div>
-            <dt className="inline text-muted-foreground">Record </dt>
-            <dd className="inline font-medium qg-num">{habit.bestStreak}</dd>
-          </div>
-          <div>
-            <dt className="inline text-muted-foreground">Costanza </dt>
-            <dd className="inline font-medium qg-num">
-              {habit.consistency === null ? '—' : `${String(habit.consistency)}%`}
-            </dd>
-          </div>
-        </dl>
-      </div>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <WeekStrip habit={habit} />
+          <dl className="flex gap-4 text-sm">
+            <div className="flex items-center gap-1" title="Serie attuale">
+              <dt className="sr-only">Serie attuale</dt>
+              <QGFlame alive={habit.streak > 0} />
+              <dd className="font-semibold qg-num">
+                {habit.streak} {habit.frequency === 'weekly' ? 'sett.' : 'g'}
+              </dd>
+            </div>
+            <div>
+              <dt className="inline text-muted-foreground">Record </dt>
+              <dd className="inline font-medium qg-num">{habit.bestStreak}</dd>
+            </div>
+            <div>
+              <dt className="inline text-muted-foreground">Costanza </dt>
+              <dd className="inline font-medium qg-num">
+                {habit.consistency === null ? '—' : `${String(habit.consistency)}%`}
+              </dd>
+            </div>
+          </dl>
+        </div>
 
-      <QGExpand
-        plain
-        className="text-sm"
-        onOpenChange={setShowHistory}
-        summary={
-          <>
-            <CalendarRange className="size-4" aria-hidden />
-            Storico dell’anno
-          </>
-        }
-      >
-        <QueryState
-          query={history}
-          label="lo storico"
-          skeleton={<Skeleton className="h-28 w-full" />}
+        <QGExpand
+          plain
+          className="text-sm"
+          onOpenChange={setShowHistory}
+          summary={
+            <>
+              <CalendarRange className="size-4" aria-hidden />
+              Storico dell’anno
+            </>
+          }
         >
-          {(data) => <HabitHeatmap days={data.days} color={habit.color} name={habit.name} />}
-        </QueryState>
-      </QGExpand>
-    </Card>
+          <QueryState
+            query={history}
+            label="lo storico"
+            skeleton={<Skeleton className="h-28 w-full" />}
+          >
+            {(data) => <HabitHeatmap days={data.days} color={habit.color} name={habit.name} />}
+          </QueryState>
+        </QGExpand>
+      </Card>
+    </QGSwipeRow>
   );
 }
 

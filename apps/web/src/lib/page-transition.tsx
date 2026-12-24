@@ -234,7 +234,7 @@ export function QGPageTransition({
         if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return;
         const towards = dx < 0 ? 1 : -1;
         const to = neighbourTab(window.location.pathname, towards);
-        // To the left a row of the diary or of the bookmarks moves on its own (QGSwipeRow).
+        // To the left the rows of the lists move on their own (QGSwipeRow).
         const rowsOwn = start.row && dx < 0;
         if (gestureLock.current || rowsOwn || Math.abs(dx) < Math.abs(dy) * 1.5 || to === null) {
           start = null;

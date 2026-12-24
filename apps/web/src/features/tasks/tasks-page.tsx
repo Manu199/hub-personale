@@ -1,10 +1,19 @@
 import { RowsSkeleton } from '@/components/skeletons';
-import { ArrowDown, ArrowUp, CalendarDays, Flag, MoreHorizontal, Pencil, Plus } from 'lucide-react';
+import {
+  ArrowDown,
+  ArrowUp,
+  CalendarDays,
+  Flag,
+  MoreHorizontal,
+  Pencil,
+  Plus,
+  Trash2,
+} from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { toast } from 'sonner';
 import { addDays, TASK_PRIORITY_LABELS, type Task } from '@qg/shared';
-import { QGCollapse } from '@/components/qg-rows';
+import { QGCollapse, QGDeleteRow } from '@/components/qg-rows';
 import { QGSegment } from '@/components/qg-segment';
 import { QueryState } from '@/components/query-state';
 import { SortHint, SortableList } from '@/components/sortable-list';
@@ -14,6 +23,7 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
@@ -34,6 +44,7 @@ import { cn } from '@/lib/utils';
 import { useCreateTask, useReorderTasks, useTaskProjects, useTasks } from './api';
 import { TaskDialog } from './task-dialog';
 import { useTickOff } from './use-tick-off';
+import { useTrashTask } from './use-trash-task';
 import { QGEmpty, QGSaving } from '@/components/qg-motion';
 
 const ALL_PROJECTS = '__all__';
@@ -243,6 +254,7 @@ function TaskRow({
 }) {
   const now = useNow();
   const tick = useTickOff();
+  const { trash } = useTrashTask();
   const done = task.completedAt !== null;
   const due = dueLabel(task, romeToday(now));
   const overdue =
@@ -251,66 +263,71 @@ function TaskRow({
   const subtasksDone = task.subtasks.filter((subtask) => subtask.completedAt !== null).length;
 
   return (
-    <QGCollapse closed={tick.folded} className="qg-row flex items-start gap-3 p-3">
-      <Checkbox
-        className="mt-0.5"
-        checked={done || tick.ticked}
-        onCheckedChange={(checked) => {
-          if (!tick.pending) tick.setCompleted(task.uid, checked === true, task.title);
-        }}
-        aria-label={`Completata: ${task.title}`}
-      />
-      <div className="min-w-0 flex-1">
-        <button
-          type="button"
-          onClick={() => onOpen(task.uid)}
-          className={cn(
-            'qg-row-main text-left font-medium',
-            done && 'text-muted-foreground line-through',
-          )}
-        >
-          <span className={cn(!done && 'qg-strike', tick.ticked && 'is-done')}>{task.title}</span>
-        </button>
-        <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
-          {due && <span className={cn(overdue && 'font-medium text-destructive')}>{due}</span>}
-          {task.priority > 0 && (
-            <span className={cn('flex items-center gap-1', PRIORITY_COLORS[task.priority])}>
-              <Flag className="size-3" aria-hidden />
-              {TASK_PRIORITY_LABELS[task.priority]}
-            </span>
-          )}
-          {task.project && <span>{task.project}</span>}
-          {task.subtasks.length > 0 && (
-            <span>
-              {String(subtasksDone)}/{String(task.subtasks.length)} sottoattività
-            </span>
+    <QGCollapse closed={tick.folded}>
+      <QGDeleteRow
+        label="Cestina"
+        flat
+        className="qg-row flex items-start gap-3 p-3"
+        onDelete={() => trash(task.uid)}
+      >
+        <Checkbox
+          className="mt-0.5"
+          checked={done || tick.ticked}
+          onCheckedChange={(checked) => {
+            if (!tick.pending) tick.setCompleted(task.uid, checked === true, task.title);
+          }}
+          aria-label={`Completata: ${task.title}`}
+        />
+        <div className="min-w-0 flex-1">
+          <button
+            type="button"
+            onClick={() => onOpen(task.uid)}
+            className={cn(
+              'qg-row-main text-left font-medium',
+              done && 'text-muted-foreground line-through',
+            )}
+          >
+            <span className={cn(!done && 'qg-strike', tick.ticked && 'is-done')}>{task.title}</span>
+          </button>
+          <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+            {due && <span className={cn(overdue && 'font-medium text-destructive')}>{due}</span>}
+            {task.priority > 0 && (
+              <span className={cn('flex items-center gap-1', PRIORITY_COLORS[task.priority])}>
+                <Flag className="size-3" aria-hidden />
+                {TASK_PRIORITY_LABELS[task.priority]}
+              </span>
+            )}
+            {task.project && <span>{task.project}</span>}
+            {task.subtasks.length > 0 && (
+              <span>
+                {String(subtasksDone)}/{String(task.subtasks.length)} sottoattività
+              </span>
+            )}
+          </div>
+          {task.subtasks.length > 0 && !done && (
+            <ul className="mt-2 space-y-1">
+              {task.subtasks.map((subtask) => (
+                <li key={subtask.uid} className="flex items-center gap-2">
+                  <Checkbox
+                    checked={subtask.completedAt !== null}
+                    onCheckedChange={(checked) =>
+                      tick.setCompleted(subtask.uid, checked === true, subtask.title, false)
+                    }
+                    aria-label={`Completata: ${subtask.title}`}
+                  />
+                  <span
+                    className={cn(
+                      'text-sm',
+                      subtask.completedAt !== null && 'text-muted-foreground line-through',
+                    )}
+                  >
+                    {subtask.title}
+                  </span>
+                </li>
+              ))}
+            </ul>
           )}
         </div>
-        {task.subtasks.length > 0 && !done && (
-          <ul className="mt-2 space-y-1">
-            {task.subtasks.map((subtask) => (
-              <li key={subtask.uid} className="flex items-center gap-2">
-                <Checkbox
-                  checked={subtask.completedAt !== null}
-                  onCheckedChange={(checked) =>
-                    tick.setCompleted(subtask.uid, checked === true, subtask.title, false)
-                  }
-                  aria-label={`Completata: ${subtask.title}`}
-                />
-                <span
-                  className={cn(
-                    'text-sm',
-                    subtask.completedAt !== null && 'text-muted-foreground line-through',
-                  )}
-                >
-                  {subtask.title}
-                </span>
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
-      {move && (move.up || move.down) && (
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button
@@ -327,17 +344,30 @@ function TaskRow({
               <Pencil aria-hidden />
               Modifica
             </DropdownMenuItem>
-            <DropdownMenuItem disabled={!move.up} onSelect={() => move.by(-1)}>
-              <ArrowUp aria-hidden />
-              Sposta su
-            </DropdownMenuItem>
-            <DropdownMenuItem disabled={!move.down} onSelect={() => move.by(1)}>
-              <ArrowDown aria-hidden />
-              Sposta giù
+            {move && (move.up || move.down) && (
+              <>
+                <DropdownMenuItem disabled={!move.up} onSelect={() => move.by(-1)}>
+                  <ArrowUp aria-hidden />
+                  Sposta su
+                </DropdownMenuItem>
+                <DropdownMenuItem disabled={!move.down} onSelect={() => move.by(1)}>
+                  <ArrowDown aria-hidden />
+                  Sposta giù
+                </DropdownMenuItem>
+              </>
+            )}
+            <DropdownMenuSeparator />
+            <DropdownMenuItem
+              variant="destructive"
+              // A failure is already told by a message.
+              onSelect={() => void trash(task.uid).catch(() => undefined)}
+            >
+              <Trash2 aria-hidden />
+              Elimina
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
-      )}
+      </QGDeleteRow>
     </QGCollapse>
   );
 }

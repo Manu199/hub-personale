@@ -31,7 +31,6 @@ import { QGSaveButton } from '@/components/qg-save-button';
 import { useAfterSaved } from '@/lib/use-after-saved';
 import { apiRequest, errorMessage } from '@/lib/api';
 import { fromRomeInputValue, romeToday, toRomeInputValue } from '@/lib/rome-time';
-import { offerUndo } from '@/lib/undo';
 import { cn } from '@/lib/utils';
 import {
   taskKeys,
@@ -39,10 +38,10 @@ import {
   useCreateTask,
   useDeleteTask,
   useReorderTasks,
-  useRestoreTask,
   useTaskProjects,
   useUpdateTask,
 } from './api';
+import { useTrashTask } from './use-trash-task';
 import { QGSaving } from '@/components/qg-motion';
 
 type DueMode = 'none' | 'date' | 'datetime';
@@ -167,12 +166,11 @@ function TaskForm({
   const projects = useTaskProjects();
   const create = useCreateTask();
   const update = useUpdateTask();
-  const remove = useDeleteTask();
-  const restore = useRestoreTask();
+  const { trash, pending: trashing } = useTrashTask();
   const set = (patch: Partial<TaskFormValues>) => {
     setValues((current) => ({ ...current, ...patch }));
   };
-  const pending = create.isPending || update.isPending || remove.isPending;
+  const pending = create.isPending || update.isPending || trashing;
   const afterSaved = useAfterSaved({ always: true });
 
   return (
@@ -328,7 +326,7 @@ function TaskForm({
 
       {task?.parentUid === null && <Subtasks task={task} />}
 
-      <FormError error={create.error ?? update.error ?? remove.error} />
+      <FormError error={create.error ?? update.error} />
       <DialogFooter className="gap-2 sm:justify-between">
         {task ? (
           <Button
@@ -337,17 +335,8 @@ function TaskForm({
             className="text-destructive hover:text-destructive"
             disabled={pending}
             onClick={() => {
-              // mutateAsync: the refetched task is gone (404) and unmounts this form before
-              // mutate's own callbacks would run.
-              void remove.mutateAsync(task.uid).then(
-                () => {
-                  void offerUndo('Attività spostata nel cestino.', () =>
-                    restore.mutateAsync(task.uid),
-                  );
-                  onClose();
-                },
-                (error: unknown) => toast.error(errorMessage(error)),
-              );
+              // A failure is already told by a message.
+              void trash(task.uid, onClose).catch(() => undefined);
             }}
           >
             <Trash2 aria-hidden />

@@ -25,6 +25,8 @@ import { Input } from '@/components/ui/input';
 import { errorMessage } from '@/lib/api';
 import { useLiveQuote } from '@/lib/live';
 import { useDebounced } from '@/lib/use-debounced';
+import { QGDeleteRow } from '@/components/qg-rows';
+import { deleteWithUndo, usePendingDeletes } from '@/lib/undo';
 import { moved } from '@/lib/moved';
 import { SelectionIndicator } from '@/lib/motion';
 import { cn } from '@/lib/utils';
@@ -141,6 +143,7 @@ function Watchlist({ onAdd }: { onAdd: () => void }) {
   const symbols = watchlist.data?.map((item) => item.symbol) ?? [];
   const sparklines = useSparklines(symbols);
   const reorder = useReorderWatchlist();
+  const deleting = usePendingDeletes();
   return (
     <QueryState query={watchlist} label="la lista dei titoli" skeleton={<RowsSkeleton rows={5} />}>
       {(items) =>
@@ -159,7 +162,7 @@ function Watchlist({ onAdd }: { onAdd: () => void }) {
               getId={(item) => item.symbol}
               onReorder={(next) => reorder.mutateAsync(next.map((item) => item.symbol))}
               className="divide-y rounded-xl border bg-card"
-              rowClassName="flex items-center gap-3 rounded-xl bg-card pr-3"
+              closed={(item) => deleting.has(`watch:${item.symbol}`)}
               hint
             >
               {(item, index) => (
@@ -196,8 +199,12 @@ function WatchlistRow({
       onError: (error) => toast.error(errorMessage(error)),
     });
   };
+  const erase = () =>
+    deleteWithUndo(`watch:${item.symbol}`, `${item.symbol} tolto dalla lista.`, () =>
+      remove.mutateAsync(item.symbol),
+    );
   return (
-    <>
+    <QGDeleteRow label="Togli" flat className="flex items-center gap-3 pr-3" onDelete={erase}>
       <RowBody item={item} sparkline={sparkline} />
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
@@ -221,21 +228,13 @@ function WatchlistRow({
             Sposta giù
           </DropdownMenuItem>
           <DropdownMenuSeparator />
-          <DropdownMenuItem
-            variant="destructive"
-            onSelect={() =>
-              remove.mutate(item.symbol, {
-                onSuccess: () => toast.success(`${item.symbol} tolto dalla lista.`),
-                onError: (error) => toast.error(errorMessage(error)),
-              })
-            }
-          >
+          <DropdownMenuItem variant="destructive" onSelect={() => void erase()}>
             <Trash2 aria-hidden />
             Togli dalla lista
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
-    </>
+    </QGDeleteRow>
   );
 }
 

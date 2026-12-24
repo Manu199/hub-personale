@@ -51,7 +51,7 @@ import { formatRelative } from '@/lib/format';
 import { useDebounced } from '@/lib/use-debounced';
 import { moved } from '@/lib/moved';
 import { QGSegment } from '@/components/qg-segment';
-import { QGSwipeRow } from '@/components/qg-rows';
+import { QGDeleteRow, QGSwipeRow } from '@/components/qg-rows';
 import { deleteWithUndo, offerUndo, usePendingDeletes } from '@/lib/undo';
 import { cn } from '@/lib/utils';
 import {
@@ -305,10 +305,15 @@ function BookmarkCard({
       toast.error(errorMessage(error));
       throw error;
     }
-    void offerUndo('Segnato come letto.', () =>
+    return offerUndo('Segnato come letto.', () =>
       update.mutateAsync({ id: bookmark.id, update: { read: false } }),
     );
   };
+
+  const erase = () =>
+    deleteWithUndo(`bookmark:${String(bookmark.id)}`, 'Segnalibro eliminato.', () =>
+      remove.mutateAsync(bookmark.id),
+    );
 
   const card = (
     <Card className={cn('qg-row flex-row gap-4 p-4', read && 'opacity-75')}>
@@ -393,16 +398,7 @@ function BookmarkCard({
               </>
             )}
             <DropdownMenuSeparator />
-            <DropdownMenuItem
-              variant="destructive"
-              onSelect={() =>
-                void deleteWithUndo(
-                  `bookmark:${String(bookmark.id)}`,
-                  'Segnalibro eliminato.',
-                  () => remove.mutateAsync(bookmark.id),
-                )
-              }
-            >
+            <DropdownMenuItem variant="destructive" onSelect={() => void erase()}>
               <Trash2 aria-hidden />
               Elimina
             </DropdownMenuItem>
@@ -411,8 +407,8 @@ function BookmarkCard({
       </div>
     </Card>
   );
-  // Read ones have nothing left to put away.
-  if (read) return card;
+  // First put away among the read ones, from there deleted.
+  if (read) return <QGDeleteRow onDelete={erase}>{card}</QGDeleteRow>;
   return (
     <QGSwipeRow label="Letto" icon={<Check className="size-5" aria-hidden />} onAction={markRead}>
       {card}

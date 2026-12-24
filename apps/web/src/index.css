@@ -483,6 +483,16 @@
   visibility: hidden;
 }
 
+/* The first and the last row of a boxed list follow its round corners. */
+.border > li:first-child .qg-swipe.is-flat {
+  border-top-left-radius: calc(var(--radius-xl) - 1px);
+  border-top-right-radius: calc(var(--radius-xl) - 1px);
+}
+.border > li:last-child .qg-swipe.is-flat {
+  border-bottom-left-radius: calc(var(--radius-xl) - 1px);
+  border-bottom-right-radius: calc(var(--radius-xl) - 1px);
+}
+
 /* A to-do being ticked: the line is drawn from the left, on every row of a long title. */
 .qg-strike {
   background: linear-gradient(currentColor, currentColor) 0 55% / 0 1.5px no-repeat;

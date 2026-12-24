@@ -1,4 +1,4 @@
-import { QGCollapse } from '@/components/qg-rows';
+import { QGCollapse, QGDeleteRow } from '@/components/qg-rows';
 import { deleteWithUndo, usePendingDeletes } from '@/lib/undo';
 import { cn } from '@/lib/utils';
 import { MoreHorizontal, Pause, Pencil, Play, Trash2 } from 'lucide-react';
@@ -40,78 +40,77 @@ function CardRow({ card, showEntry }: { card: Card; showEntry: boolean }) {
   const remove = useDeleteCard();
   const preview = card.kind === 'basic' ? card.front : clozePlainText(card.front);
 
-  return (
-    <QGCollapse as="li" closed={deleting} className="qg-row flex items-start gap-3 px-3 py-2.5">
-      <div className="min-w-0 flex-1 space-y-1">
-        <button
-          type="button"
-          onClick={() => setEditing(true)}
-          className={cn(
-            'qg-row-main line-clamp-2 text-left',
-            card.suspended && 'text-muted-foreground',
-          )}
-        >
-          {preview}
-        </button>
-        <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
-          {card.kind === 'cloze' && <span>Lacuna {card.clozeOrdinal ?? 1} ·</span>}
-          {card.suspended ? (
-            <Badge variant="secondary">Sospesa</Badge>
-          ) : (
-            <span>{CARD_STATE_LABELS[card.state]}</span>
-          )}
-          {!card.suspended && card.state !== 'new' && (
-            <span className="qg-num">· prossimo ripasso {formatDateTime(card.due)}</span>
-          )}
-          {showEntry && (
-            <Link to={`/diario/${card.entryId}`} className="underline underline-offset-2">
-              {card.entryTitle ?? 'Voce senza titolo'}
-            </Link>
-          )}
-        </div>
-      </div>
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button variant="ghost" size="icon" aria-label="Azioni per la scheda">
-            <MoreHorizontal aria-hidden />
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end">
-          <DropdownMenuItem onSelect={() => setEditing(true)}>
-            <Pencil aria-hidden />
-            Modifica
-          </DropdownMenuItem>
-          <DropdownMenuItem
-            onSelect={() =>
-              suspend.mutate(
-                { id: card.id, suspended: !card.suspended },
-                {
-                  onSuccess: () =>
-                    toast.success(card.suspended ? 'Scheda riattivata.' : 'Scheda sospesa.'),
-                  onError: (error) => toast.error(errorMessage(error)),
-                },
-              )
-            }
-          >
-            <IconSwap swapKey={card.suspended ? 'play' : 'pause'}>
-              {card.suspended ? <Play aria-hidden /> : <Pause aria-hidden />}
-            </IconSwap>
-            {card.suspended ? 'Riattiva' : 'Sospendi'}
-          </DropdownMenuItem>
-          <DropdownMenuSeparator />
-          <DropdownMenuItem
-            variant="destructive"
-            onSelect={() =>
-              void deleteWithUndo(key, 'Scheda eliminata.', () => remove.mutateAsync(card.id))
-            }
-          >
-            <Trash2 aria-hidden />
-            Elimina
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
+  const erase = () => deleteWithUndo(key, 'Scheda eliminata.', () => remove.mutateAsync(card.id));
 
-      <CardDialog entryId={card.entryId} card={card} open={editing} onOpenChange={setEditing} />
+  return (
+    <QGCollapse as="li" closed={deleting}>
+      <QGDeleteRow flat className="qg-row flex items-start gap-3 px-3 py-2.5" onDelete={erase}>
+        <div className="min-w-0 flex-1 space-y-1">
+          <button
+            type="button"
+            onClick={() => setEditing(true)}
+            className={cn(
+              'qg-row-main line-clamp-2 text-left',
+              card.suspended && 'text-muted-foreground',
+            )}
+          >
+            {preview}
+          </button>
+          <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
+            {card.kind === 'cloze' && <span>Lacuna {card.clozeOrdinal ?? 1} ·</span>}
+            {card.suspended ? (
+              <Badge variant="secondary">Sospesa</Badge>
+            ) : (
+              <span>{CARD_STATE_LABELS[card.state]}</span>
+            )}
+            {!card.suspended && card.state !== 'new' && (
+              <span className="qg-num">· prossimo ripasso {formatDateTime(card.due)}</span>
+            )}
+            {showEntry && (
+              <Link to={`/diario/${card.entryId}`} className="underline underline-offset-2">
+                {card.entryTitle ?? 'Voce senza titolo'}
+              </Link>
+            )}
+          </div>
+        </div>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="ghost" size="icon" aria-label="Azioni per la scheda">
+              <MoreHorizontal aria-hidden />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuItem onSelect={() => setEditing(true)}>
+              <Pencil aria-hidden />
+              Modifica
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              onSelect={() =>
+                suspend.mutate(
+                  { id: card.id, suspended: !card.suspended },
+                  {
+                    onSuccess: () =>
+                      toast.success(card.suspended ? 'Scheda riattivata.' : 'Scheda sospesa.'),
+                    onError: (error) => toast.error(errorMessage(error)),
+                  },
+                )
+              }
+            >
+              <IconSwap swapKey={card.suspended ? 'play' : 'pause'}>
+                {card.suspended ? <Play aria-hidden /> : <Pause aria-hidden />}
+              </IconSwap>
+              {card.suspended ? 'Riattiva' : 'Sospendi'}
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem variant="destructive" onSelect={() => void erase()}>
+              <Trash2 aria-hidden />
+              Elimina
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+
+        <CardDialog entryId={card.entryId} card={card} open={editing} onOpenChange={setEditing} />
+      </QGDeleteRow>
     </QGCollapse>
   );
 }

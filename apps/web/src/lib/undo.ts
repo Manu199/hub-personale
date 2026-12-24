@@ -83,29 +83,36 @@ export function usePendingDeletes(): ReadonlySet<string> {
 
 /**
  * Deletes something that cannot be restored: its row closes (`usePendingDeletes` has `key`), and
- * `run` starts only when the time to take it back is over.
+ * `run` starts only when the time to take it back is over. Resolves to true when the thing is still
+ * there (taken back, or the deletion failed).
  */
 export async function deleteWithUndo(
   key: string,
   text: string,
   run: () => Promise<unknown>,
-): Promise<void> {
+): Promise<boolean> {
   setPending(key, true);
   try {
-    if (!(await qgUndo(text))) await run();
+    if (await qgUndo(text)) return true;
+    await run();
+    return false;
   } catch (error) {
     toast.error(errorMessage(error));
+    return true;
   } finally {
     setPending(key, false);
   }
 }
 
-/** For what is already done and can be reverted (trash, completed to-do): offers to take it back. */
-export async function offerUndo(text: string, revert: () => Promise<unknown>): Promise<void> {
-  if (!(await qgUndo(text))) return;
+/** For what is already done and can be reverted (trash, completed to-do): offers to take it back;
+ * resolves to true when it was. */
+export async function offerUndo(text: string, revert: () => Promise<unknown>): Promise<boolean> {
+  if (!(await qgUndo(text))) return false;
   try {
     await revert();
+    return true;
   } catch (error) {
     toast.error(errorMessage(error));
+    return false;
   }
 }

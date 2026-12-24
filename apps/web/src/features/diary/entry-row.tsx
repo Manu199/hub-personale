@@ -1,7 +1,6 @@
-import { Trash2 } from 'lucide-react';
 import type { ComponentProps } from 'react';
 import { toast } from 'sonner';
-import { QGSwipeRow } from '@/components/qg-rows';
+import { QGDeleteRow } from '@/components/qg-rows';
 import { errorMessage } from '@/lib/api';
 import { offerUndo } from '@/lib/undo';
 import { useEntryAction } from './api';
@@ -18,18 +17,13 @@ export function EntryRow(props: ComponentProps<typeof EntryCard>) {
       toast.error(errorMessage(error));
       throw error;
     }
-    void offerUndo('Voce spostata nel cestino.', () =>
+    return offerUndo('Voce spostata nel cestino.', () =>
       action.mutateAsync({ id, action: 'restore' }),
     );
   };
   return (
-    <QGSwipeRow
-      label="Cestina"
-      icon={<Trash2 className="size-5" aria-hidden />}
-      tone="danger"
-      onAction={trash}
-    >
+    <QGDeleteRow label="Cestina" onDelete={trash}>
       <EntryCard {...props} />
-    </QGSwipeRow>
+    </QGDeleteRow>
   );
 }

@@ -68,3 +68,69 @@ test('the whole row opens it, and only one window at a time is open', async ({ p
   await dialog.getByRole('button', { name: 'Elimina' }).click();
   await expect(dialog).toHaveCount(0);
 });
+
+test('phone: a swipe to the left bins a to-do, also a completed one', async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(!isMobile, 'swipes are only on phones');
+  await login(page);
+  const headers = { 'x-qg-request': '1' };
+  const response = await page.request.post('/api/tasks', {
+    data: {
+      title: 'Riga da trascinare',
+      notes: '',
+      dueDate: null,
+      dueAt: null,
+      priority: 0,
+      project: null,
+      reminders: [],
+      parentUid: null,
+    },
+    headers,
+  });
+  expect(response.ok()).toBe(true);
+
+  await page.goto('/attivita');
+  const title = page.getByRole('button', { name: 'Riga da trascinare', exact: true });
+  const row = page.locator('.qg-swipe', { has: title });
+  const swipe = async (distance: number) => {
+    const box = await row.boundingBox();
+    if (!box) throw new Error('The row is not on screen');
+    const finger = (type: string, x: number) =>
+      row.dispatchEvent(type, {
+        pointerId: 9,
+        isPrimary: true,
+        pointerType: 'touch',
+        clientX: x,
+        clientY: box.y + box.height / 2,
+      });
+    const from = box.x + box.width * 0.85;
+    await finger('pointerdown', from);
+    for (let step = 1; step <= 5; step += 1) {
+      await finger('pointermove', from - (distance * step) / 5);
+    }
+    await finger('pointerup', from - distance);
+  };
+  const undo = page.locator('.qg-undo').getByRole('button', { name: 'Annulla' });
+
+  // Not far enough: nothing happens, and the page does not change either.
+  await swipe(60);
+  await expect(title).toBeVisible();
+  await expect(undo).toHaveCount(0);
+  // The click that ends a drag is ignored for 0.3 s: nobody taps «Annulla» that soon, a test does.
+
+  await swipe(220);
+  await expect(title).toHaveCount(0);
+  await undo.waitFor();
+  await page.waitForTimeout(350);
+  await undo.click();
+  await expect(title).toBeVisible();
+
+  await page.getByRole('checkbox', { name: 'Completata: Riga da trascinare' }).click();
+  await page.getByRole('tab', { name: 'Completate' }).click();
+  await expect(title).toBeVisible();
+  await swipe(220);
+  await expect(title).toHaveCount(0);
+  await expect(page).toHaveURL('/attivita');
+});

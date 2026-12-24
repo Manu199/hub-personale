@@ -12,6 +12,7 @@ import {
 import { useId, useState } from 'react';
 import { Link } from 'react-router';
 import { MUSIC_QUALITIES, MUSIC_QUALITY_LABELS, type MusicQuality, type Song } from '@qg/shared';
+import { QGDeleteRow } from '@/components/qg-rows';
 import { SortableList } from '@/components/sortable-list';
 import { Button } from '@/components/ui/button';
 import {
@@ -227,15 +228,23 @@ function QueueDialog({
             return undefined;
           }}
           className="divide-y rounded-lg border"
-          rowClassName={(entry) =>
-            cn('flex items-center gap-2 pr-1', entry.index === player.index && 'bg-accent/40')
-          }
           aria-label="Brani in coda"
           ordered
           hint
         >
           {({ song }, index) => (
-            <>
+            <QGDeleteRow
+              label="Togli"
+              flat
+              className={cn(
+                'flex items-center gap-2 pr-1',
+                index === player.index && 'bg-[color-mix(in_oklab,var(--accent)_40%,var(--card))]',
+              )}
+              onDelete={() => {
+                player.removeAt(index);
+                return Promise.resolve();
+              }}
+            >
               <button
                 type="button"
                 className="flex min-w-0 flex-1 items-center gap-3 px-3 py-2 text-left focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset"
@@ -267,7 +276,7 @@ function QueueDialog({
               >
                 <X aria-hidden />
               </Button>
-            </>
+            </QGDeleteRow>
           )}
         </SortableList>
         <Button

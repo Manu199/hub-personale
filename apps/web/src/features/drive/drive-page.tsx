@@ -32,7 +32,7 @@ import {
 import { useAfterSaved } from '@/lib/use-after-saved';
 import { formatBytes, formatRelative } from '@/lib/format';
 import { deleteWithUndo, usePendingDeletes } from '@/lib/undo';
-import { QGCollapse } from '@/components/qg-rows';
+import { QGCollapse, QGDeleteRow } from '@/components/qg-rows';
 import { cn } from '@/lib/utils';
 import {
   fileUrl,
@@ -184,7 +184,7 @@ export function DrivePage() {
                       deleting={deleting.has(`file:${entry.path}`)}
                       onDelete={() =>
                         // It can still be restored from Nextcloud afterwards.
-                        void deleteWithUndo(
+                        deleteWithUndo(
                           `file:${entry.path}`,
                           `«${entry.name}» va nel cestino di Nextcloud.`,
                           () => remove.mutateAsync(entry.path),
@@ -360,87 +360,91 @@ function EntryRow({
   entry: DriveEntry;
   onOpen: () => void;
   onAction: (kind: 'rename' | 'move' | 'share' | 'preview') => void;
-  onDelete: () => void;
+  onDelete: () => Promise<unknown>;
   deleting: boolean;
 }) {
   const [thumbFailed, setThumbFailed] = useState(false);
   const canPreview = entry.kind === 'file' && previewKind(entry.mime) !== null;
   return (
-    <QGCollapse as="li" closed={deleting} className="qg-row flex items-center gap-3 px-3 py-2">
-      <button
-        type="button"
-        onClick={onOpen}
-        className="qg-row-main flex min-w-0 flex-1 items-center gap-3 text-left"
-      >
-        <span className="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-md bg-muted">
-          {entry.hasPreview && !thumbFailed ? (
-            <img
-              src={previewUrl(entry.path, 80)}
-              alt=""
-              loading="lazy"
-              className="size-full object-cover"
-              onError={() => setThumbFailed(true)}
-            />
-          ) : (
-            <FileIcon
-              entry={entry}
-              className={cn(
-                'size-5',
-                entry.kind === 'folder' ? 'text-primary' : 'text-muted-foreground',
-              )}
-            />
-          )}
-        </span>
-        <span className="min-w-0">
-          <span className="block truncate font-medium">{entry.name}</span>
-          <span className="block text-xs text-muted-foreground">
-            {entry.kind === 'folder' ? 'Cartella' : formatBytes(entry.size)}
-            {entry.modifiedAt && ` · ${formatRelative(entry.modifiedAt)}`}
+    <QGCollapse as="li" closed={deleting}>
+      <QGDeleteRow flat className="qg-row flex items-center gap-3 px-3 py-2" onDelete={onDelete}>
+        <button
+          type="button"
+          onClick={onOpen}
+          className="qg-row-main flex min-w-0 flex-1 items-center gap-3 text-left"
+        >
+          <span className="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-md bg-muted">
+            {entry.hasPreview && !thumbFailed ? (
+              <img
+                src={previewUrl(entry.path, 80)}
+                alt=""
+                loading="lazy"
+                className="size-full object-cover"
+                onError={() => setThumbFailed(true)}
+              />
+            ) : (
+              <FileIcon
+                entry={entry}
+                className={cn(
+                  'size-5',
+                  entry.kind === 'folder' ? 'text-primary' : 'text-muted-foreground',
+                )}
+              />
+            )}
           </span>
-        </span>
-      </button>
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button variant="ghost" size="icon" aria-label={`Azioni per ${entry.name}`}>
-            <MoreHorizontal aria-hidden />
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end">
-          {canPreview && (
-            <DropdownMenuItem
-              onSelect={() => (previewKind(entry.mime) === 'pdf' ? onOpen() : onAction('preview'))}
-            >
-              <Eye aria-hidden />
-              Anteprima
+          <span className="min-w-0">
+            <span className="block truncate font-medium">{entry.name}</span>
+            <span className="block text-xs text-muted-foreground">
+              {entry.kind === 'folder' ? 'Cartella' : formatBytes(entry.size)}
+              {entry.modifiedAt && ` · ${formatRelative(entry.modifiedAt)}`}
+            </span>
+          </span>
+        </button>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="ghost" size="icon" aria-label={`Azioni per ${entry.name}`}>
+              <MoreHorizontal aria-hidden />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            {canPreview && (
+              <DropdownMenuItem
+                onSelect={() =>
+                  previewKind(entry.mime) === 'pdf' ? onOpen() : onAction('preview')
+                }
+              >
+                <Eye aria-hidden />
+                Anteprima
+              </DropdownMenuItem>
+            )}
+            {entry.kind === 'file' && (
+              <DropdownMenuItem asChild>
+                <a href={fileUrl(entry.path)} download={entry.name}>
+                  <Download aria-hidden />
+                  Scarica
+                </a>
+              </DropdownMenuItem>
+            )}
+            <DropdownMenuItem onSelect={() => onAction('rename')}>
+              <Pencil aria-hidden />
+              Rinomina
             </DropdownMenuItem>
-          )}
-          {entry.kind === 'file' && (
-            <DropdownMenuItem asChild>
-              <a href={fileUrl(entry.path)} download={entry.name}>
-                <Download aria-hidden />
-                Scarica
-              </a>
+            <DropdownMenuItem onSelect={() => onAction('move')}>
+              <FolderInput aria-hidden />
+              Sposta
             </DropdownMenuItem>
-          )}
-          <DropdownMenuItem onSelect={() => onAction('rename')}>
-            <Pencil aria-hidden />
-            Rinomina
-          </DropdownMenuItem>
-          <DropdownMenuItem onSelect={() => onAction('move')}>
-            <FolderInput aria-hidden />
-            Sposta
-          </DropdownMenuItem>
-          <DropdownMenuItem onSelect={() => onAction('share')}>
-            <Link2 aria-hidden />
-            Condividi
-          </DropdownMenuItem>
-          <DropdownMenuSeparator />
-          <DropdownMenuItem variant="destructive" onSelect={onDelete}>
-            <Trash2 aria-hidden />
-            Elimina
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
+            <DropdownMenuItem onSelect={() => onAction('share')}>
+              <Link2 aria-hidden />
+              Condividi
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem variant="destructive" onSelect={() => void onDelete()}>
+              <Trash2 aria-hidden />
+              Elimina
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </QGDeleteRow>
     </QGCollapse>
   );
 }
