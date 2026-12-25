@@ -14,6 +14,8 @@
 @import '../../../brand/motion/qg-motion-2.css' layer(components);
 @import '../../../brand/motion/qg-motion-3.css' layer(components);
 @import '../../../brand/motion/navigation/qg-nav.css';
+/* The «Clear Glass» style: only under <html data-style="glass">. */
+@import './glass.css';
 
 /* <html data-theme="dark">, or no attribute («Automatico») on a dark system. */
 @custom-variant dark {

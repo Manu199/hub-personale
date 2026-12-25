@@ -1,6 +1,12 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useState, type ReactNode } from 'react';
 import { qgThemeReveal } from '@/lib/qg-motion';
-import { THEME_STORAGE_KEY, ThemeContext, type ThemePreference } from './theme-context';
+import {
+  STYLE_STORAGE_KEY,
+  THEME_STORAGE_KEY,
+  ThemeContext,
+  type Style,
+  type ThemePreference,
+} from './theme-context';
 
 function readPreference(): ThemePreference {
   try {
@@ -9,6 +15,20 @@ function readPreference(): ThemePreference {
   } catch {
     return 'system';
   }
+}
+
+function readStyle(): Style {
+  try {
+    return localStorage.getItem(STYLE_STORAGE_KEY) === 'glass' ? 'glass' : 'classic';
+  } catch {
+    return 'classic';
+  }
+}
+
+/** The look is in src/glass.css; the classic one has no attribute. */
+function applyStyle(style: Style) {
+  if (style === 'classic') delete document.documentElement.dataset.style;
+  else document.documentElement.dataset.style = style;
 }
 
 /**
@@ -37,6 +57,7 @@ const darkQuery = () => window.matchMedia('(prefers-color-scheme: dark)');
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const [preference, setPreferenceState] = useState<ThemePreference>(readPreference);
+  const [style, setStyleState] = useState<Style>(readStyle);
   const [systemDark, setSystemDark] = useState(() => darkQuery().matches);
 
   useEffect(() => {
@@ -57,6 +78,9 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   useLayoutEffect(() => {
     applyTheme(preference);
   }, [preference]);
+  useLayoutEffect(() => {
+    applyStyle(style);
+  }, [style]);
 
   const setPreference = useCallback((next: ThemePreference, at?: Point) => {
     // The new theme opens as a circle from the touched point.
@@ -71,9 +95,21 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
+  const setStyle = useCallback((next: Style, at?: Point) => {
+    qgThemeReveal(() => {
+      setStyleState(next);
+    }, at);
+    try {
+      if (next === 'classic') localStorage.removeItem(STYLE_STORAGE_KEY);
+      else localStorage.setItem(STYLE_STORAGE_KEY, next);
+    } catch {
+      // As above.
+    }
+  }, []);
+
   const value = useMemo(
-    () => ({ preference, resolved, setPreference }),
-    [preference, resolved, setPreference],
+    () => ({ preference, resolved, setPreference, style, setStyle }),
+    [preference, resolved, setPreference, style, setStyle],
   );
   return <ThemeContext value={value}>{children}</ThemeContext>;
 }

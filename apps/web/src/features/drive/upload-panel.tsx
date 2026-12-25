@@ -22,7 +22,7 @@ export function UploadPanel() {
   return (
     <section
       aria-label="Caricamenti"
-      className="fixed right-4 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-30 w-[min(24rem,calc(100vw-2rem))] rounded-xl border bg-popover text-popover-foreground shadow-lg md:bottom-4"
+      className="qg-uploads fixed right-4 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-30 w-[min(24rem,calc(100vw-2rem))] rounded-xl border bg-popover text-popover-foreground shadow-lg md:bottom-4"
     >
       <header className="flex items-center gap-2 border-b px-3 py-2">
         {active.length > 0 ? (

@@ -1,0 +1,731 @@
+/*
+ * «Clear Glass»: the second style, chosen in Impostazioni → Aspetto. It changes how things are
+ * drawn (glass panels, capsules, a floating dock, full-colour cards) and goes with every theme.
+ * Everything is under :root[data-style='glass'], so the classic style is never touched.
+ *
+ * This file is the only source of the glass colours, as qg-theme.css is for the classic ones.
+ * Cards are see-through without a blur of their own: the backdrop is already soft, and dozens of
+ * blurred layers would drop frames on a phone. Only what floats over other content blurs it.
+ */
+
+/* --- Colours: one set per theme ------------------------------------------------------------- */
+:root[data-style='glass'] {
+  --qg-radius: 18px;
+
+  --qg-bg: #dfe7e2;
+  --qg-surface: rgb(255 255 255 / 0.56);
+  --qg-surface-2: rgb(20 50 48 / 0.09);
+  --qg-border: rgb(20 50 48 / 0.17);
+  --qg-text: #10201f;
+  --qg-text-muted: #3a4b49;
+  --qg-primary: #0f5259;
+  --qg-primary-hover: #0a4147;
+  --qg-primary-soft: rgb(255 255 255 / 0.62);
+  --qg-focus: #0f5259;
+  --qg-success: #0f5434;
+  --qg-danger: #8f2118;
+  --qg-warning: #644300;
+
+  /* A lit room out of focus. */
+  --glass-room:
+    radial-gradient(55% 42% at 0% 34%, #b4d59a 0, transparent 100%),
+    radial-gradient(60% 45% at 100% 4%, #f7dcc0 0, transparent 100%),
+    radial-gradient(70% 50% at 92% 96%, #bcd6ee 0, transparent 100%),
+    linear-gradient(160deg, #eef2ee, #d9e2de);
+  --glass-window: rgb(250 252 250 / 0.5);
+  --glass-bar: rgb(255 255 255 / 0.6);
+  --glass-menu: rgb(249 252 250 / 0.8);
+  --glass-solid: #f2f6f3;
+  --glass-field: rgb(255 255 255 / 0.6);
+  --glass-hover: rgb(255 255 255 / 0.85);
+  --glass-button: #14302f;
+  --glass-button-text: #fff;
+  --glass-edge: rgb(255 255 255 / 0.85);
+  --glass-line: rgb(20 50 48 / 0.1);
+  --glass-shadow: 0 10px 30px rgb(30 60 55 / 0.14);
+  --glass-float: 0 16px 44px rgb(30 60 55 / 0.26);
+  --glass-dim: rgb(30 50 48 / 0.28);
+}
+
+:root[data-style='glass'][data-theme='sand'] {
+  --qg-bg: #dccaa8;
+  --qg-surface: rgb(255 249 238 / 0.52);
+  --qg-surface-2: rgb(90 62 20 / 0.13);
+  --qg-border: rgb(90 62 20 / 0.22);
+  --qg-text: #1e1810;
+  --qg-text-muted: #43382a;
+  --qg-primary: #0c4046;
+  --qg-primary-hover: #0b383d;
+  --qg-primary-soft: rgb(255 249 238 / 0.62);
+  --qg-focus: #0c4046;
+  --qg-success: #17411f;
+  --qg-danger: #6d1c15;
+  --qg-warning: #533800;
+
+  /* The same room at sunset. */
+  --glass-room:
+    radial-gradient(55% 42% at 0% 34%, #c5bd82 0, transparent 100%),
+    radial-gradient(60% 45% at 100% 4%, #f0bd80 0, transparent 100%),
+    radial-gradient(70% 50% at 92% 96%, #e2ae94 0, transparent 100%),
+    linear-gradient(160deg, #e8d9bd, #d5bf97);
+  --glass-window: rgb(255 247 232 / 0.42);
+  --glass-bar: rgb(255 247 232 / 0.6);
+  --glass-menu: rgb(250 241 224 / 0.84);
+  --glass-solid: #f0e4cd;
+  --glass-field: rgb(255 250 240 / 0.58);
+  --glass-hover: rgb(255 251 243 / 0.85);
+  --glass-button: #33260f;
+  --glass-button-text: #fff8ea;
+  --glass-edge: rgb(255 253 246 / 0.75);
+  --glass-line: rgb(90 62 20 / 0.13);
+  --glass-shadow: 0 10px 30px rgb(90 62 20 / 0.17);
+  --glass-float: 0 16px 44px rgb(90 62 20 / 0.32);
+  --glass-dim: rgb(60 42 14 / 0.3);
+}
+
+:root[data-style='glass'][data-theme='dark'] {
+  --qg-bg: #1e1e1b;
+  --qg-surface: rgb(255 255 255 / 0.07);
+  --qg-surface-2: rgb(255 255 255 / 0.1);
+  --qg-border: rgb(255 255 255 / 0.16);
+  --qg-text: #fff;
+  --qg-text-muted: #d6d6d0;
+  --qg-primary: #a5e3dc;
+  --qg-primary-hover: #c1eee9;
+  --qg-on-primary: #10201f;
+  --qg-primary-soft: rgb(255 255 255 / 0.18);
+  --qg-focus: #c1eee9;
+  --qg-success: #84e6b1;
+  --qg-danger: #ffc8c0;
+  --qg-warning: #ffd57a;
+
+  /* The room in the evening, a plant on the left and a lamp on the right. */
+  --glass-room:
+    radial-gradient(48% 34% at 0% 42%, #294417 0, transparent 100%),
+    radial-gradient(60% 40% at 100% 0%, #3a3833 0, transparent 100%),
+    radial-gradient(60% 40% at 78% 100%, #3a2a1d 0, transparent 100%),
+    linear-gradient(160deg, #2f2e2b, #1c1c19);
+  /* Around the window there is no text: more light. */
+  --glass-view:
+    radial-gradient(40% 42% at 0% 46%, #4f8a22 0, transparent 100%),
+    radial-gradient(60% 46% at 100% 0%, #807d76 0, transparent 100%),
+    linear-gradient(160deg, #55534d, #2c2b28);
+  --glass-window: rgb(44 42 38 / 0.62);
+  --glass-bar: rgb(56 54 50 / 0.66);
+  --glass-menu: rgb(48 47 43 / 0.82);
+  --glass-solid: #3b3a36;
+  --glass-field: rgb(0 0 0 / 0.24);
+  --glass-hover: rgb(255 255 255 / 0.22);
+  --glass-button: #fff;
+  --glass-button-text: #1c1c19;
+  --glass-edge: rgb(255 255 255 / 0.26);
+  --glass-line: rgb(255 255 255 / 0.1);
+  --glass-shadow: 0 10px 30px rgb(0 0 0 / 0.2);
+  --glass-float: 0 18px 50px rgb(0 0 0 / 0.5);
+  --glass-dim: rgb(0 0 0 / 0.42);
+}
+
+/* «Automatico» on a dark system: the same as above (a media query cannot share a rule). */
+@media (prefers-color-scheme: dark) {
+  :root[data-style='glass']:not([data-theme]) {
+    --qg-bg: #1e1e1b;
+    --qg-surface: rgb(255 255 255 / 0.07);
+    --qg-surface-2: rgb(255 255 255 / 0.1);
+    --qg-border: rgb(255 255 255 / 0.16);
+    --qg-text: #fff;
+    --qg-text-muted: #d6d6d0;
+    --qg-primary: #a5e3dc;
+    --qg-primary-hover: #c1eee9;
+    --qg-on-primary: #10201f;
+    --qg-primary-soft: rgb(255 255 255 / 0.18);
+    --qg-focus: #c1eee9;
+    --qg-success: #84e6b1;
+    --qg-danger: #ffc8c0;
+    --qg-warning: #ffd57a;
+    --glass-room:
+      radial-gradient(48% 34% at 0% 42%, #294417 0, transparent 100%),
+      radial-gradient(60% 40% at 100% 0%, #3a3833 0, transparent 100%),
+      radial-gradient(60% 40% at 78% 100%, #3a2a1d 0, transparent 100%),
+      linear-gradient(160deg, #2f2e2b, #1c1c19);
+    /* Around the window there is no text: more light. */
+    --glass-view:
+      radial-gradient(40% 42% at 0% 46%, #4f8a22 0, transparent 100%),
+      radial-gradient(60% 46% at 100% 0%, #807d76 0, transparent 100%),
+      linear-gradient(160deg, #55534d, #2c2b28);
+    --glass-window: rgb(44 42 38 / 0.62);
+    --glass-bar: rgb(56 54 50 / 0.66);
+    --glass-menu: rgb(48 47 43 / 0.82);
+    --glass-solid: #3b3a36;
+    --glass-field: rgb(0 0 0 / 0.24);
+    --glass-hover: rgb(255 255 255 / 0.22);
+    --glass-button: #fff;
+    --glass-button-text: #1c1c19;
+    --glass-edge: rgb(255 255 255 / 0.26);
+    --glass-line: rgb(255 255 255 / 0.1);
+    --glass-shadow: 0 10px 30px rgb(0 0 0 / 0.2);
+    --glass-float: 0 18px 50px rgb(0 0 0 / 0.5);
+    --glass-dim: rgb(0 0 0 / 0.42);
+  }
+}
+
+:root[data-style='glass'] {
+  --background: var(--glass-field);
+  --popover: var(--glass-menu);
+  --sidebar: var(--glass-bar);
+  --sidebar-accent-foreground: var(--qg-text);
+  /* Light on the upper edge, a thin line all around. */
+  --glass-rim: inset 0 1px 0 var(--glass-edge), inset 0 0 0 1px var(--glass-line);
+  --glass-blur: blur(26px) saturate(1.7);
+  /* The phone's header, drawn over the page. */
+  --glass-top: calc(env(safe-area-inset-top, 0px) + 3.5rem);
+  /* From the bottom of the screen to the dock, and the dock. */
+  --glass-gap: calc(env(safe-area-inset-bottom, 0px) * 0.5 + 0.5rem);
+  --glass-dock: 3.75rem;
+}
+
+/* --- The room behind everything ------------------------------------------------------------- */
+[data-style='glass'] :is(body, .qg-backdrop) {
+  background: var(--glass-room);
+}
+@media (width >= 48rem) {
+  :root[data-style='glass'] body {
+    background: var(--glass-view, var(--glass-room));
+  }
+}
+/* Each page carries the room with it: two pages overlap while one slides over the other. */
+[data-style='glass'] .qg-page {
+  background: var(--glass-room);
+}
+
+/* --- Phone: header over the page, floating dock --------------------------------------------- */
+@media (width < 48rem) {
+  [data-style='glass'] .qg-header {
+    position: absolute;
+    inset-inline: 0;
+    border: 0;
+    background: none;
+  }
+  /* The page fades into the blur instead of being cut by a line. */
+  [data-style='glass'] .qg-header::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 -0.75rem;
+    z-index: -1;
+    /* Tinted: the logo stays readable over a full-colour card. */
+    background: color-mix(in srgb, var(--qg-bg) 72%, transparent);
+    -webkit-backdrop-filter: blur(14px);
+    backdrop-filter: blur(14px);
+    mask-image: linear-gradient(black 55%, transparent);
+    pointer-events: none;
+  }
+  [data-style='glass'] .qg-page {
+    padding-top: var(--glass-top);
+    scroll-padding-top: var(--glass-top);
+  }
+  [data-style='glass'] .qg-day-head {
+    top: var(--glass-top);
+  }
+  [data-style='glass'] .qg-pull-place {
+    top: calc(var(--glass-top) + 0.25rem);
+  }
+  [data-style='glass'] .qg-player {
+    inset-inline: 0.625rem;
+    bottom: calc(var(--glass-gap) + var(--glass-dock) + 0.5rem);
+  }
+  [data-style='glass'] .qg-uploads {
+    bottom: calc(var(--glass-gap) + var(--glass-dock) + 0.75rem);
+  }
+}
+
+[data-style='glass'] .qg-dock {
+  inset-inline: 0.625rem;
+  bottom: var(--glass-gap);
+  height: var(--glass-dock);
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: var(--glass-bar);
+  box-shadow: var(--glass-rim), var(--glass-float);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+}
+[data-style='glass'] .qg-dock :is(a, button) {
+  min-height: var(--glass-dock);
+  border-radius: 999px;
+  color: var(--qg-text);
+}
+/* A capsule behind the tab: wider than the classic line, which the swipe moves by its own width. */
+[data-style='glass'] .qg-dock .qg-tab-indicator {
+  top: 4px;
+  bottom: 4px;
+  height: auto;
+  background: none;
+}
+[data-style='glass'] .qg-dock .qg-tab-indicator::before {
+  content: '';
+  position: absolute;
+  inset: 0 -10px;
+  border-radius: 999px;
+  background: var(--qg-primary-soft);
+}
+
+/* Round colour icons, one colour per section (dock and «Altre sezioni»). */
+[data-style='glass'] :is(.qg-dock, .qg-sheet-item) svg {
+  box-sizing: content-box;
+  padding: 0.375rem;
+  border-radius: 999px;
+  background: linear-gradient(
+    160deg,
+    color-mix(in oklab, var(--tile, #6b7280) 82%, white),
+    var(--tile, #6b7280)
+  );
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.4);
+  color: #fff;
+}
+[data-style='glass'] .qg-dock svg {
+  width: 1.125rem;
+  height: 1.125rem;
+}
+[data-style='glass'] .qg-sheet-item svg {
+  padding: 0.75rem;
+}
+[data-style='glass'] [href='/'] {
+  --tile: #2466d1;
+}
+[data-style='glass'] [href='/diario'] {
+  --tile: #b3530f;
+}
+[data-style='glass'] [href='/calendario'] {
+  --tile: #cc2f3c;
+}
+[data-style='glass'] [href='/attivita'] {
+  --tile: #1d7f4e;
+}
+[data-style='glass'] [href='/abitudini'] {
+  --tile: #177d72;
+}
+[data-style='glass'] [href='/ripasso'] {
+  --tile: #6d4fd0;
+}
+[data-style='glass'] [href='/drive'] {
+  --tile: #1773b8;
+}
+[data-style='glass'] [href='/mercati'] {
+  --tile: #a9288f;
+}
+[data-style='glass'] [href='/musica'] {
+  --tile: #d12d63;
+}
+[data-style='glass'] [href='/libri'] {
+  --tile: #8c5a2b;
+}
+[data-style='glass'] [href='/curiosita'] {
+  --tile: #94690a;
+}
+[data-style='glass'] [href='/segnalibri'] {
+  --tile: #4a5fc4;
+}
+[data-style='glass'] [href='/spese'] {
+  --tile: #b8501c;
+}
+[data-style='glass'] [href='/lavoro'] {
+  --tile: #545263;
+}
+[data-style='glass'] [href='/meteo'] {
+  --tile: #1f7fae;
+}
+[data-style='glass'] [href='/homelab'] {
+  --tile: #3f6f3a;
+}
+
+/* --- Computer: a rail and a window floating in the room ------------------------------------- */
+@media (width >= 48rem) {
+  [data-style='glass'] .qg-shell {
+    gap: 0.75rem;
+    padding: 0.75rem;
+  }
+  [data-style='glass'] .qg-sidebar {
+    height: auto;
+    border: 0;
+    border-radius: 1.75rem;
+    box-shadow: var(--glass-rim), var(--glass-float);
+  }
+  [data-style='glass'] .qg-window {
+    overflow: hidden;
+    border-radius: 1.75rem;
+    box-shadow: var(--glass-float);
+  }
+  /* The rim is drawn over the pages, which are not see-through. */
+  [data-style='glass'] .qg-window::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 30;
+    border-radius: inherit;
+    box-shadow: var(--glass-rim);
+    pointer-events: none;
+  }
+  [data-style='glass'] .qg-page {
+    background: linear-gradient(var(--glass-window), var(--glass-window)), var(--glass-room);
+  }
+  [data-style='glass'] .qg-player {
+    right: 1.75rem;
+    bottom: 1.75rem;
+    left: 17.5rem;
+  }
+  [data-style='glass'] .qg-shell:has(.qg-sidebar[data-collapsed]) .qg-player {
+    left: 6.5rem;
+  }
+}
+
+/* --- What floats over content: real blurred glass ------------------------------------------- */
+[data-style='glass']
+  :is(
+    .qg-player,
+    .qg-uploads,
+    .qg-sheet,
+    [data-slot='dialog-content'],
+    [data-slot='alert-dialog-content'],
+    [data-slot='dropdown-menu-content'],
+    [data-slot='dropdown-menu-sub-content'],
+    [data-slot='select-content']
+  ) {
+  border: 0;
+  background: var(--glass-menu);
+  box-shadow: var(--glass-rim), var(--glass-float);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+}
+[data-style='glass'] :is(.qg-player, .qg-uploads) {
+  overflow: hidden;
+  border-radius: 1.5rem;
+}
+[data-style='glass'] :is([data-slot='dialog-content'], [data-slot='alert-dialog-content']) {
+  border-radius: 1.75rem;
+}
+[data-style='glass'] :is([data-slot='dialog-overlay'], [data-slot='alert-dialog-overlay']),
+[data-style='glass'] .qg-sheet-backdrop-fill {
+  background: var(--glass-dim);
+}
+[data-style='glass'] :is([data-slot='dialog-footer'], [data-slot='alert-dialog-footer']) {
+  border-color: var(--glass-line);
+  background: none;
+}
+[data-style='glass'] .qg-sheet {
+  border-radius: 2rem 2rem 0 0;
+}
+/* The part of the sheet that stays while the tiles scroll blurs them. */
+[data-style='glass'] .qg-sheet-grab {
+  background: none;
+}
+[data-style='glass'] .qg-sheet-item {
+  background: none;
+}
+[data-style='glass'] .qg-sheet-close {
+  border-radius: 999px;
+  background: var(--qg-surface-2);
+}
+[data-style='glass'] :is([role='menuitem'], [role='menuitemradio'], [role='option']) {
+  border-radius: 0.75rem;
+}
+[data-style='glass'] [data-sonner-toast].qg-notice[data-styled='true'] {
+  border: 0;
+  border-radius: 1.5rem;
+  background: var(--glass-menu);
+  box-shadow: var(--glass-rim), var(--glass-float);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+}
+[data-style='glass'] .text-background {
+  color: var(--qg-bg);
+}
+
+/* --- Cards ---------------------------------------------------------------------------------- */
+[data-style='glass'] [data-slot='card'] {
+  border-radius: 1.5rem;
+  /* The ring of the classic card goes away with this shadow. */
+  box-shadow: var(--glass-rim), var(--glass-shadow);
+}
+[data-style='glass'] [data-slot='card-footer'] {
+  border-color: var(--glass-line);
+  background: none;
+}
+/* A row being swiped hides what is under it; a dragged card what it passes over. */
+[data-style='glass'] .qg-swipe.is-moving .qg-swipe-row,
+[data-style='glass'] body > div > [data-widget] > [data-slot='card'] {
+  background-color: var(--glass-solid);
+}
+
+/* The Home's full-colour cards. Everything inside follows: text, lines, buttons, states. */
+[data-style='glass']
+  :is(
+    [data-widget='markets'],
+    [data-widget='habits'],
+    [data-widget='work'],
+    [data-widget='review'],
+    [data-widget='wallet'],
+    [data-widget='weather'],
+    [data-widget='expenses']
+  )
+  [data-slot='card'] {
+  border: 0;
+  background: var(--tint);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.28),
+    var(--glass-shadow);
+  color: var(--qg-text);
+  --foreground: var(--qg-text);
+  --card-foreground: var(--qg-text);
+  --muted-foreground: var(--qg-text-muted);
+  --primary: var(--qg-text);
+  --qg-primary: var(--qg-text);
+  --qg-primary-hover: var(--qg-text);
+  --qg-layer-mid: var(--qg-text);
+  --chart-heat: var(--qg-text);
+  --primary-foreground: var(--glass-button-text);
+  --ring: var(--qg-text);
+  --destructive: var(--qg-danger);
+  --card: var(--qg-surface);
+  --background: var(--qg-surface);
+  --secondary: var(--qg-surface-2);
+  --muted: var(--qg-surface-2);
+  --accent: var(--qg-surface-2);
+  --secondary-foreground: var(--qg-text);
+  --accent-foreground: var(--qg-text);
+  --border: var(--qg-border);
+  --input: var(--qg-border);
+  --glass-button: var(--qg-text);
+  --glass-hover: var(--qg-border);
+}
+[data-style='glass']
+  :is(
+    [data-widget='markets'],
+    [data-widget='habits'],
+    [data-widget='work'],
+    [data-widget='review'],
+    [data-widget='wallet']
+  )
+  [data-slot='card'] {
+  --qg-text: #fff;
+  --qg-surface: rgb(255 255 255 / 0.12);
+  --qg-surface-2: rgb(255 255 255 / 0.11);
+  --qg-border: rgb(255 255 255 / 0.26);
+  --qg-success: #a4f2c7;
+  --qg-danger: #ffd0ca;
+  --qg-warning: #ffe08a;
+  --glass-field: rgb(0 0 0 / 0.2);
+}
+[data-style='glass'] [data-widget='markets'] [data-slot='card'] {
+  --tint: linear-gradient(135deg, #851774, #520c49);
+  --qg-text-muted: #f3d3ec;
+  --glass-button-text: #570d4d;
+}
+[data-style='glass'] [data-widget='habits'] [data-slot='card'] {
+  --tint: linear-gradient(135deg, #1d5439, #123728);
+  --qg-text-muted: #cbe3d6;
+  --glass-button-text: #143c2b;
+}
+[data-style='glass'] [data-widget='work'] [data-slot='card'] {
+  --tint: linear-gradient(135deg, #34333c, #201f26);
+  --qg-text-muted: #cfcdd8;
+  --glass-button-text: #201f26;
+}
+[data-style='glass'] [data-widget='review'] [data-slot='card'] {
+  --tint: linear-gradient(135deg, #4c3aa6, #382889);
+  --qg-text-muted: #dcd6f8;
+  --glass-button-text: #382889;
+}
+[data-style='glass'] [data-widget='wallet'] [data-slot='card'] {
+  --tint: linear-gradient(135deg, #125660, #0b3d45);
+  --qg-text-muted: #c6e4e7;
+  --glass-button-text: #0b3d45;
+}
+[data-style='glass'] :is([data-widget='weather'], [data-widget='expenses']) [data-slot='card'] {
+  --qg-surface: rgb(255 255 255 / 0.3);
+  --qg-surface-2: rgb(255 255 255 / 0.34);
+  --qg-border: rgb(0 0 0 / 0.2);
+  --qg-success: #0a3f22;
+  --qg-danger: #75120a;
+  --qg-warning: #4a2e00;
+  --glass-field: rgb(255 255 255 / 0.4);
+}
+[data-style='glass'] [data-widget='weather'] [data-slot='card'] {
+  --tint: linear-gradient(135deg, #b4d5ff, #84b5fa);
+  --qg-text: #08204a;
+  --qg-text-muted: #1b3866;
+  --glass-button-text: #fff;
+}
+[data-style='glass'] [data-widget='expenses'] [data-slot='card'] {
+  --tint: linear-gradient(135deg, #fbb35b, #f28f34);
+  --qg-text: #2a1300;
+  --qg-text-muted: #4c2806;
+  --glass-button-text: #fff;
+}
+
+/* The circle to tick a habit: its own colour may be close to the card's. */
+[data-style='glass'] [data-widget='habits'] button[aria-pressed] {
+  box-shadow: 0 0 0 1.5px rgb(255 255 255 / 0.6);
+}
+/* The calendar's stripe beside an appointment stays straight. */
+[data-style='glass'] .border-l-4 {
+  border-top-left-radius: 0.25rem;
+  border-bottom-left-radius: 0.25rem;
+}
+
+/* --- Buttons: capsules ---------------------------------------------------------------------- */
+[data-style='glass'] [data-slot='button']:not([data-variant='link']) {
+  border-radius: 999px;
+}
+/* Not while a save button shows how it went: green or red. */
+[data-style='glass']
+  [data-slot='button'][data-variant='default']:not([data-state='done'], [data-state='error']) {
+  background: var(--glass-button);
+  color: var(--glass-button-text);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.25),
+    0 3px 10px rgb(0 0 0 / 0.16);
+  --qg-on-primary: var(--glass-button-text);
+}
+[data-style='glass'] [data-slot='button'][data-variant='default']:hover {
+  filter: brightness(0.94);
+}
+[data-style='glass'] [data-slot='button']:is([data-variant='outline'], [data-variant='secondary']) {
+  border-color: transparent;
+  background: var(--qg-surface-2);
+  box-shadow: var(--glass-rim);
+}
+[data-style='glass']
+  [data-slot='button']:is([data-variant='outline'], [data-variant='secondary']):is(
+    :hover,
+    [aria-expanded='true']
+  ) {
+  background: var(--glass-hover);
+}
+[data-style='glass'] [data-slot='button'][data-variant='destructive'] {
+  box-shadow: var(--glass-rim);
+}
+/* The header's round buttons are glass drops over the page. */
+[data-style='glass'] .qg-header [data-slot='button'] {
+  background: var(--glass-bar);
+  box-shadow: var(--glass-rim), var(--glass-shadow);
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-style='glass'] [data-slot='button'] {
+    transition:
+      scale 0.35s var(--qg-bounce),
+      background-color 0.2s,
+      color 0.2s,
+      filter 0.2s;
+  }
+  [data-style='glass'] [data-slot='button']:active:not(:disabled) {
+    scale: 0.94;
+  }
+}
+
+/* --- Fields and choices --------------------------------------------------------------------- */
+[data-style='glass'] :is([data-slot='input'], [data-slot='select-trigger'], textarea) {
+  border-color: var(--glass-line);
+  background-color: var(--glass-field);
+  box-shadow: inset 0 1px 3px rgb(0 0 0 / 0.12);
+}
+[data-style='glass'] :is([data-slot='input'], [data-slot='select-trigger']) {
+  border-radius: 999px;
+}
+[data-style='glass']
+  :is([data-slot='input'], [data-slot='select-trigger'], textarea):focus-visible {
+  border-color: var(--qg-focus);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--qg-focus) 35%, transparent);
+}
+[data-style='glass'] [data-slot='checkbox'] {
+  border-radius: 999px;
+}
+[data-style='glass'] .qg-segment {
+  border-radius: 999px;
+  background: var(--glass-field);
+  box-shadow: inset 0 1px 3px rgb(0 0 0 / 0.14);
+}
+[data-style='glass'] .qg-segment::before {
+  border-radius: 999px;
+  background: var(--glass-hover);
+  box-shadow:
+    var(--glass-rim),
+    0 2px 6px rgb(0 0 0 / 0.14);
+}
+[data-style='glass'] .qg-segment button {
+  border-radius: 999px;
+}
+
+/* The chosen one in a strip of links: the same light pill, also in the dark. */
+[data-style='glass'] .bg-muted .bg-card.shadow-sm {
+  border-radius: 999px;
+  background: var(--glass-hover);
+  box-shadow: var(--glass-rim);
+}
+[data-style='glass'] .bg-muted:has(.bg-card.shadow-sm) {
+  border-radius: 999px;
+}
+
+/* --- Calendar: what stays while the hours scroll cannot be see-through ----------------------- */
+[data-style='glass'] .qg-calendar {
+  --fc-breezy-popover: var(--glass-solid);
+  border-color: var(--glass-line);
+  border-radius: 1.5rem;
+}
+
+/* --- The two little pictures in Impostazioni → Aspetto ---------------------------------------- */
+.qg-style-preview {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  height: 6.5rem;
+  border-radius: 12px;
+}
+.qg-style-preview i {
+  position: absolute;
+}
+.qg-style-preview[data-preview='classic'] {
+  border: 1px solid #d5dfdd;
+  background: #f2f5f4;
+}
+.qg-style-preview[data-preview='classic'] i {
+  border-radius: 6px;
+}
+.qg-style-preview[data-preview='classic'] i:nth-child(1) {
+  inset: 14% 44% 30% 8%;
+  border: 1px solid #d5dfdd;
+  background: #fff;
+}
+.qg-style-preview[data-preview='classic'] i:nth-child(2) {
+  inset: 14% 8% 62% 62%;
+  background: #1f6f78;
+}
+.qg-style-preview[data-preview='classic'] i:nth-child(3) {
+  inset: 82% 0 0;
+  border-top: 1px solid #d5dfdd;
+  border-radius: 0;
+  background: #fff;
+}
+.qg-style-preview[data-preview='glass'] {
+  background:
+    radial-gradient(50% 70% at 0% 50%, #4d8a24 0, transparent 100%),
+    radial-gradient(60% 70% at 100% 0%, #a39f97 0, transparent 100%),
+    linear-gradient(160deg, #5a5852, #2b2a27);
+}
+.qg-style-preview[data-preview='glass'] i {
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.45);
+}
+.qg-style-preview[data-preview='glass'] i:nth-child(1) {
+  inset: 14% 44% 34% 8%;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #8f1a7d, #570d4d);
+}
+.qg-style-preview[data-preview='glass'] i:nth-child(2) {
+  inset: 14% 8% 62% 62%;
+  border-radius: 999px;
+  background: #fff;
+}
+.qg-style-preview[data-preview='glass'] i:nth-child(3) {
+  inset: 74% 20% 7%;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.28);
+}

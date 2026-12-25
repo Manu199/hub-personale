@@ -43,7 +43,7 @@ export function ReaderPage() {
   const { id = '' } = useParams();
   const query = useBook(id);
   return createPortal(
-    <div className="fixed inset-0 z-40 flex flex-col bg-background pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]">
+    <div className="qg-backdrop fixed inset-0 z-40 flex flex-col bg-background pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]">
       {query.data ? (
         <Reader key={query.data.id} detail={query.data} />
       ) : (

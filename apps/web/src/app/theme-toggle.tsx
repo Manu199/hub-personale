@@ -1,6 +1,6 @@
 import { QGSegment } from '@/components/qg-segment';
 import { useTheme } from './theme-context';
-import { THEME_OPTIONS, themeName } from './theme-options';
+import { STYLE_OPTIONS, THEME_OPTIONS, themeName } from './theme-options';
 
 const OPTIONS = THEME_OPTIONS.map(({ value, label, icon: Icon }) => ({
   value,
@@ -12,4 +12,10 @@ const OPTIONS = THEME_OPTIONS.map(({ value, label, icon: Icon }) => ({
 export function ThemeToggle() {
   const { preference, setPreference } = useTheme();
   return <QGSegment label="Tema" options={OPTIONS} value={preference} onChange={setPreference} />;
+}
+
+/** «Classico» or «Clear Glass», whatever the theme. */
+export function StyleToggle() {
+  const { style, setStyle } = useTheme();
+  return <QGSegment label="Stile" options={STYLE_OPTIONS} value={style} onChange={setStyle} />;
 }

@@ -48,7 +48,7 @@ export function PlayerBar() {
   return (
     <section
       aria-label="Lettore musicale"
-      className="fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-20 border-t bg-background/95 backdrop-blur md:bottom-0 md:left-60"
+      className="qg-player fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-20 border-t bg-background/95 backdrop-blur md:bottom-0 md:left-60"
     >
       <Progress />
       <div className="mx-auto flex max-w-5xl items-center gap-3 px-3 py-2 md:px-6">

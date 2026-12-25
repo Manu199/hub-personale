@@ -274,6 +274,7 @@ function Widgets({ home }: { home: HomeData }) {
               animate={{ scale: lift.scale, rotate: -1.5 }}
               transition={{ type: 'spring', stiffness: 420, damping: 30 }}
               style={{ transformOrigin: lift.origin }}
+              data-widget={active}
               className="grid h-full cursor-grabbing rounded-xl shadow-2xl"
             >
               {render[active]()}
@@ -319,6 +320,7 @@ function SortableWidget({
       <div
         ref={setNodeRef}
         data-home-card
+        data-widget={id}
         onMouseDown={press('onMouseDown')}
         onTouchStart={press('onTouchStart')}
         style={{ transform: CSS.Translate.toString(transform), transition }}

@@ -7,6 +7,7 @@ import {
   Palette,
   Search,
   SlidersHorizontal,
+  Sparkles,
 } from 'lucide-react';
 import { useCallback, useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate, useNavigation } from 'react-router';
@@ -38,7 +39,7 @@ import { KeyboardShortcuts } from './shortcuts';
 import { useTheme } from './theme-context';
 import { THEME_OPTIONS, themeName } from './theme-options';
 import { ReviewBadge } from '@/features/review/review-badge';
-import { ThemeToggle } from './theme-toggle';
+import { StyleToggle, ThemeToggle } from './theme-toggle';
 import { QGSaving } from '@/components/qg-motion';
 
 /**
@@ -75,7 +76,7 @@ function Shell() {
     [navigate],
   );
   return (
-    <div className="flex h-dvh flex-col overflow-hidden md:flex-row">
+    <div className="qg-shell flex h-dvh flex-col overflow-hidden md:flex-row">
       <a
         href="#main"
         className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:bg-background focus:px-3 focus:py-2 focus:shadow"
@@ -84,7 +85,7 @@ function Shell() {
       </a>
       <QGTopProgress active={navigation.state !== 'idle'} page={pageKey} />
       <Sidebar />
-      <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
+      <div className="qg-window relative flex min-h-0 min-w-0 flex-1 flex-col">
         <OfflineBanner />
         <MobileHeader />
         <div className="relative flex min-h-0 flex-1 flex-col">
@@ -150,7 +151,7 @@ function Sidebar() {
     <aside
       data-collapsed={collapsed || undefined}
       className={cn(
-        'sticky top-0 hidden h-dvh shrink-0 flex-col border-r bg-sidebar py-4 transition-[width] duration-200 md:flex',
+        'qg-sidebar sticky top-0 hidden h-dvh shrink-0 flex-col border-r bg-sidebar py-4 transition-[width] duration-200 md:flex',
         collapsed ? 'w-16 px-2' : 'w-60 px-3',
       )}
     >
@@ -319,7 +320,7 @@ function ThemeCycle() {
 
 function MobileHeader() {
   return (
-    <header className="relative z-20 shrink-0 border-b bg-background pt-[calc(env(safe-area-inset-top)+0.5rem)] md:hidden">
+    <header className="qg-header relative z-20 shrink-0 border-b bg-background pt-[calc(env(safe-area-inset-top)+0.5rem)] md:hidden">
       <div className="flex h-12 items-center justify-between px-4">
         <Logo />
         <div className="flex items-center gap-3">
@@ -350,7 +351,7 @@ function BottomNav() {
   return (
     <nav
       aria-label="Sezioni"
-      className="fixed inset-x-0 bottom-0 z-20 border-t bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
+      className="qg-dock fixed inset-x-0 bottom-0 z-20 border-t bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
     >
       <QGTabIndicator pathname={location.pathname} />
       <ul className="flex">
@@ -426,6 +427,11 @@ function MoreSheet({
             <Palette className="size-5 text-muted-foreground" aria-hidden />
             <span className="flex-1">Tema</span>
             <ThemeToggle />
+          </div>
+          <div className={cn(SHEET_ROW, 'py-1.5')}>
+            <Sparkles className="size-5 text-muted-foreground" aria-hidden />
+            <span className="flex-1">Stile</span>
+            <StyleToggle />
           </div>
           <Link to="/impostazioni/barra" className={SHEET_ROW} onClick={close}>
             <SlidersHorizontal className="size-5 text-muted-foreground" aria-hidden />

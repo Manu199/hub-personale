@@ -149,7 +149,8 @@ describe('theme', () => {
     loggedInApi();
     renderRoute('/impostazioni/aspetto');
     await userEvent.click(await screen.findByRole('radio', { name: /Sabbia/ }));
-    expect(screen.getAllByRole('radio').map((radio) => radio.textContent)).toEqual([
+    const themes = within(screen.getByRole('radiogroup', { name: 'Tema' }));
+    expect(themes.getAllByRole('radio').map((radio) => radio.textContent)).toEqual([
       expect.stringMatching(/^Chiaro/),
       expect.stringMatching(/^Sabbia/),
       expect.stringMatching(/^Scuro/),
@@ -166,5 +167,21 @@ describe('theme', () => {
       'not all',
     ]);
     for (const meta of metas) meta.remove();
+  });
+
+  it('draws everything in «Clear Glass» with any theme, and goes back to «Classico»', async () => {
+    loggedInApi();
+    renderRoute('/impostazioni/aspetto');
+    await userEvent.click(await screen.findByRole('radio', { name: /Clear Glass/ }));
+    await userEvent.click(screen.getByRole('radio', { name: /Sabbia/ }));
+    expect(document.documentElement).toHaveAttribute('data-style', 'glass');
+    expect(document.documentElement).toHaveAttribute('data-theme', 'sand');
+    expect(localStorage.getItem('qg-style')).toBe('glass');
+
+    await userEvent.click(screen.getByRole('radio', { name: /Classico/ }));
+    expect(document.documentElement).not.toHaveAttribute('data-style');
+    expect(document.documentElement).toHaveAttribute('data-theme', 'sand');
+    expect(localStorage.getItem('qg-style')).toBeNull();
+    await userEvent.click(screen.getByRole('radio', { name: /Automatico/ }));
   });
 });

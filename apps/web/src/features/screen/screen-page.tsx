@@ -60,7 +60,7 @@ export function ScreenPage() {
     transform: `translate(${(Math.sin(minute * 0.7) * 1.2).toFixed(2)}rem, ${(Math.cos(minute * 0.45) * 0.9).toFixed(2)}rem)`,
   };
   return (
-    <main className="h-dvh cursor-none overflow-hidden bg-background p-10 text-foreground">
+    <main className="qg-backdrop h-dvh cursor-none overflow-hidden bg-background p-10 text-foreground">
       <QGSplash ready={!query.isPending} />
       <div
         className="flex h-full flex-col justify-between gap-8 transition-transform duration-3000"

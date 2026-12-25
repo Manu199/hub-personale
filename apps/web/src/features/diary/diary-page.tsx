@@ -591,7 +591,7 @@ function Timeline({
       ) : (
         groupByDay(entries).map(([day, dayEntries]) => (
           <div key={day} className="space-y-2">
-            <h2 className="qg-num sticky top-0 z-10 bg-background/90 py-1 text-sm font-medium text-muted-foreground backdrop-blur first-letter:uppercase">
+            <h2 className="qg-day-head qg-num sticky top-0 z-10 bg-background/90 py-1 text-sm font-medium text-muted-foreground backdrop-blur first-letter:uppercase">
               {formatLongDate(new Date(`${day}T12:00:00Z`))}
             </h2>
             {dayEntries.map((entry) => (

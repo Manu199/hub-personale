@@ -69,6 +69,37 @@ test('the theme choice survives a reload without a flash', async ({ page }) => {
   );
 });
 
+test('the «Clear Glass» style: before React too, floating bars, nothing wider than the screen', async ({
+  page,
+  isMobile,
+}) => {
+  await login(page);
+  await page.goto('/impostazioni/aspetto');
+  await page.getByRole('radio', { name: /Clear Glass/ }).click();
+  await page.reload({ waitUntil: 'commit' });
+  await expect(page.locator('html')).toHaveAttribute('data-style', 'glass');
+  await expect(page.getByRole('radio', { name: /Clear Glass/ })).toBeChecked();
+  for (const url of ['/', '/calendario', '/attivita', '/mercati', '/impostazioni/aspetto']) {
+    await page.goto(url);
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - window.innerWidth,
+    );
+    expect(overflow, url).toBeLessThanOrEqual(0);
+  }
+  if (isMobile) {
+    // The header is drawn over the page: the title must start below it.
+    const header = await page.locator('.qg-header').boundingBox();
+    const title = await page.getByRole('heading', { level: 1 }).boundingBox();
+    expect(title?.y ?? 0).toBeGreaterThanOrEqual((header?.y ?? 0) + (header?.height ?? 0));
+    // The dock floats: air on every side.
+    const dock = await page.locator('.qg-dock').boundingBox();
+    expect(dock?.x ?? 0).toBeGreaterThan(5);
+  }
+  await page.getByRole('radio', { name: /Classico/ }).click();
+  await expect(page.locator('html')).not.toHaveAttribute('data-style', 'glass');
+});
+
 test('keyboard shortcuts: g i opens the settings, ? lists the shortcuts', async ({
   page,
   isMobile,
