@@ -17,12 +17,12 @@ function useInvalidateHomelab() {
     ]);
 }
 
-/** Services are checked every minute on the server: refresh the page as often. */
+/** Services are checked every minute on the server; at once when Proxmox's values are the old ones. */
 export function useHomelab() {
   return useQuery({
     queryKey: homelabKeys.all,
     queryFn: ({ signal }) => apiRequest('/api/homelab', homelabSchema, { signal }),
-    refetchInterval: 30_000,
+    refetchInterval: (query) => (query.state.data?.proxmox.refreshing ? 1500 : 30_000),
   });
 }
 

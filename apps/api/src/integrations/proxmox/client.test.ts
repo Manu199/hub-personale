@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import https from 'node:https';
 import type { AddressInfo } from 'node:net';
 import { afterEach, describe, expect, it } from 'vitest';
-import { httpsTransport, normalizeFingerprint, ProxmoxError } from './client';
+import { httpsTransport, normalizeFingerprint, ProxmoxClient, ProxmoxError } from './client';
 
 // Test-only self-signed certificate (CN=pve.test), like the one every Proxmox node ships with.
 const cert = fs.readFileSync(new URL('../../../test/tls/self-signed.crt', import.meta.url));
@@ -68,5 +68,44 @@ describe('httpsTransport', () => {
     await expect(request).rejects.toBeInstanceOf(ProxmoxError);
     await expect(request).rejects.toThrow(/PROXMOX_TLS_FINGERPRINT/);
     expect(server.authorizations).toEqual([]);
+  });
+});
+
+describe('ProxmoxClient', () => {
+  it('answers at once with the old values and reads the new ones meanwhile', async () => {
+    let now = Date.parse('2026-12-25T10:00:00Z');
+    let cpu = 0.1;
+    let reads = 0;
+    const gate: { open: () => void } = { open: () => undefined };
+    let busy = Promise.resolve();
+    const client = new ProxmoxClient(
+      { ...config('https://pve.test', null), node: 'pve' },
+      async (path) => {
+        if (path === '/nodes/pve/status') {
+          reads += 1;
+          await busy;
+          return { cpu };
+        }
+        return [];
+      },
+      () => now,
+    );
+    // Nothing to show yet: the first answer waits.
+    expect(await client.status()).toMatchObject({ refreshing: false, node: { cpu: 0.1 } });
+
+    now += 3_600_000;
+    cpu = 0.5;
+    busy = new Promise((resolve) => {
+      gate.open = resolve;
+    });
+    expect(await client.status()).toMatchObject({ refreshing: true, node: { cpu: 0.1 } });
+    expect(await client.status()).toMatchObject({ refreshing: true });
+    // Two pages asking do not read the node twice.
+    expect(reads).toBe(2);
+    gate.open();
+    await expect
+      .poll(() => client.status())
+      .toMatchObject({ refreshing: false, node: { cpu: 0.5 } });
+    expect(reads).toBe(2);
   });
 });

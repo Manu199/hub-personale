@@ -1,0 +1,11 @@
+# Only what this image needs (the root .dockerignore leaves the builds out).
+*
+!pnpm-lock.yaml
+!pnpm-workspace.yaml
+!package.json
+!apps/api/package.json
+!apps/web/package.json
+!packages/shared/package.json
+!apps/api/dist
+!apps/web/dist
+**/.env*

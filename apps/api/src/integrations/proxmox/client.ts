@@ -164,6 +164,7 @@ function list(value: unknown): Record<string, unknown>[] {
 
 export class ProxmoxClient {
   private cache: { at: number; status: ProxmoxStatus } | null = null;
+  private reading: Promise<ProxmoxStatus> | null = null;
 
   constructor(
     private readonly config: ProxmoxConfig | null,
@@ -171,16 +172,34 @@ export class ProxmoxClient {
     private readonly now: () => number,
   ) {}
 
-  /** Never throws: problems become an Italian `error` for the page. */
+  /**
+   * Never throws: problems become an Italian `error` for the page. The node takes seconds to answer
+   * when it is busy: old values are returned at once (`refreshing`) while new ones are read.
+   */
   async status(): Promise<ProxmoxStatus> {
     if (!this.config || !this.transport) {
-      return { configured: false, node: null, guests: [], error: null, fetchedAt: null };
+      return {
+        configured: false,
+        node: null,
+        guests: [],
+        error: null,
+        fetchedAt: null,
+        refreshing: false,
+      };
     }
+    if (this.cache && this.now() - this.cache.at < CACHE_MS) return this.cache.status;
+    const last = this.cache?.status;
+    this.reading ??= this.refresh(this.transport, this.config.node).finally(() => {
+      this.reading = null;
+    });
+    return last ? { ...last, refreshing: true } : this.reading;
+  }
+
+  private async refresh(transport: ProxmoxTransport, node: string | null): Promise<ProxmoxStatus> {
     const now = this.now();
-    if (this.cache && now - this.cache.at < CACHE_MS) return this.cache.status;
     let status: ProxmoxStatus;
     try {
-      status = await this.read(this.transport, this.config.node);
+      status = await this.read(transport, node);
     } catch (error) {
       status = {
         configured: true,
@@ -189,6 +208,7 @@ export class ProxmoxClient {
         error:
           error instanceof ProxmoxError ? error.message : 'Errore imprevisto leggendo Proxmox.',
         fetchedAt: new Date(now).toISOString(),
+        refreshing: false,
       };
     }
     this.cache = { at: now, status };
@@ -252,6 +272,7 @@ export class ProxmoxClient {
       ),
       error: null,
       fetchedAt: new Date(this.now()).toISOString(),
+      refreshing: false,
     };
   }
 }

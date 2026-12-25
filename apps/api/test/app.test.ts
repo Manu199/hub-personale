@@ -1,4 +1,6 @@
 import fs from 'node:fs';
+import path from 'node:path';
+import zlib from 'node:zlib';
 import { afterEach, describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import { apiErrorSchema, healthSchema, systemStatusSchema } from '@qg/shared';
@@ -232,6 +234,30 @@ describe('SPA hosting', () => {
     const missing = await app.inject({ method: 'GET', url: '/assets/missing-999.js' });
     expect(missing.statusCode).toBe(404);
     expect(missing.headers['content-type']).toContain('application/json');
+  });
+
+  it('sends the copy compressed by the build, when the browser understands it', async () => {
+    const dir = createFakeWebDist();
+    tempDirs.push(dir);
+    const file = path.join(dir, 'assets', 'index-abc123.js');
+    fs.writeFileSync(`${file}.br`, zlib.brotliCompressSync('/* from the build */'));
+    const { app } = (ctx = await createTestApp({ env: { WEB_DIST_DIR: dir } }));
+    const get = (encoding: string) =>
+      app.inject({
+        method: 'GET',
+        url: '/assets/index-abc123.js',
+        headers: { 'accept-encoding': encoding },
+      });
+    const compressed = await get('gzip, deflate, br, zstd');
+    expect(compressed.headers['content-encoding']).toBe('br');
+    expect(compressed.headers['content-type']).toContain('javascript');
+    expect(compressed.headers['cache-control']).toBe('public, max-age=31536000, immutable');
+    expect(zlib.brotliDecompressSync(compressed.rawPayload).toString()).toBe(
+      '/* from the build */',
+    );
+    const plain = await get('identity');
+    expect(plain.headers['content-encoding']).toBeUndefined();
+    expect(plain.body).toBe(fs.readFileSync(file, 'utf8'));
   });
 
   it('never answers API routes or non-GET requests with the SPA', async () => {

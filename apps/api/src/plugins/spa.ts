@@ -22,6 +22,8 @@ export async function registerSpa(app: FastifyInstance, webDistDir: string | nul
       root: spaRoot,
       wildcard: false,
       index: false,
+      // The .br and .gz copies written by the web build: nothing to compress at every request.
+      preCompressed: true,
       // Hashed file names change on every build, so they can be cached forever.
       // @fastify/static >= 11 passes the Fastify reply (not the raw response).
       setHeaders(reply, filePath) {

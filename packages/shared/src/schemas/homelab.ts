@@ -140,6 +140,8 @@ export const proxmoxStatusSchema = z.object({
   /** Italian explanation when the API could not be read. */
   error: z.string().nullable(),
   fetchedAt: z.iso.datetime().nullable(),
+  /** These are the last values read: fresher ones are on their way, ask again shortly. */
+  refreshing: z.boolean(),
 });
 export type ProxmoxStatus = z.infer<typeof proxmoxStatusSchema>;
 

@@ -138,7 +138,14 @@ describe('homelab page', () => {
   };
   const data: Homelab = {
     services: [service],
-    proxmox: { configured: false, node: null, guests: [], error: null, fetchedAt: null },
+    proxmox: {
+      configured: false,
+      node: null,
+      guests: [],
+      error: null,
+      fetchedAt: null,
+      refreshing: false,
+    },
   };
 
   it('shows each service with its state and explains how to connect Proxmox', async () => {
