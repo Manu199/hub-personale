@@ -20,7 +20,7 @@ export const SCREEN_WIDGET_IDS: readonly HomeWidgetId[] = [
 /** Money and working hours: switched off when a profile gets its link, the owner may add them. */
 export const PRIVATE_WIDGET_IDS: readonly HomeWidgetId[] = ['work', 'expenses', 'wallet'];
 
-/** One line of a box, ready to show: the screen gets nothing more than what it displays. */
+/** One line of a box, ready to show: a link gets nothing more than what it is there to display. */
 export const screenLineSchema = z.object({
   /** "Oggi 18:00", "Scaduta"; null without one. */
   label: z.string().nullable(),
@@ -28,6 +28,8 @@ export const screenLineSchema = z.object({
   /** On the right: a price, an amount. */
   value: z.string().nullable(),
   tone: z.enum(['normal', 'good', 'bad', 'muted']),
+  /** Only for curiosities: the explanation or the example, for the phone's widget. */
+  detail: z.string().nullable(),
 });
 export type ScreenLine = z.infer<typeof screenLineSchema>;
 

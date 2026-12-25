@@ -82,13 +82,16 @@ describe('screen link', () => {
       expect(ids).not.toContain(hidden);
     }
     expect(data.cards.find((card) => card.id === 'agenda')?.lines).toEqual([
-      { label: 'Oggi 18:00', text: 'Palestra', value: null, tone: 'normal' },
+      { label: 'Oggi 18:00', text: 'Palestra', value: null, tone: 'normal', detail: null },
     ]);
     expect(data.cards.find((card) => card.id === 'tasks')?.lines).toEqual([
-      { label: 'Domani', text: 'Comprare il latte', value: null, tone: 'muted' },
+      { label: 'Domani', text: 'Comprare il latte', value: null, tone: 'muted', detail: null },
     ]);
 
-    expect(data.cards.find((card) => card.id === 'curiosities')?.lines).toHaveLength(5);
+    const curiosities = data.cards.find((card) => card.id === 'curiosities')?.lines ?? [];
+    expect(curiosities).toHaveLength(5);
+    // The phone's widget also shows the explanation of the fact and the examples.
+    expect(curiosities.every((item) => item.detail)).toBe(true);
 
     // The owner can add the expenses on purpose.
     const widgets = profile.widgets.map((widget) => ({
@@ -125,8 +128,8 @@ describe('screen link', () => {
       id: 'homelab',
       title: 'Homelab · 1/2 attivi',
       lines: [
-        { label: null, text: 'File', value: 'fermo', tone: 'bad' },
-        { label: null, text: 'Musica', value: 'attivo', tone: 'good' },
+        { label: null, text: 'File', value: 'fermo', tone: 'bad', detail: null },
+        { label: null, text: 'Musica', value: 'attivo', tone: 'good', detail: null },
       ],
       more: 0,
     });

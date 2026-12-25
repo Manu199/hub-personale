@@ -9,6 +9,7 @@ Si comincia dal server, poi si installa l'app dal browser di ogni dispositivo. I
 | ------------------------------------- | ------------------------------------ | --------- | --------- | ------------------------------ |
 | **Server**                            | [server.md](server.md)               | 30 minuti | —         | Quello che fa funzionare tutto |
 | iPhone e iPad                         | [iphone-ipad.md](iphone-ipad.md)     | 2 minuti  | Sì        | App completa                   |
+| Widget per iPhone                     | [widget-iphone.md](widget-iphone.md) | 5 minuti  | —         | Curiosità sulla schermata Home |
 | Telefoni e tablet Android             | [android.md](android.md)             | 2 minuti  | Sì        | App completa                   |
 | Windows                               | [windows.md](windows.md)             | 2 minuti  | Sì        | App in una finestra sua        |
 | Mac                                   | [mac.md](mac.md)                     | 2 minuti  | Sì        | App nel Dock                   |

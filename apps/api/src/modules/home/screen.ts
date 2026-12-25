@@ -49,6 +49,7 @@ const line = (text: string, extra: Partial<ScreenLine> = {}): ScreenLine => ({
   text,
   value: null,
   tone: 'normal',
+  detail: null,
   ...extra,
 });
 const nothing = (text: string) => [line(text, { tone: 'muted' })];
@@ -199,12 +200,15 @@ export class ScreenService {
       case 'curiosities': {
         const { fact, words } = this.deps.curiosities.home();
         const lines = [
-          ...(fact ? [line(fact.title, { label: FACT_TOPIC_LABELS[fact.topic] })] : []),
+          ...(fact
+            ? [line(fact.title, { label: FACT_TOPIC_LABELS[fact.topic], detail: fact.text })]
+            : []),
           ...words.map((item) =>
             line(
               `${item.reading ? `${item.word} (${item.reading})` : item.word}: ${item.meaning}`,
               {
                 label: WORD_LANGUAGE_LABELS[item.language],
+                detail: item.example,
               },
             ),
           ),

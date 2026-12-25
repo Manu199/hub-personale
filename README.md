@@ -112,15 +112,16 @@ Per usarlo davvero, con il telefono e le notifiche, serve un indirizzo `https://
 
 Non c'è niente da scaricare da uno store: si installa dal browser.
 
-| Dispositivo                      | Guida                                                   | Cosa ottieni                   |
-| -------------------------------- | ------------------------------------------------------- | ------------------------------ |
-| Server (Docker, Proxmox)         | [server.md](docs/installazione/server.md)               | Il server che fa girare tutto  |
-| iPhone e iPad                    | [iphone-ipad.md](docs/installazione/iphone-ipad.md)     | App completa con notifiche     |
-| Android                          | [android.md](docs/installazione/android.md)             | App completa con notifiche     |
-| Windows                          | [windows.md](docs/installazione/windows.md)             | App in una finestra sua        |
-| Mac                              | [mac.md](docs/installazione/mac.md)                     | App nel Dock                   |
-| Fire TV Stick                    | [fire-tv-stick.md](docs/installazione/fire-tv-stick.md) | Schermata o salvaschermo in TV |
-| Altre TV, tablet a muro, monitor | [tv-e-schermi.md](docs/installazione/tv-e-schermi.md)   | Schermata da guardare          |
+| Dispositivo                      | Guida                                                   | Cosa ottieni                      |
+| -------------------------------- | ------------------------------------------------------- | --------------------------------- |
+| Server (Docker, Proxmox)         | [server.md](docs/installazione/server.md)               | Il server che fa girare tutto     |
+| iPhone e iPad                    | [iphone-ipad.md](docs/installazione/iphone-ipad.md)     | App completa con notifiche        |
+| Widget per iPhone                | [widget-iphone.md](docs/installazione/widget-iphone.md) | Le curiosità sulla schermata Home |
+| Android                          | [android.md](docs/installazione/android.md)             | App completa con notifiche        |
+| Windows                          | [windows.md](docs/installazione/windows.md)             | App in una finestra sua           |
+| Mac                              | [mac.md](docs/installazione/mac.md)                     | App nel Dock                      |
+| Fire TV Stick                    | [fire-tv-stick.md](docs/installazione/fire-tv-stick.md) | Schermata o salvaschermo in TV    |
+| Altre TV, tablet a muro, monitor | [tv-e-schermi.md](docs/installazione/tv-e-schermi.md)   | Schermata da guardare             |
 
 ## Guide
 

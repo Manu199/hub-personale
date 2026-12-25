@@ -84,6 +84,27 @@ export default defineConfig(
     },
   },
 
+  // Runs inside the Scriptable app on the iPhone.
+  {
+    files: ['infra/iphone-widget/curiosita.js'],
+    languageOptions: {
+      globals: Object.fromEntries(
+        [
+          'Alert',
+          'args',
+          'Color',
+          'config',
+          'FileManager',
+          'Font',
+          'Keychain',
+          'ListWidget',
+          'Request',
+          'Script',
+        ].map((name) => [name, 'readonly']),
+      ),
+    },
+  },
+
   // Backend, scripts and tooling configs run on Node.
   {
     files: [
