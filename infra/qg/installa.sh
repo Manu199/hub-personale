@@ -20,7 +20,6 @@ git archive --format=tar HEAD | in_ct "tar -x --no-same-owner -C /opt/qg-new"
 tar -c --owner=0 --group=0 --exclude='*.map' apps/api/dist apps/web/dist | in_ct "tar -x --no-same-owner -C /opt/qg-new"
 in_ct "docker tag quartier-generale:latest quartier-generale:$BACKUP"
 in_ct "cd /opt/qg-new && nice -n 10 docker build -q -f infra/qg/Dockerfile -t quartier-generale:latest ."
-in_ct "rm -rf /opt/qg-src.old && mv /opt/qg-src /opt/qg-src.old && mv /opt/qg-new /opt/qg-src"
 in_ct "cd /opt/qg && docker compose up -d --no-build" 2>&1 | tail -1
 
 state=
@@ -31,3 +30,7 @@ for _ in $(seq 1 30); do
 done
 echo "Stato: $state"
 [ "$state" = healthy ] || { echo "Per tornare indietro: docker tag quartier-generale:$BACKUP quartier-generale:latest"; exit 1; }
+
+# The image has everything: the files sent here are no longer needed.
+in_ct "rm -rf /opt/qg-new"
+rm -rf apps/api/dist apps/web/dist
