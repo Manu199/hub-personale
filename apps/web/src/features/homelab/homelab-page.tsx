@@ -61,7 +61,7 @@ import {
   useReorderServices,
   useSaveService,
 } from './api';
-import { QGEmpty, QGSaving } from '@/components/qg-motion';
+import { QGEmpty, QGSaving, QGServiceDot } from '@/components/qg-motion';
 
 const STATUS_TEXT: Record<Service['status'], string> = {
   up: 'Online',
@@ -306,20 +306,6 @@ function ProxmoxCard({ status }: { status: ProxmoxStatus }) {
 
 // --- Services --------------------------------------------------------------------------------
 
-function StatusDot({ status }: { status: Service['status'] }) {
-  return (
-    <span
-      className={cn(
-        'inline-block size-2.5 shrink-0 rounded-full',
-        status === 'up' && 'bg-success',
-        status === 'down' && 'bg-destructive',
-        status === 'unknown' && 'bg-muted-foreground/50',
-      )}
-      aria-hidden
-    />
-  );
-}
-
 function HistoryStrip({ history }: { history: (number | null)[] }) {
   const slotHours = SERVICE_HISTORY_HOURS / history.length;
   return (
@@ -394,7 +380,7 @@ function ServiceCard({
         <div className="flex items-start gap-3">
           <div className="min-w-0 flex-1">
             <h3 className="flex items-center gap-2 font-medium">
-              <StatusDot status={service.status} />
+              <QGServiceDot status={service.status} />
               {service.openUrl === null ? (
                 <span className="truncate">{service.name}</span>
               ) : (

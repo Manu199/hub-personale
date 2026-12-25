@@ -50,7 +50,7 @@ import { agendaItems, type AgendaItem } from './agenda-items';
 import { useCapture, useWeather } from './api';
 import { Empty, WidgetCard } from './widget-card';
 import { temperature, weatherIcon } from '@/features/weather/icons';
-import { QGSaving } from '@/components/qg-motion';
+import { QGSaving, QGServiceDot } from '@/components/qg-motion';
 
 // --- Capture ---------------------------------------------------------------------------------
 
@@ -797,15 +797,7 @@ export function HomelabWidget({ home }: { home: HomeData }) {
                   rel="noopener noreferrer"
                   className="inline-flex items-center gap-2 rounded-md border px-2.5 py-1.5 text-sm hover:bg-accent/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                 >
-                  <span
-                    className={cn(
-                      'size-2 rounded-full',
-                      link.status === 'up' && 'bg-success',
-                      link.status === 'down' && 'bg-destructive',
-                      link.status === 'unknown' && 'bg-muted-foreground/40',
-                    )}
-                    aria-hidden
-                  />
+                  <QGServiceDot status={link.status} />
                   {link.name}
                   <span className="sr-only">
                     {link.status === 'up'

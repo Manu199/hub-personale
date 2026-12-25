@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import type { Service } from '@qg/shared';
 import { qgReplay } from '@/lib/qg-motion';
 import { isSwiping } from '@/lib/pager';
 import { cn } from '@/lib/utils';
@@ -282,6 +283,20 @@ export function QGError({ size = 20, className }: { size?: number; className?: s
 /** 17. Beside live data: a green dot that pulses, or grey and still when prices do not move. */
 export function QGLive({ live }: { live: boolean }) {
   return <span className={cn('qg-live', !live && 'is-delayed')} aria-hidden />;
+}
+
+/** 17 again, for a service: it pulses while it answers, red and still when it does not, else grey. */
+export function QGServiceDot({ status }: { status: Service['status'] }) {
+  return (
+    <span
+      className={cn(
+        'qg-live shrink-0',
+        status !== 'up' && 'is-delayed',
+        status === 'down' && 'bg-destructive',
+      )}
+      aria-hidden
+    />
+  );
 }
 
 /** 27. How many things wait for the user: it jumps when the number grows and goes away at zero. */
