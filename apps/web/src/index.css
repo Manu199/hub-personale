@@ -130,6 +130,12 @@
   html {
     @apply font-sans;
   }
+  /* On a touch screen the page is never enlarged (see blockPageZoom in lib/page-touch.ts). */
+  @media (pointer: coarse) {
+    html {
+      touch-action: pan-x pan-y;
+    }
+  }
   /* Geist weights: 400 text, 500 labels and buttons (shadcn's font-medium), 600 headings. */
   h1,
   h2,
@@ -186,7 +192,7 @@
 
 /* A finger moving sideways on a page is ours (swipe between the tabs), up and down the browser's. */
 .qg-page {
-  touch-action: pan-y pinch-zoom;
+  touch-action: pan-y;
 }
 /* Darkens the page underneath while another slides over it. */
 .qg-page-shade {
@@ -476,7 +482,7 @@
 
 /* Swiped rows: what is underneath shows only while the row moves. */
 .qg-swipe {
-  touch-action: pan-y pinch-zoom;
+  touch-action: pan-y;
 }
 .qg-swipe:not(.is-moving) {
   overflow: visible;

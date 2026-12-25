@@ -5,9 +5,11 @@ import type { ExpenseMonth } from '@qg/shared';
 import {
   PRIVACY_STORAGE_KEY,
   SHAKE_STORAGE_KEY,
+  START_HIDDEN_STORAGE_KEY,
   getPrivacyState,
   loadPrivacyState,
   setPrivacyHidden,
+  startPrivacy,
   togglePrivacy,
 } from '@/lib/privacy';
 import { setMotionStatus } from '@/lib/shake';
@@ -94,7 +96,66 @@ describe('privacy state', () => {
     localStorage.setItem(PRIVACY_STORAGE_KEY, '1');
     localStorage.setItem(SHAKE_STORAGE_KEY, '1');
     loadPrivacyState();
-    expect(getPrivacyState()).toEqual({ hidden: true, shake: true });
+    expect(getPrivacyState()).toEqual({ hidden: true, shake: true, startHidden: false });
+  });
+});
+
+describe('two finger tap', () => {
+  type Finger = [id: number, x: number, y: number];
+  function touch(type: string, touches: Finger[], changed: Finger[], time: number) {
+    const list = (fingers: Finger[]) =>
+      fingers.map(([identifier, clientX, clientY]) => ({ identifier, clientX, clientY }));
+    const event = new Event(type, { bubbles: true, cancelable: true });
+    Object.defineProperties(event, {
+      touches: { value: list(touches) },
+      changedTouches: { value: list(changed) },
+      timeStamp: { value: time },
+    });
+    act(() => {
+      window.dispatchEvent(event);
+    });
+    return event;
+  }
+  const A: Finger = [1, 100, 200];
+  const B: Finger = [2, 180, 210];
+
+  it('hides and shows, but only when the two fingers stay still and leave soon', async () => {
+    loggedInApi({ 'GET /api/expenses': jsonResponse(EXPENSES) });
+    renderRoute('/spese');
+    await screen.findByText('spesa');
+    const hidden = () => getPrivacyState().hidden;
+
+    // One finger.
+    touch('touchstart', [A], [A], 1000);
+    touch('touchend', [], [A], 1100);
+    expect(hidden()).toBe(false);
+    // A pinch.
+    touch('touchstart', [A], [A], 2000);
+    touch('touchstart', [A, B], [B], 2030);
+    touch('touchmove', [A, [2, 240, 210]], [[2, 240, 210]], 2100);
+    touch('touchend', [], [A, B], 2200);
+    expect(hidden()).toBe(false);
+    // Too long.
+    touch('touchstart', [A, B], [A, B], 3000);
+    touch('touchend', [], [A, B], 3600);
+    expect(hidden()).toBe(false);
+    // Three fingers.
+    const C: Finger = [3, 250, 200];
+    touch('touchstart', [A, B], [A, B], 4000);
+    touch('touchstart', [A, B, C], [C], 4020);
+    touch('touchend', [], [A, B, C], 4100);
+    expect(hidden()).toBe(false);
+
+    touch('touchstart', [A], [A], 5000);
+    touch('touchstart', [A, B], [B], 5040);
+    touch('touchend', [A], [B], 5120);
+    expect(touch('touchend', [], [A], 5150).defaultPrevented).toBe(true);
+    expect(hidden()).toBe(true);
+    expect(await screen.findByText('Dati sensibili nascosti.')).toBeInTheDocument();
+
+    touch('touchstart', [A, B], [A, B], 6000);
+    touch('touchend', [], [A, B], 6100);
+    expect(hidden()).toBe(false);
   });
 });
 
@@ -171,6 +232,16 @@ describe('privacy settings', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Riattiva' }));
     expect(requestPermission).toHaveBeenCalledOnce();
     expect(await screen.findByText(/Attivo finché non chiudi QG/)).toBeInTheDocument();
+  });
+
+  it('«Riparti sempre nascosto» hides everything each time the app is opened', async () => {
+    loggedInApi();
+    renderRoute('/impostazioni/privacy');
+    await userEvent.click(await screen.findByRole('checkbox', { name: 'Riparti sempre nascosto' }));
+    expect(localStorage.getItem(START_HIDDEN_STORAGE_KEY)).toBe('1');
+    expect(getPrivacyState().hidden).toBe(false);
+    startPrivacy();
+    expect(getPrivacyState().hidden).toBe(true);
   });
 
   it('says when the browser has no motion sensor', async () => {

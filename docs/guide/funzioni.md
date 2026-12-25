@@ -19,7 +19,8 @@ curiosità, homelab e altri.
 - **Cambiare aspetto:** Impostazioni → Aspetto. Lo **stile** (Classico o Clear Glass) decide la forma di
   schede, bottoni e barre; il **tema** (Chiaro, Sabbia, Scuro o Automatico) decide i colori. Si combinano
   come vuoi e valgono solo per quel dispositivo.
-- **Nascondere le cifre:** tocca l'occhio in alto, oppure scuoti il telefono (Impostazioni → Privacy).
+- **Nascondere le cifre:** tocca l'occhio in alto o lo schermo con due dita. In Impostazioni → Privacy puoi
+  anche ripartire sempre nascosto o scuotere il telefono (l'iPhone chiede il permesso a ogni avvio).
 
 ## Cattura rapida
 

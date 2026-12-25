@@ -3,12 +3,12 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
-import { setPrivacyHidden, setShakeEnabled, usePrivacy } from '@/lib/privacy';
+import { setPrivacyHidden, setShakeEnabled, setStartHidden, usePrivacy } from '@/lib/privacy';
 import { requestMotionPermission, shakeSupport, useMotionStatus } from '@/lib/shake';
 
 export function PrivacyPage() {
   const id = useId();
-  const { hidden, shake } = usePrivacy();
+  const { hidden, shake, startHidden } = usePrivacy();
   return (
     <div className="space-y-6">
       <Card>
@@ -16,10 +16,10 @@ export function PrivacyPage() {
           <CardTitle>Modalità privacy</CardTitle>
           <CardDescription>
             Nasconde soldi e ore di lavoro su questo dispositivo. La attivi anche con l&apos;occhio
-            in alto.
+            in alto o toccando lo schermo con due dita.
           </CardDescription>
         </CardHeader>
-        <CardContent>
+        <CardContent className="space-y-3">
           <div className="flex items-center gap-2">
             <Checkbox
               id={`${id}-hidden`}
@@ -28,6 +28,16 @@ export function PrivacyPage() {
             />
             <Label htmlFor={`${id}-hidden`} className="font-normal">
               Nascondi i dati sensibili
+            </Label>
+          </div>
+          <div className="flex items-center gap-2">
+            <Checkbox
+              id={`${id}-start`}
+              checked={startHidden}
+              onCheckedChange={(checked) => setStartHidden(checked === true)}
+            />
+            <Label htmlFor={`${id}-start`} className="font-normal">
+              Riparti sempre nascosto
             </Label>
           </div>
         </CardContent>
@@ -118,7 +128,7 @@ function describe(
   if (status === 'receiving') return 'Attivo: il sensore di movimento risponde.';
   if (support === 'needs-permission') {
     return status === 'unknown'
-      ? 'In pausa: iPhone dimentica il permesso ogni volta che chiudi QG. Se ti serve ora, riattivalo; altrimenti usa l’occhio in alto.'
+      ? 'In pausa: iPhone dimentica il permesso ogni volta che chiudi QG. Riattivalo, oppure tocca lo schermo con due dita: non serve alcun permesso.'
       : 'Attivo finché non chiudi QG.';
   }
   return 'Attivo. Se scuotendo non succede nulla, questo dispositivo non ha un sensore di movimento.';

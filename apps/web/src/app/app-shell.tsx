@@ -34,7 +34,7 @@ import { toggleSidebar, useSidebarCollapsed } from '@/lib/sidebar';
 import { CommandPalette } from './command-palette';
 import { NAV_ITEMS } from './nav-items';
 import { OfflineBanner } from './offline-banner';
-import { PrivacyToggle, ShakeToHide } from './privacy-controls';
+import { PrivacyToggle, PrivacyGestures } from './privacy-controls';
 import { KeyboardShortcuts } from './shortcuts';
 import { useTheme } from './theme-context';
 import { THEME_OPTIONS, themeName } from './theme-options';
@@ -117,7 +117,7 @@ function Shell() {
       <UploadPanel />
       <KeyboardShortcuts />
       <CommandPalette />
-      <ShakeToHide />
+      <PrivacyGestures />
     </div>
   );
 }

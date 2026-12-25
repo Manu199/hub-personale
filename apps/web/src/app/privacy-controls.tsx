@@ -2,6 +2,7 @@ import { Eye, EyeOff } from 'lucide-react';
 import { useEffect } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
+import { listenTwoFingerTap } from '@/lib/page-touch';
 import { getPrivacyState, togglePrivacy, usePrivacy } from '@/lib/privacy';
 import { createShakeDetector, readMotion, setMotionStatus, shakeSupport } from '@/lib/shake';
 import { cn } from '@/lib/utils';
@@ -28,12 +29,25 @@ export function PrivacyToggle({ className }: { className?: string }) {
   );
 }
 
+function toggleByGesture() {
+  togglePrivacy();
+  const hidden = getPrivacyState().hidden;
+  toast(hidden ? 'Dati sensibili nascosti.' : 'Dati sensibili visibili.', {
+    id: 'privacy-gesture',
+    duration: 1500,
+  });
+  if ('vibrate' in navigator) navigator.vibrate(hidden ? 40 : [20, 60, 20]);
+}
+
 /**
- * «Scuoti per nascondere»: while the setting is on, shaking the phone toggles privacy mode.
- * Renders nothing; lives in the app shell so it works on every page.
+ * A tap with two fingers toggles privacy mode; so does shaking the phone, while «Scuoti per
+ * nascondere» is on. Renders nothing; lives in the app shell so it works on every page.
  */
-export function ShakeToHide() {
+export function PrivacyGestures() {
   const { shake } = usePrivacy();
+
+  // Needs no permission, unlike the motion sensor: it always works, also on iOS.
+  useEffect(() => listenTwoFingerTap(toggleByGesture), []);
 
   useEffect(() => {
     if (!shake) return;
@@ -46,13 +60,7 @@ export function ShakeToHide() {
       if (!motion) return;
       setMotionStatus('receiving');
       if (!detect(motion.acceleration, motion.includesGravity, event.timeStamp)) return;
-      togglePrivacy();
-      const hidden = getPrivacyState().hidden;
-      toast(hidden ? 'Dati sensibili nascosti.' : 'Dati sensibili visibili.', {
-        id: 'privacy-shake',
-        duration: 1500,
-      });
-      if ('vibrate' in navigator) navigator.vibrate(hidden ? 40 : [20, 60, 20]);
+      toggleByGesture();
     };
     // iOS forgets the permission every time the installed app is reopened. It is never asked for
     // here (a question at every start is worse than no shaking): «Riattiva» in the settings does.

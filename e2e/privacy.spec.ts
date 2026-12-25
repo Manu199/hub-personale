@@ -32,3 +32,17 @@ test('the eye button hides and shows sensitive values', async ({ page }) => {
   await show.click();
   await expect(total).toBeVisible();
 });
+
+test('on a phone the page refuses to be enlarged', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'Touch screens only');
+  await login(page);
+  const answer = await page.evaluate(() => {
+    const gesture = new Event('gesturestart', { bubbles: true, cancelable: true });
+    document.querySelector('.qg-page')?.dispatchEvent(gesture);
+    return {
+      page: getComputedStyle(document.documentElement).touchAction,
+      refused: gesture.defaultPrevented,
+    };
+  });
+  expect(answer).toEqual({ page: 'pan-x pan-y', refused: true });
+});
