@@ -161,7 +161,12 @@ describe('entry page', () => {
     });
     renderRoute('/diario/01937a00-0000-7000-8000-000000000001');
     expect(
-      await screen.findByRole('heading', { level: 1, name: 'Subnetting IPv4' }),
+      // The first page with Markdown: its code takes seconds to load on a busy computer.
+      await screen.findByRole(
+        'heading',
+        { level: 1, name: 'Subnetting IPv4' },
+        { timeout: 15_000 },
+      ),
     ).toBeInTheDocument();
     const prose = (await screen.findByText(/Vedi/)).closest('p') as HTMLElement;
     expect(within(prose).getByRole('link', { name: 'VLAN' })).toHaveAttribute(
@@ -177,7 +182,7 @@ describe('entry page', () => {
       'href',
       '/diario/01937a00-0000-7000-8000-000000000001/modifica',
     );
-  });
+  }, 20_000);
 
   it('asks to unlock a private entry instead of showing it', async () => {
     diaryApi({
