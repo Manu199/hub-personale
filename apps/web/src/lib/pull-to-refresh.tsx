@@ -1,4 +1,4 @@
-import { useQueryClient } from '@tanstack/react-query';
+import { useQueryClient, type Query } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { QGPullRefresh } from '@/components/qg-motion';
 import { currentPage, gestureLock } from './tabs';
@@ -12,9 +12,33 @@ const MAX_PULL = 120;
 const HOLD = 56;
 /** Finger movement after which the touch is either a pull or something else. */
 const DECIDE = 10;
+/** A finger that rests this long is holding something (a card to move, a price on a chart). */
+const HOLD_MS = 350;
+/** The layers turn at least this long, also on pages that have nothing to fetch. */
+const MIN_REFRESH_MS = 600;
+
+/** Something under the finger moves up and down by itself: a slider, a book, a scrolled list. */
+function movesByItself(target: EventTarget | null, page: HTMLElement): boolean {
+  if (!(target instanceof Element)) return false;
+  if (target.closest('[data-no-pull], input[type="range"]')) return true;
+  for (let element = target; element !== page;) {
+    if (element.scrollTop > 0) return true;
+    if (!element.parentElement) return false;
+    element = element.parentElement;
+  }
+  return false;
+}
+
+/** What never changes (the covers and pages of the books) is not read again, unless it failed. */
+function canChange(query: Query): boolean {
+  return (
+    query.state.status === 'error' ||
+    query.observers.some(({ options }) => options.staleTime !== Infinity)
+  );
+}
 
 /**
- * Pull to refresh on phones (kit «Trascina per aggiornare»): pulling the page down from its top
+ * Pull to refresh on phones, on every page (kit «Trascina per aggiornare»): pulling the page down from its top
  * shows the layers one by one; past the threshold a release refetches the page's data while the
  * layers rotate. Only a touch that starts downwards counts: a sideways swipe usually drifts down
  * too, and on the first tab there is no page change to claim it. Touch listeners are not passive, so the pull replaces Safari's bounce.
@@ -30,6 +54,7 @@ export function PullToRefresh({ enabled }: { enabled: boolean }) {
     if (!enabled || !pages) return;
     let startY: number | null = null;
     let startX = 0;
+    let startedAt = 0;
     let pulling = false;
     let pull = 0;
     const body = () => currentPage.current?.firstElementChild as HTMLElement | null;
@@ -45,6 +70,8 @@ export function PullToRefresh({ enabled }: { enabled: boolean }) {
       const touch = event.touches[0];
       const page = currentPage.current;
       if (busy.current || !touch || event.touches.length > 1 || !page || page.scrollTop > 0) return;
+      if (movesByItself(event.target, page)) return;
+      startedAt = event.timeStamp;
       startY = touch.clientY;
       startX = touch.clientX;
       pulling = false;
@@ -54,7 +81,7 @@ export function PullToRefresh({ enabled }: { enabled: boolean }) {
       const touch = event.touches[0];
       const page = currentPage.current;
       if (startY === null || !touch || !page) return;
-      if (gestureLock.current) {
+      if (gestureLock.current || event.touches.length > 1) {
         if (pull > 0) move(0, false);
         startY = null;
         pull = 0;
@@ -69,7 +96,7 @@ export function PullToRefresh({ enabled }: { enabled: boolean }) {
           if (distance > 0 && page.scrollTop <= 0) event.preventDefault();
           return;
         }
-        if (distance < sideways * 1.5) {
+        if (distance < sideways * 1.5 || event.timeStamp - startedAt > HOLD_MS) {
           startY = null;
           return;
         }
@@ -97,7 +124,10 @@ export function PullToRefresh({ enabled }: { enabled: boolean }) {
       busy.current = true;
       setRefreshing(true);
       move(HOLD, true);
-      void queryClient.refetchQueries({ type: 'active' }).finally(() => {
+      void Promise.all([
+        queryClient.refetchQueries({ type: 'active', predicate: canChange }),
+        new Promise((resolve) => setTimeout(resolve, MIN_REFRESH_MS)),
+      ]).finally(() => {
         busy.current = false;
         setRefreshing(false);
         setProgress(0);

@@ -89,7 +89,7 @@ function Shell() {
         <OfflineBanner />
         <MobileHeader />
         <div className="relative flex min-h-0 flex-1 flex-col">
-          <PullToRefresh enabled={mobile && PULL_SECTIONS.has(section)} />
+          <PullToRefresh enabled={mobile} />
           <QGPageTransition
             pageKey={pageKey}
             pathname={pathname}
@@ -121,9 +121,6 @@ function Shell() {
     </div>
   );
 }
-
-/** Sections with pull to refresh on phones: Oggi, Diario, Calendario. */
-const PULL_SECTIONS = new Set(['', 'diario', 'calendario']);
 
 function Logo({ compact = false }: { compact?: boolean }) {
   return (

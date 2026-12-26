@@ -345,6 +345,7 @@ export function ZoomSurface({
   return (
     <div
       ref={host}
+      data-no-pull
       className="relative size-full touch-none overflow-hidden select-none"
       onPointerDownCapture={onPointerDown}
       onPointerMoveCapture={onPointerMove}
