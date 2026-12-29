@@ -360,9 +360,11 @@ function BottomNav() {
               onClick={reloadOnReselect(to)}
               className={({ isActive }) => itemClass(isActive)}
             >
-              <Icon className="size-5" aria-hidden />
+              <span className="qg-tile contents">
+                <Icon className="size-5" aria-hidden />
+              </span>
               {to === '/ripasso' && <ReviewBadge className={CORNER} />}
-              {label}
+              <span className="qg-dock-label">{label}</span>
             </NavLink>
           </li>
         ))}
@@ -376,9 +378,11 @@ function BottomNav() {
               setMoreOpen(true);
             }}
           >
-            <LayoutGrid className="size-5" aria-hidden />
+            <span className="qg-tile contents">
+              <LayoutGrid className="size-5" aria-hidden />
+            </span>
             {!order.includes('/ripasso') && <ReviewBadge className={CORNER} />}
-            Altro
+            <span className="qg-dock-label">Altro</span>
           </button>
         </li>
       </ul>
@@ -388,7 +392,7 @@ function BottomNav() {
 }
 
 /** On the shoulder of a tab's icon. */
-const CORNER = 'absolute top-1 left-[calc(50%+0.25rem)]';
+const CORNER = 'qg-dock-badge absolute top-1 left-[calc(50%+0.25rem)]';
 
 const SHEET_ROW =
   'flex min-h-12 w-full items-center gap-3 px-4 text-left focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset';

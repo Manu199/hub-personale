@@ -217,7 +217,7 @@ export function QGSheetItem({
         aria-current={current ? 'page' : undefined}
         onClick={onSelect}
       >
-        {icon}
+        <span className="qg-tile contents">{icon}</span>
         <span>{label}</span>
       </Link>
     </m.li>

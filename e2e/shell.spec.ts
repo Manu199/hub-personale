@@ -95,6 +95,10 @@ test('the «Clear Glass» style: before React too, floating bars, nothing wider 
     // The dock floats: air on every side.
     const dock = await page.locator('.qg-dock').boundingBox();
     expect(dock?.x ?? 0).toBeGreaterThan(5);
+    // Icons only, still announced by name; the circle is not on the <svg>, or Safari cuts it.
+    const diary = page.locator('.qg-dock').getByRole('link', { name: 'Diario' });
+    expect((await diary.locator('.qg-dock-label').boundingBox())?.width).toBeLessThanOrEqual(1);
+    await expect(diary.locator('svg')).toHaveCSS('border-top-left-radius', '0px');
   }
   await page.getByRole('radio', { name: /Classico/ }).click();
   await expect(page.locator('html')).not.toHaveAttribute('data-style', 'glass');
