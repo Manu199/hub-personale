@@ -121,7 +121,16 @@ describe('work hours', () => {
       minutes: 210,
     });
     expect(month.days[0]).toEqual({ date: '2026-11-01', start: null, end: null, minutes: null });
-    expect(month.totals.map((total) => total.label)).toEqual(['Paga oraria', 'Ore mese', 'Netto']);
+    expect(month.totals.map((total) => total.cell)).toEqual([
+      'G16',
+      'G18',
+      'G19',
+      'G20',
+      'G21',
+      'G23',
+    ]);
+    // 27.5 hours × 10.154, and 80% of it: not the 1,305 € of the whole month.
+    expect(month.pay).toEqual({ grossCents: 27924, netCents: 22339 });
     expect(sheet.requests.at(-1)).toEqual({
       azione: 'riepilogo',
       segreto: FAKE_WORK_HOURS.secret,

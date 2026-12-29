@@ -22,8 +22,10 @@ function workMonth(overrides: Partial<WorkMonth> = {}): WorkMonth {
     daysWorked: 2,
     totals: [
       { cell: 'G18', label: 'Ore mese', value: '11:30' },
+      { cell: 'G20', label: 'Lordo del mese (€)', value: '€ 1.765,38' },
       { cell: 'G24', label: 'Netto', value: '1.044,00 €' },
     ],
+    pay: { grossCents: 11735, netCents: 9388 },
     sheetUrl: 'https://docs.google.com/spreadsheets/d/abc/edit',
     fetchedAt: '2026-12-05T10:00:00.000Z',
     stale: false,
@@ -42,12 +44,17 @@ describe('work page', () => {
   });
 
   it('shows the month of the sheet and refreshes it on request', async () => {
+    let hoursAdded = false;
     const fetchMock = loggedInApi({
       'GET /api/work/status': status(),
       [`GET /api/work/months/${month}`]: (_init, url) =>
         jsonResponse(
-          url.searchParams.get('refresh') === '1'
-            ? workMonth({ totalMinutes: 1170, daysWorked: 3 })
+          url.searchParams.get('refresh') === '1' && hoursAdded
+            ? workMonth({
+                totalMinutes: 1170,
+                daysWorked: 3,
+                pay: { grossCents: 19899, netCents: 15919 },
+              })
             : workMonth(),
         ),
       'GET /api/work/summary': jsonResponse({}),
@@ -60,6 +67,10 @@ describe('work page', () => {
     expect(within(table).getByText('7:00–10:30')).toBeInTheDocument();
     expect(within(table).getByText('3:30')).toBeInTheDocument();
     expect(screen.getByText('Netto')).toBeInTheDocument();
+    // The pay follows the hours; the sheet's whole-month gross is left out while the month goes on.
+    expect(screen.getByText(/117,35/)).toBeInTheDocument();
+    expect(screen.getByText(/93,88/)).toBeInTheDocument();
+    expect(screen.queryByText('Lordo del mese (€)')).not.toBeInTheDocument();
     expect(screen.getByText('1.044,00 €')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Apri il foglio/ })).toHaveAttribute(
       'href',
@@ -67,13 +78,32 @@ describe('work page', () => {
     );
     expect(screen.getByRole('button', { name: 'Mese successivo' })).toBeDisabled();
 
+    hoursAdded = true;
     await userEvent.click(screen.getByRole('button', { name: /Aggiorna/ }));
     expect(await screen.findByText('19:30 h')).toBeInTheDocument();
+    expect(screen.getByText(/198,99/)).toBeInTheDocument();
     expect(
       fetchMock.mock.calls.some(
         ([input]) => typeof input === 'string' && input.includes('refresh=1'),
       ),
     ).toBe(true);
+  });
+
+  it('reads the hours just added on its own when the page opens', async () => {
+    loggedInApi({
+      'GET /api/work/status': status(),
+      [`GET /api/work/months/${month}`]: (_init, url) =>
+        jsonResponse(
+          url.searchParams.get('refresh') === '1'
+            ? workMonth({ totalMinutes: 1170, pay: { grossCents: 19899, netCents: null } })
+            : workMonth(),
+        ),
+      'GET /api/work/summary': jsonResponse({}),
+    });
+    renderRoute('/lavoro');
+    expect(await screen.findByText('19:30 h')).toBeInTheDocument();
+    expect(screen.getByText(/198,99/)).toBeInTheDocument();
+    expect(screen.queryByText('Netto stimato')).not.toBeInTheDocument();
   });
 
   it('says when a month has no sheet yet and when Google is down', async () => {

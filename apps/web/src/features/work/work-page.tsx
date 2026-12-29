@@ -2,7 +2,7 @@ import { CardsSkeleton } from '@/components/skeletons';
 import { ChevronLeft, ChevronRight, ExternalLink, RotateCcw, Settings2 } from 'lucide-react';
 import { useSearchParams } from 'react-router';
 import { toast } from 'sonner';
-import { formatWorkMinutes, type WorkMonth } from '@qg/shared';
+import { formatEuro, formatWorkMinutes, type WorkMonth } from '@qg/shared';
 import { QueryState } from '@/components/query-state';
 import { Sensitive } from '@/components/sensitive';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -10,9 +10,10 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { isMonth, monthLabel, shiftMonth } from '@/features/expenses/months';
 import { errorMessage } from '@/lib/api';
+import { cn } from '@/lib/utils';
 import { formatCalendarDate, formatTime } from '@/lib/format';
 import { romeToday } from '@/lib/rome-time';
-import { useRefreshWorkMonth, useWorkMonth, useWorkStatus } from './api';
+import { useFollowWorkMonth, useRefreshWorkMonth, useWorkMonth, useWorkStatus } from './api';
 import { QGEmpty, QGSaving } from '@/components/qg-motion';
 
 /** Every day of the month, so the chart keeps its scale while the sheet is still being filled. */
@@ -34,6 +35,7 @@ export function WorkPage() {
   const status = useWorkStatus();
   const configured = status.data?.configured === true;
   const data = useWorkMonth(month, configured);
+  useFollowWorkMonth(month, configured && month === thisMonth && data.isSuccess);
   const { refresh, refreshing } = useRefreshWorkMonth(month);
   const firstYear = status.data?.years[0];
   const goTo = (target: string) => {
@@ -105,7 +107,7 @@ export function WorkPage() {
             label="le ore di lavoro"
             skeleton={<CardsSkeleton cards={2} lines={3} />}
           >
-            {(work) => <MonthView work={work} />}
+            {(work) => <MonthView work={work} current={month === thisMonth} />}
           </QueryState>
         </>
       )}
@@ -128,7 +130,10 @@ function NotConfigured() {
   );
 }
 
-function MonthView({ work }: { work: WorkMonth }) {
+/** The sheet's gross and net of the whole month: a forecast while the month is still going. */
+const WHOLE_MONTH_CELLS = new Set(['G20', 'G23']);
+
+function MonthView({ work, current }: { work: WorkMonth; current: boolean }) {
   if (!work.exists) {
     return (
       <QGEmpty className="rounded-xl border border-dashed px-4 py-10 text-center text-sm text-muted-foreground">
@@ -139,6 +144,10 @@ function MonthView({ work }: { work: WorkMonth }) {
     );
   }
   const worked = work.days.filter((day) => day.minutes !== null && day.minutes > 0);
+  const totals =
+    current && work.pay
+      ? work.totals.filter((total) => !WHOLE_MONTH_CELLS.has(total.cell))
+      : work.totals;
   const max = Math.max(60, ...work.days.map((day) => day.minutes ?? 0));
   return (
     <div className="space-y-4">
@@ -148,7 +157,7 @@ function MonthView({ work }: { work: WorkMonth }) {
           {formatCalendarDate(work.fetchedAt.slice(0, 10))}.
         </p>
       )}
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className={cn('grid gap-4 sm:grid-cols-2', work.pay && 'lg:grid-cols-3')}>
         <Card>
           <CardHeader>
             <CardTitle className="text-sm font-medium text-muted-foreground">
@@ -166,7 +175,37 @@ function MonthView({ work }: { work: WorkMonth }) {
             </p>
           </CardContent>
         </Card>
-        <Card>
+        {work.pay && (
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-sm font-medium text-muted-foreground">
+                Paga delle ore fatte
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <dl className="flex flex-wrap gap-x-8 gap-y-2">
+                <div>
+                  <dt className="text-sm text-muted-foreground">Lordo</dt>
+                  <dd className="text-2xl font-semibold qg-num">
+                    <Sensitive>{formatEuro(work.pay.grossCents)}</Sensitive>
+                  </dd>
+                </div>
+                {work.pay.netCents !== null && (
+                  <div>
+                    <dt className="text-sm text-muted-foreground">Netto stimato</dt>
+                    <dd className="text-2xl font-semibold qg-num">
+                      <Sensitive>{formatEuro(work.pay.netCents)}</Sensitive>
+                    </dd>
+                  </div>
+                )}
+              </dl>
+              <p className="mt-2 text-sm text-muted-foreground">
+                Senza ferie, malattia e festività pagate.
+              </p>
+            </CardContent>
+          </Card>
+        )}
+        <Card className={cn(work.pay && 'sm:col-span-2 lg:col-span-1')}>
           <CardHeader>
             <CardTitle className="text-sm font-medium text-muted-foreground">
               Ore per giorno
@@ -253,7 +292,7 @@ function MonthView({ work }: { work: WorkMonth }) {
             )}
           </CardContent>
         </Card>
-        {work.totals.length > 0 && (
+        {totals.length > 0 && (
           <Card>
             <CardHeader>
               <CardTitle className="text-base">
@@ -262,7 +301,7 @@ function MonthView({ work }: { work: WorkMonth }) {
             </CardHeader>
             <CardContent>
               <dl className="divide-y text-sm">
-                {work.totals.map((total) => (
+                {totals.map((total) => (
                   <div key={total.cell} className="flex justify-between gap-3 py-1.5">
                     <dt className="text-muted-foreground">{total.label}</dt>
                     <dd className="text-right font-medium qg-num">

@@ -4,7 +4,7 @@
 
 [Oggi](#oggi) · [Cattura rapida](#cattura-rapida) · [Diario](#diario) · [Calendario](#calendario-e-attività) ·
 [Abitudini](#abitudini) · [Ripasso](#ripasso) · [Drive](#drive) · [Libri](#libri) · [Musica](#musica) ·
-[Mercati](#mercati) · [Spese](#spese-e-wallet) · [Segnalibri](#segnalibri) · [Homelab](#homelab) ·
+[Mercati](#mercati) · [Spese](#spese-e-wallet) · [Lavoro](#lavoro) · [Segnalibri](#segnalibri) · [Homelab](#homelab) ·
 [Notifiche](#notifiche-e-riepilogo-del-mattino) · [Schermi](#profili-e-schermi) · [Scorciatoie](#scorciatoie)
 
 Alcune sezioni hanno bisogno di un servizio esterno: vedi [Collegare i servizi](servizi.md).
@@ -122,6 +122,12 @@ Sono dati informativi, non consulenza finanziaria.
 
 Importi all'italiana (`12,50`), categorie libere, riepilogo del mese e confronto con quello prima. Con un
 token di BudgetBakers la scheda **Wallet** mostra anche saldi e movimenti.
+
+## Lavoro
+
+Le ore del foglio «Work hours», mese per mese. **Paga delle ore fatte** mostra lordo e netto stimato delle sole
+ore lavorate finora, con straordinari e maggiorazioni: a pagina aperta si aggiorna da sola ogni minuto. Ferie,
+malattia e festività pagate non sono comprese.
 
 ## Segnalibri
 

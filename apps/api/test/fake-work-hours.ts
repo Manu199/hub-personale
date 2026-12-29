@@ -94,7 +94,10 @@ export class FakeWorkHours {
       totali: [
         { cella: 'G16', etichetta: 'Paga oraria', valore: '10,154' },
         { cella: 'G18', etichetta: 'Ore mese', valore: total },
-        { cella: 'G24', etichetta: 'Netto', valore: '1.044,00 €' },
+        { cella: 'G19', etichetta: 'Ore straordinarie', valore: '0,00' },
+        { cella: 'G20', etichetta: 'Lordo del mese (€)', valore: '€ 1.305,00' },
+        { cella: 'G21', etichetta: 'Straordinari e maggiorazioni (€)', valore: '€ 0,00' },
+        { cella: 'G23', etichetta: 'Netto stimato (€)', valore: '€ 1.044,00' },
       ],
     });
   }) as typeof fetch;

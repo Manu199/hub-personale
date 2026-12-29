@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { addDays, type WorkMonth, type WorkStatus, type WorkSummary } from '@qg/shared';
+import { addDays, workPay, type WorkMonth, type WorkStatus, type WorkSummary } from '@qg/shared';
 import type { DatabaseHandle } from '../../db/client';
 import { WorkHoursError, type WorkHoursClient } from '../../integrations/work-hours/client';
 import { AppError } from '../../lib/errors';
@@ -111,13 +111,15 @@ export class WorkService {
   ): WorkMonth {
     const worked = saved.days.filter((day) => day.minutes !== null && day.minutes > 0);
     const sum = worked.reduce((total, day) => total + (day.minutes ?? 0), 0);
+    const totalMinutes = saved.monthMinutes ?? sum;
     return {
       month,
       exists: saved.exists,
       days: saved.days,
-      totalMinutes: saved.monthMinutes ?? sum,
+      totalMinutes,
       daysWorked: worked.length,
       totals: saved.totals,
+      pay: workPay({ month, totalMinutes, days: saved.days, totals: saved.totals }),
       sheetUrl: client.sheetUrl(Number(month.slice(0, 4))) ?? '',
       fetchedAt: new Date(saved.fetchedAt).toISOString(),
       stale,

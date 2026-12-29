@@ -38,6 +38,8 @@ export const workMonthSchema = z.object({
   totalMinutes: z.number().int(),
   daysWorked: z.number().int(),
   totals: z.array(workTotalSchema),
+  /** Pay of the hours worked so far, in cents; null when the sheet has no hourly pay. */
+  pay: z.object({ grossCents: z.number().int(), netCents: z.number().int().nullable() }).nullable(),
   /** Link to the year's Google document. */
   sheetUrl: z.string(),
   fetchedAt: z.iso.datetime(),

@@ -1,4 +1,4 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { workMonthSchema, workStatusSchema, workSummarySchema } from '@qg/shared';
 import { apiRequest } from '@/lib/api';
@@ -39,6 +39,29 @@ export function useWorkMonth(month: string, enabled: boolean) {
   });
 }
 
+async function readFreshMonth(queryClient: QueryClient, month: string) {
+  const fresh = await apiRequest(`/api/work/months/${month}?refresh=1`, workMonthSchema);
+  queryClient.setQueryData(workKeys.month(month), fresh);
+  await queryClient.invalidateQueries({ queryKey: workKeys.summary() });
+  return fresh;
+}
+
+/**
+ * While the page is open the current month is read from the sheet at once and then every minute, so
+ * the hours just added (and their pay) show up on their own. A failure leaves the copy on screen.
+ */
+export function useFollowWorkMonth(month: string, enabled: boolean) {
+  const queryClient = useQueryClient();
+  useQuery({
+    queryKey: [...workKeys.all, 'follow', month],
+    queryFn: async () => (await readFreshMonth(queryClient, month)).fetchedAt,
+    enabled,
+    staleTime: 30_000,
+    refetchInterval: 60_000,
+    retry: false,
+  });
+}
+
 /** «Aggiorna»: asks Google now instead of using the copy saved by the server. */
 export function useRefreshWorkMonth(month: string) {
   const queryClient = useQueryClient();
@@ -46,9 +69,7 @@ export function useRefreshWorkMonth(month: string) {
   const refresh = async () => {
     setRefreshing(true);
     try {
-      const fresh = await apiRequest(`/api/work/months/${month}?refresh=1`, workMonthSchema);
-      queryClient.setQueryData(workKeys.month(month), fresh);
-      await queryClient.invalidateQueries({ queryKey: workKeys.summary() });
+      await readFreshMonth(queryClient, month);
     } finally {
       setRefreshing(false);
     }
