@@ -188,6 +188,11 @@ function WidgetList({
               <Label htmlFor={id} className="font-normal">
                 {label}
               </Label>
+              {forScreen && (widget.id === 'week' || widget.id === 'needs') && (
+                <p className="text-xs text-muted-foreground">
+                  Dal link riassume solo i riquadri accesi
+                </p>
+              )}
               {forScreen && !SCREEN_WIDGET_IDS.includes(widget.id) && (
                 <p className="text-xs text-muted-foreground">Non si vede dal link</p>
               )}

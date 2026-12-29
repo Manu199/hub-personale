@@ -50,6 +50,7 @@ const line = (text: string, extra: Partial<ScreenLine> = {}): ScreenLine => ({
   value: null,
   tone: 'normal',
   detail: null,
+  status: null,
   ...extra,
 });
 const nothing = (text: string) => [line(text, { tone: 'muted' })];
@@ -81,13 +82,17 @@ export class ScreenService {
     const home = this.deps.home.home('');
     const [weather, ...cards] = await Promise.all([
       ids.includes('weather') ? this.deps.weather.home().catch(() => null) : null,
-      ...ids.filter((id) => id !== 'weather').map((id) => this.card(id, home)),
+      ...ids.filter((id) => id !== 'weather').map((id) => this.card(id, home, ids)),
     ]);
     return { weather, cards: cards.filter((card) => card !== null) };
   }
 
-  private async card(id: HomeWidgetId, home: HomeData): Promise<ScreenCard | null> {
-    const content = await this.content(id, home).catch(() => ({
+  private async card(
+    id: HomeWidgetId,
+    home: HomeData,
+    chosen: readonly HomeWidgetId[],
+  ): Promise<ScreenCard | null> {
+    const content = await this.content(id, home, chosen).catch(() => ({
       title: TITLES[id] ?? '',
       lines: nothing('Non disponibile in questo momento.'),
     }));
@@ -101,10 +106,15 @@ export class ScreenService {
   private async content(
     id: HomeWidgetId,
     home: HomeData,
+    chosen: readonly HomeWidgetId[],
   ): Promise<{ title: string; lines: ScreenLine[] } | null> {
     const title = TITLES[id];
     if (title === undefined) return null;
     switch (id) {
+      case 'week':
+        return this.week(title, home, chosen);
+      case 'needs':
+        return this.needs(title, home, chosen);
       case 'agenda':
         return { title, lines: this.agenda(home) };
       case 'tasks': {
@@ -220,6 +230,44 @@ export class ScreenService {
     }
   }
 
+  /**
+   * This and `needs` gather what other boxes tell: only the ones chosen for this screen count, so
+   * neither shows money, hours or to-dos that the owner left out. Without any, no box.
+   */
+  private async week(title: string, home: HomeData, chosen: readonly HomeWidgetId[]) {
+    const lines: ScreenLine[] = [];
+    if (chosen.includes('work') && this.deps.work.status().configured) {
+      const work = await this.deps.work.summary().catch(() => null);
+      if (work) {
+        lines.push(line('Ore di lavoro', { value: `${formatWorkMinutes(work.week.minutes)} h` }));
+      }
+    }
+    if (chosen.includes('expenses')) {
+      lines.push(line('Spese', { value: formatEuro(home.week.expensesCents) }));
+    }
+    if (chosen.includes('tasks')) {
+      lines.push(line('Attività completate', { value: String(home.week.tasksDone) }));
+    }
+    return lines.length > 0 ? { title, lines } : null;
+  }
+
+  private needs(title: string, home: HomeData, chosen: readonly HomeWidgetId[]) {
+    if (!(['homelab', 'tasks', 'review'] as const).some((id) => chosen.includes(id))) return null;
+    const { total } = home.review;
+    const lines = [
+      ...(chosen.includes('homelab')
+        ? home.homelab.down.map((name) => line(name, { label: 'Non risponde', status: 'down' }))
+        : []),
+      ...(chosen.includes('tasks')
+        ? home.tasks.overdue.map((task) => line(task.title, { label: 'Scaduta', tone: 'bad' }))
+        : []),
+      ...(chosen.includes('review') && total > 0
+        ? [line(total === 1 ? '1 scheda da ripassare' : `${String(total)} schede da ripassare`)]
+        : []),
+    ];
+    return { title, lines: lines.length > 0 ? lines : nothing('Tutto a posto.') };
+  }
+
   /** Today's events still to come and tomorrow's, with the school register's ones. */
   private agenda(home: HomeData): ScreenLine[] {
     const now = this.deps.now();
@@ -261,12 +309,15 @@ export class ScreenService {
 
 const SERVICE_ORDER: Record<Service['status'], number> = { down: 0, unknown: 1, up: 2 };
 const SERVICE_LINES: Record<Service['status'], Partial<ScreenLine>> = {
-  down: { value: 'fermo', tone: 'bad' },
-  unknown: { value: 'da controllare', tone: 'muted' },
-  up: { value: 'attivo', tone: 'good' },
+  down: { value: 'fermo', tone: 'bad', status: 'down' },
+  unknown: { value: 'da controllare', tone: 'muted', status: 'unknown' },
+  // The green dot says it.
+  up: { status: 'up' },
 };
 
 const TITLES: Partial<Record<HomeWidgetId, string>> = {
+  week: 'La tua settimana',
+  needs: 'Tocca a te',
   agenda: 'Impegni',
   tasks: 'To-do',
   habits: 'Abitudini',

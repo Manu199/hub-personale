@@ -8,6 +8,9 @@ import {
 } from '@qg/shared';
 import { CSRF, createTestApp, login, type TestContext } from './helpers';
 
+/** What a line has when nothing else is said. */
+const PLAIN = { label: null, value: null, tone: 'normal', detail: null, status: null };
+
 const contexts: TestContext[] = [];
 afterEach(async () => {
   for (const ctx of contexts.splice(0)) await ctx.close();
@@ -82,10 +85,10 @@ describe('screen link', () => {
       expect(ids).not.toContain(hidden);
     }
     expect(data.cards.find((card) => card.id === 'agenda')?.lines).toEqual([
-      { label: 'Oggi 18:00', text: 'Palestra', value: null, tone: 'normal', detail: null },
+      { ...PLAIN, label: 'Oggi 18:00', text: 'Palestra' },
     ]);
     expect(data.cards.find((card) => card.id === 'tasks')?.lines).toEqual([
-      { label: 'Domani', text: 'Comprare il latte', value: null, tone: 'muted', detail: null },
+      { ...PLAIN, label: 'Domani', text: 'Comprare il latte', tone: 'muted' },
     ]);
 
     const curiosities = data.cards.find((card) => card.id === 'curiosities')?.lines ?? [];
@@ -103,6 +106,44 @@ describe('screen link', () => {
     expect(chosen.weather).toBeNull();
     expect(chosen.cards.map((card) => card.id)).toEqual(['expenses']);
     expect(chosen.cards[0]?.lines[0]?.value).toMatch(/4,50/);
+  });
+
+  it('sums up the week and what waits, only from the boxes the screen shows', async () => {
+    const { ctx, call, screen, create } = await setup();
+    await call('POST', '/api/home/capture', { text: 't: oggi Pagare la bolletta' });
+    await call('POST', '/api/home/capture', { text: 's: 4,50 caffè' });
+    await call('POST', '/api/homelab/services', { name: 'File', url: 'https://file.lan' });
+    ctx.checker.set('https://file.lan', { ok: false, error: 'HTTP 503' });
+    await ctx.app.qg.homelab.checkAll();
+    await ctx.app.qg.homelab.checkAll();
+    ctx.clock.current += 86_400_000;
+    const profile = await create('TV');
+    const { secret } = homeProfileLinkSchema.parse(
+      (await call('POST', `/api/home/profiles/${profile.id}/link`)).json(),
+    );
+    const cards = async (...shown: HomeWidgetId[]) => {
+      const widgets = profile.widgets.map(({ id }) => ({ id, visible: shown.includes(id) }));
+      await call('PATCH', `/api/home/profiles/${profile.id}`, { widgets });
+      return screenSchema.parse((await screen(secret)).json()).cards;
+    };
+    const lines = async (id: HomeWidgetId, ...others: HomeWidgetId[]) =>
+      (await cards(id, ...others)).find((card) => card.id === id)?.lines;
+
+    expect(await lines('needs', 'tasks', 'homelab')).toEqual([
+      { ...PLAIN, label: 'Non risponde', text: 'File', status: 'down' },
+      { ...PLAIN, label: 'Scaduta', text: 'Pagare la bolletta', tone: 'bad' },
+    ]);
+    expect(await lines('needs', 'review')).toEqual([
+      { ...PLAIN, text: 'Tutto a posto.', tone: 'muted' },
+    ]);
+    expect((await lines('week', 'tasks'))?.map((item) => item.text)).toEqual([
+      'Attività completate',
+    ]);
+    expect((await lines('week', 'expenses'))?.[0]?.value).toMatch(/4,50/);
+    // Nothing to sum up: a screen made only for the curiosities stays so.
+    expect((await cards('week', 'needs', 'curiosities')).map((card) => card.id)).toEqual([
+      'curiosities',
+    ]);
   });
 
   it('lists every service with its state, the stopped ones first', async () => {
@@ -128,8 +169,8 @@ describe('screen link', () => {
       id: 'homelab',
       title: 'Homelab · 1/2 attivi',
       lines: [
-        { label: null, text: 'File', value: 'fermo', tone: 'bad', detail: null },
-        { label: null, text: 'Musica', value: 'attivo', tone: 'good', detail: null },
+        { ...PLAIN, text: 'File', value: 'fermo', tone: 'bad', status: 'down' },
+        { ...PLAIN, text: 'Musica', status: 'up' },
       ],
       more: 0,
     });

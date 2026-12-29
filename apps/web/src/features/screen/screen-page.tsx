@@ -7,8 +7,7 @@ import {
   type ScreenCard,
   type ScreenLine,
 } from '@qg/shared';
-import { QGMark } from '@/components/qg-logo';
-import { QGSplash } from '@/components/qg-motion';
+import { QGAnimatedMark, QGServiceDot, QGSplash } from '@/components/qg-motion';
 import { temperature, weatherIcon } from '@/features/weather/icons';
 import { ApiError, apiRequest, errorMessage } from '@/lib/api';
 import { formatLongDate, formatTime } from '@/lib/format';
@@ -83,7 +82,8 @@ export function ScreenPage() {
           query.data && <Cards cards={query.data.cards} />
         )}
         <footer className="flex items-center gap-3 text-sm text-muted-foreground">
-          <QGMark size={20} />
+          {/* The loader of the app, playing on: it also shows that the screen is alive. */}
+          <QGAnimatedMark variant="loader" className="h-10 w-auto" />
           {query.isError && !invalid && 'Senza collegamento: riprovo da solo.'}
         </footer>
       </div>
@@ -175,7 +175,13 @@ const TONES: Record<ScreenLine['tone'], string> = {
 function Line({ item }: { item: ScreenLine }) {
   return (
     <li className="flex items-baseline justify-between gap-4">
-      <div className="min-w-0">
+      {item.status !== null && (
+        <span className="self-center">
+          <QGServiceDot status={item.status} className="size-3" />
+          {item.status === 'up' && <span className="sr-only">Attivo</span>}
+        </span>
+      )}
+      <div className="min-w-0 flex-1">
         <p className={cn('truncate text-lg', item.value === null && TONES[item.tone])}>
           {item.text}
         </p>

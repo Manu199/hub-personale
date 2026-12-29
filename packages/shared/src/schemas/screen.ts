@@ -1,8 +1,11 @@
 import { z } from 'zod';
 import { HOME_WIDGET_IDS, homeWeatherSchema, type HomeWidgetId } from './home';
+import { SERVICE_STATUSES } from './homelab';
 
 /** Boxes a screen link can show. Never the diary, whatever the profile says. */
 export const SCREEN_WIDGET_IDS: readonly HomeWidgetId[] = [
+  'week',
+  'needs',
   'weather',
   'agenda',
   'tasks',
@@ -30,6 +33,8 @@ export const screenLineSchema = z.object({
   tone: z.enum(['normal', 'good', 'bad', 'muted']),
   /** Only for curiosities: the explanation or the example, for the phone's widget. */
   detail: z.string().nullable(),
+  /** Only for services: drawn as a dot. */
+  status: z.enum(SERVICE_STATUSES).nullable(),
 });
 export type ScreenLine = z.infer<typeof screenLineSchema>;
 

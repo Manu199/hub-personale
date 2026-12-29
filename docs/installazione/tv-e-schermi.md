@@ -9,6 +9,10 @@ Funziona su tutto ciò che ha un browser aggiornato. È una schermata da guardar
 In QG: **Impostazioni → Home** → **Nuovo profilo** → scegli i riquadri → **Crea il link**. Copialo
 subito: compare una volta sola. Chi lo possiede vede quei riquadri, quindi non condividerlo.
 
+«La tua settimana» e «Tocca a te» riassumono solo i riquadri accesi in quel profilo: ore e spese restano fuori
+finché non accendi anche quelli. I servizi del homelab hanno un pallino: verde attivo, rosso fermo, grigio da
+controllare.
+
 ## 2. Aprilo sullo schermo
 
 - **Smart TV con browser** (Samsung, LG…): apri il browser della TV, scrivi il link per intero e

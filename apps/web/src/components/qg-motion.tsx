@@ -286,13 +286,20 @@ export function QGLive({ live }: { live: boolean }) {
 }
 
 /** 17 again, for a service: it pulses while it answers, red and still when it does not, else grey. */
-export function QGServiceDot({ status }: { status: Service['status'] }) {
+export function QGServiceDot({
+  status,
+  className,
+}: {
+  status: Service['status'];
+  className?: string;
+}) {
   return (
     <span
       className={cn(
         'qg-live shrink-0',
         status !== 'up' && 'is-delayed',
         status === 'down' && 'bg-destructive',
+        className,
       )}
       aria-hidden
     />
