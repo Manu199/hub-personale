@@ -48,6 +48,8 @@ import {
 } from './widgets';
 import { CuriositiesWidget } from './curiosities-widget';
 import { MonthWidget } from './month-widget';
+import { NeedsWidget } from './needs-widget';
+import { WeekWidget } from './week-widget';
 import { TodayHighlights } from './today-highlights';
 import { QGEmpty, QGSwapText } from '@/components/qg-motion';
 
@@ -181,6 +183,8 @@ function Widgets({ home }: { home: HomeData }) {
     );
   }
   const render: Record<HomeWidgetId, () => React.ReactNode> = {
+    week: () => <WeekWidget home={home} />,
+    needs: () => <NeedsWidget home={home} />,
     capture: () => <CaptureWidget home={home} />,
     weather: () => <WeatherWidget />,
     agenda: () => <AgendaWidget home={home} />,
@@ -312,7 +316,11 @@ function SortableWidget({
     <StaggerItem
       index={index}
       // The cards fill their cell; capture and "one year ago" take the whole row.
-      className={cn('grid', WIDE_WIDGETS.has(id) && 'md:col-span-2 @5xl:col-span-3')}
+      className={cn(
+        'grid',
+        WIDE_WIDGETS.has(id) && 'md:col-span-2 @5xl:col-span-3',
+        id === 'needs' && '@5xl:col-span-2',
+      )}
     >
       {/* Three layers, each with its own transform: entrance, shift while dragging, wiggle. No
           iOS callout or text selection on a long press: it picks the card up instead. */}

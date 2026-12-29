@@ -174,10 +174,12 @@ describe('expenses', () => {
     expect(month.previousTotalCents).toBe(5800);
     expect(month.expenses[0]).toMatchObject({ category: 'Cibo', note: 'caffè' });
     expect(month.byCategory).toEqual([
-      { category: 'Trasporti', totalCents: 3200, count: 1 },
-      { category: 'Palestra', totalCents: 1000, count: 1 },
-      { category: 'Cibo', totalCents: 450, count: 1 },
+      { category: 'Trasporti', totalCents: 3200, previousCents: 0, count: 1 },
+      { category: 'Palestra', totalCents: 1000, previousCents: 0, count: 1 },
+      // While the month is going it is compared with 1-2 November only.
+      { category: 'Cibo', totalCents: 450, previousCents: 800, count: 1 },
     ]);
+    expect(month.previousPeriodCents).toBe(800);
     expect(month.trend).toHaveLength(6);
     expect(month.trend.at(-2)).toEqual({ month: '2026-11', totalCents: 5800 });
     expect(month.categories).toContain('Palestra');
@@ -185,11 +187,30 @@ describe('expenses', () => {
     // The Home compares with the same days of last month (1-2 November).
     const home = homeSchema.parse((await call('GET', '/api/home')).json());
     expect(home.expenses).toMatchObject({ totalCents: 4650, previousTotalCents: 800 });
+    expect(home.expenses.byCategory.at(-1)).toEqual({
+      category: 'Cibo',
+      totalCents: 450,
+      previousCents: 800,
+    });
+    // Monday 30 November to Wednesday 2 December; nothing on 23-25 November.
+    expect(home.week).toEqual({ expensesCents: 4650, previousExpensesCents: 0, tasksDone: 0 });
 
     const november = expenseMonthSchema.parse(
       (await call('GET', '/api/expenses?month=2026-11')).json(),
     );
     expect(november.expenses).toHaveLength(2);
+    // A closed month is compared with the whole one before; a category gone stays in the list.
+    await add(700, 'Regali', '2026-10-31');
+    const closed = expenseMonthSchema.parse(
+      (await call('GET', '/api/expenses?month=2026-11')).json(),
+    );
+    expect(closed.previousPeriodCents).toBe(700);
+    expect(closed.byCategory).toContainEqual({
+      category: 'Regali',
+      totalCents: 0,
+      previousCents: 700,
+      count: 0,
+    });
     const removed = await call('DELETE', `/api/expenses/${String(november.expenses[0]?.id)}`);
     expect(removed.statusCode).toBe(200);
   });

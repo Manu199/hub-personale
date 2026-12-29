@@ -33,7 +33,8 @@ const EXPENSES: ExpenseMonth = {
   ],
   totalCents: 4250,
   previousTotalCents: 0,
-  byCategory: [{ category: 'Cibo', totalCents: 4250, count: 1 }],
+  previousPeriodCents: 0,
+  byCategory: [{ category: 'Cibo', totalCents: 4250, previousCents: 0, count: 1 }],
   trend: [{ month: today.slice(0, 7), totalCents: 4250 }],
   categories: ['Cibo'],
 };

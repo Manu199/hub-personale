@@ -2,9 +2,15 @@ import { RowsSkeleton, TextSkeleton } from '@/components/skeletons';
 import {
   BookMarked,
   BriefcaseBusiness,
+  CalendarDays,
+  CloudSun,
   GraduationCap,
   History,
+  LineChart,
+  ListChecks,
   Lock,
+  PenLine,
+  Repeat,
   Send,
   Server,
   ServerCrash,
@@ -40,7 +46,10 @@ import { useWorkStatus, useWorkSummary } from '@/features/work/api';
 import { errorMessage } from '@/lib/api';
 import { CountUp } from '@/lib/count-up';
 import { formatCalendarDate, formatTime } from '@/lib/format';
-import { useLiveQuote } from '@/lib/live';
+import { useLiveMoves, useLiveQuote } from '@/lib/live';
+import { formatPercent } from '@/features/market/format';
+import { inMonth, monthName, shiftMonth } from '@/features/expenses/months';
+import { BarsLegend, DoubleBar, EuroDifference, PairBars, Story } from '@/components/story';
 import { romeToday } from '@/lib/rome-time';
 import { QGCollapse } from '@/components/qg-rows';
 import { QGFlame, QGRing } from '@/components/qg-progress';
@@ -106,7 +115,7 @@ export function CaptureWidget({ home }: { home: HomeData }) {
   };
 
   return (
-    <WidgetCard title="Cattura rapida">
+    <WidgetCard title="Cattura rapida" icon={PenLine}>
       <form onSubmit={submit} className="space-y-2">
         <div className="flex gap-2">
           <Input
@@ -147,7 +156,7 @@ export function CaptureWidget({ home }: { home: HomeData }) {
 export function WeatherWidget() {
   const weather = useWeather(true);
   return (
-    <WidgetCard title="Meteo" link={{ to: '/meteo', label: 'Dettagli' }}>
+    <WidgetCard title="Meteo" icon={CloudSun} link={{ to: '/meteo', label: 'Dettagli' }}>
       <QueryState query={weather} label="il meteo" skeleton={<TextSkeleton lines={4} />}>
         {({ places: [first, ...others] }) =>
           first ? (
@@ -308,7 +317,11 @@ function AgendaList({ items, empty }: { items: AgendaItem[]; empty: string }) {
 
 export function AgendaWidget({ home }: { home: HomeData }) {
   return (
-    <WidgetCard title="Impegni" link={{ to: `/calendario?data=${home.date}`, label: 'Calendario' }}>
+    <WidgetCard
+      title="Impegni"
+      icon={CalendarDays}
+      link={{ to: `/calendario?data=${home.date}`, label: 'Calendario' }}
+    >
       <div className="space-y-4">
         <section className="space-y-2">
           <h3 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
@@ -367,7 +380,7 @@ export function TasksWidget({ home }: { home: HomeData }) {
   const { overdue, today, tomorrow } = home.tasks;
   const nothing = overdue.length + today.length + tomorrow.length === 0;
   return (
-    <WidgetCard title="To-do" link={{ to: '/attivita', label: 'Attività' }}>
+    <WidgetCard title="To-do" icon={ListChecks} link={{ to: '/attivita', label: 'Attività' }}>
       {nothing ? (
         <Empty>Nessun to-do in scadenza: giornata libera.</Empty>
       ) : (
@@ -416,7 +429,7 @@ export function HabitsWidget({ home }: { home: HomeData }) {
     habit.frequency === 'weekly' ? habit.periodCount >= habit.target : habit.today.done,
   ).length;
   return (
-    <WidgetCard title="Abitudini" link={{ to: '/abitudini', label: 'Tutte' }}>
+    <WidgetCard title="Abitudini" icon={Repeat} link={{ to: '/abitudini', label: 'Tutte' }}>
       {home.habits.length === 0 ? (
         <Empty>
           Nessuna abitudine per oggi.{' '}
@@ -465,9 +478,8 @@ export function HabitsWidget({ home }: { home: HomeData }) {
 export function ReviewWidget({ home }: { home: HomeData }) {
   const { review } = home;
   return (
-    <WidgetCard title="Ripasso">
+    <WidgetCard title="Ripasso" icon={GraduationCap}>
       <div className="flex items-center gap-4">
-        <GraduationCap className="size-10 shrink-0 text-primary" aria-hidden />
         <div className="min-w-0 flex-1">
           {review.total === 0 ? (
             <p className="text-sm text-muted-foreground">Niente da ripassare oggi.</p>
@@ -521,20 +533,45 @@ function MarketRow({ item }: { item: WatchlistItem }) {
   );
 }
 
+/** «4 titoli su 6 salgono. Il migliore è ENI.MI (+2,10%).», with the live prices. */
+function MarketsStory({ items }: { items: WatchlistItem[] }) {
+  const day = useLiveMoves(items);
+  if (day.known === 0) return null;
+  return (
+    <Story>
+      <strong>
+        {day.up === 0
+          ? 'Nessun titolo'
+          : `${day.up === 1 ? '1 titolo' : `${String(day.up)} titoli`} su ${String(day.known)}`}
+      </strong>{' '}
+      {day.up > 1 ? 'salgono' : 'sale'}.
+      {day.best !== '' && (
+        <>
+          {' '}
+          Il migliore è <strong>{day.best}</strong> ({formatPercent(day.bestPercent)}).
+        </>
+      )}
+    </Story>
+  );
+}
+
 export function MarketsWidget() {
   const watchlist = useWatchlist();
   return (
-    <WidgetCard title="Mercati" link={{ to: '/mercati', label: 'Mercati' }}>
+    <WidgetCard title="Mercati" icon={LineChart} link={{ to: '/mercati', label: 'Mercati' }}>
       <QueryState query={watchlist} label="i mercati" skeleton={<RowsSkeleton boxed={false} />}>
         {(items) =>
           items.length === 0 ? (
             <Empty>La lista dei titoli è vuota.</Empty>
           ) : (
-            <ul className="space-y-1">
-              {items.slice(0, 6).map((item) => (
-                <MarketRow key={item.symbol} item={item} />
-              ))}
-            </ul>
+            <div className="space-y-3">
+              <MarketsStory items={items} />
+              <ul className="space-y-1">
+                {items.slice(0, 6).map((item) => (
+                  <MarketRow key={item.symbol} item={item} />
+                ))}
+              </ul>
+            </div>
           )
         }
       </QueryState>
@@ -546,7 +583,7 @@ export function MarketsWidget() {
 
 export function OnThisDayWidget({ home }: { home: HomeData }) {
   return (
-    <WidgetCard title="Un anno fa oggi">
+    <WidgetCard title="Un anno fa oggi" icon={History}>
       {home.onThisDay.length === 0 ? (
         <Empty>Nessuna voce scritta in questo giorno negli anni passati.</Empty>
       ) : (
@@ -592,35 +629,55 @@ export function OnThisDayWidget({ home }: { home: HomeData }) {
 
 // --- Expenses --------------------------------------------------------------------------------
 
-const monthFormat = new Intl.DateTimeFormat('it-IT', { month: 'long', timeZone: 'UTC' });
-
 export function ExpensesWidget({ home }: { home: HomeData }) {
-  const { totalCents, previousTotalCents, month } = home.expenses;
-  const monthName = monthFormat.format(new Date(`${month}-01T00:00:00Z`));
-  const difference = totalCents - previousTotalCents;
+  const { totalCents, previousTotalCents, month, byCategory } = home.expenses;
+  const before = monthName(shiftMonth(month, -1));
+  const top = byCategory[0];
   return (
-    <WidgetCard title="Spese del mese" link={{ to: '/spese', label: 'Spese' }}>
-      <div className="flex items-center gap-3">
-        <Wallet className="size-8 shrink-0 text-muted-foreground" aria-hidden />
-        <div>
-          <p className="text-2xl font-semibold qg-num">
-            <Sensitive>
-              <CountUp value={totalCents} format={(value) => formatEuro(Math.round(value))} />
-            </Sensitive>
-          </p>
-          <p className="text-sm text-muted-foreground">
-            {previousTotalCents === 0 && totalCents === 0 ? (
-              `Nessuna spesa a ${monthName}.`
-            ) : previousTotalCents === 0 ? (
-              `Spese di ${monthName} finora.`
-            ) : (
-              <>
-                <Sensitive>{`${difference > 0 ? '+' : difference < 0 ? '−' : ''}${formatEuro(Math.abs(difference))}`}</Sensitive>{' '}
-                sul mese scorso, stesso periodo.
-              </>
-            )}
-          </p>
-        </div>
+    <WidgetCard title="Spese del mese" icon={Wallet} link={{ to: '/spese', label: 'Spese' }}>
+      <div className="space-y-3">
+        <p className="text-2xl font-semibold qg-num">
+          <Sensitive>
+            <CountUp value={totalCents} format={(value) => formatEuro(Math.round(value))} />
+          </Sensitive>
+        </p>
+        <Story>
+          {previousTotalCents === 0 && totalCents === 0 ? (
+            `Nessuna spesa segnata a ${monthName(month)}.`
+          ) : (
+            <>
+              {inMonth(month)} finora
+              {previousTotalCents > 0 && (
+                <>
+                  , <EuroDifference cents={totalCents - previousTotalCents} than={before} /> negli
+                  stessi giorni
+                </>
+              )}
+              .
+              {top && top.totalCents > 0 && (
+                <>
+                  {' '}
+                  Soprattutto <strong>{top.category}</strong>.
+                </>
+              )}
+            </>
+          )}
+        </Story>
+        {byCategory.length > 0 && (
+          <>
+            <PairBars
+              label="Spese per categoria"
+              bars={byCategory.map((item) => ({
+                key: item.category,
+                label: item.category,
+                value: item.totalCents,
+                previous: item.previousCents,
+                text: `${item.category}: ${formatEuro(item.totalCents)}, prima ${formatEuro(item.previousCents)}`,
+              }))}
+            />
+            <BarsLegend now={monthName(month)} before={before} />
+          </>
+        )}
       </div>
     </WidgetCard>
   );
@@ -633,39 +690,51 @@ export function WalletWidget() {
   const configured = status.data?.configured === true;
   const summary = useWalletSummary(configured);
   return (
-    <WidgetCard title="Conti Wallet" link={{ to: '/spese?vista=wallet', label: 'Wallet' }}>
+    <WidgetCard
+      title="Conti Wallet"
+      icon={WalletCards}
+      link={{ to: '/spese?vista=wallet', label: 'Wallet' }}
+    >
       {status.data && !configured ? (
         <Empty>Wallet non è collegato.</Empty>
       ) : (
         <QueryState query={summary} label="i conti di Wallet" skeleton={<TextSkeleton />}>
           {(data) => {
-            const monthName = monthFormat.format(new Date(`${data.month}-01T00:00:00Z`));
-            const difference = data.expenseCents - data.previousToDateCents;
+            const before = monthName(shiftMonth(data.month, -1));
             return (
               <div className="space-y-3">
-                <div className="flex items-center gap-3">
-                  <WalletCards className="size-8 shrink-0 text-muted-foreground" aria-hidden />
-                  <div className="space-y-0.5">
-                    <p className="text-2xl font-semibold qg-num">
-                      <Sensitive>
-                        <CountUp
-                          value={data.totalEurCents}
-                          format={(value) => formatEuro(Math.round(value))}
-                        />
-                      </Sensitive>
-                    </p>
-                    <p className="text-sm text-muted-foreground">
-                      Uscite di {monthName} <Sensitive>{formatEuro(data.expenseCents)}</Sensitive>
-                      {data.previousToDateCents > 0 && (
-                        <>
-                          {' · '}
-                          <Sensitive>{`${difference > 0 ? '+' : difference < 0 ? '−' : ''}${formatEuro(Math.abs(difference))}`}</Sensitive>{' '}
-                          sul mese scorso
-                        </>
-                      )}
-                    </p>
-                  </div>
-                </div>
+                <p className="text-2xl font-semibold qg-num">
+                  <Sensitive>
+                    <CountUp
+                      value={data.totalEurCents}
+                      format={(value) => formatEuro(Math.round(value))}
+                    />
+                  </Sensitive>
+                </p>
+                <Story>
+                  {inMonth(data.month)} sono usciti{' '}
+                  <strong>
+                    <Sensitive>{formatEuro(data.expenseCents)}</Sensitive>
+                  </strong>
+                  {data.previousToDateCents > 0 && (
+                    <>
+                      ,{' '}
+                      <EuroDifference
+                        cents={data.expenseCents - data.previousToDateCents}
+                        than={before}
+                      />{' '}
+                      negli stessi giorni
+                    </>
+                  )}
+                  .
+                </Story>
+                {data.previousToDateCents > 0 && (
+                  <DoubleBar
+                    value={data.expenseCents}
+                    previous={data.previousToDateCents}
+                    max={Math.max(data.expenseCents, data.previousToDateCents)}
+                  />
+                )}
                 <ul className="space-y-1 text-sm" aria-label="Saldi dei conti">
                   {data.accounts.slice(0, 4).map((account) => (
                     <li key={account.id} className="flex justify-between gap-2">
@@ -696,61 +765,77 @@ export function WalletWidget() {
 
 // --- Work hours ------------------------------------------------------------------------------
 
+const WEEKDAYS = ['lun', 'mar', 'mer', 'gio', 'ven', 'sab', 'dom'];
+
 export function WorkWidget() {
   const status = useWorkStatus();
   const configured = status.data?.configured === true;
   const summary = useWorkSummary(configured);
   return (
-    <WidgetCard title="Ore di lavoro" link={{ to: '/lavoro', label: 'Lavoro' }}>
+    <WidgetCard
+      title="Ore di lavoro"
+      icon={BriefcaseBusiness}
+      link={{ to: '/lavoro', label: 'Lavoro' }}
+    >
       {status.data && !configured ? (
         <Empty>Il foglio delle ore non è collegato.</Empty>
       ) : (
         <QueryState query={summary} label="le ore di lavoro" skeleton={<TextSkeleton />}>
           {(data) => {
-            const monthName = monthFormat.format(new Date(`${data.month}-01T00:00:00Z`));
+            const { week } = data;
             const difference =
-              data.previousToDateMinutes === null
+              week.previousToDateMinutes === null
                 ? null
-                : data.totalMinutes - data.previousToDateMinutes;
+                : week.minutes - week.previousToDateMinutes;
             return (
-              <div className="flex items-center gap-3">
-                <BriefcaseBusiness className="size-8 shrink-0 text-muted-foreground" aria-hidden />
-                <div className="space-y-0.5">
-                  <p className="text-2xl font-semibold qg-num">
-                    <Sensitive>
-                      <CountUp
-                        value={data.totalMinutes}
-                        format={(value) => `${formatWorkMinutes(Math.round(value))} h`}
-                      />
-                    </Sensitive>
-                  </p>
-                  <p className="text-sm text-muted-foreground">
-                    {data.daysWorked === 1 ? '1 giorno' : `${String(data.daysWorked)} giorni`} a{' '}
-                    {monthName} · ieri{' '}
-                    <Sensitive>
-                      {data.yesterday.minutes === null
-                        ? 'riposo'
-                        : `${formatWorkMinutes(data.yesterday.minutes)} h`}
-                    </Sensitive>
-                  </p>
-                  {difference !== null && (
-                    <p className="text-sm text-muted-foreground">
-                      {difference === 0 ? (
-                        'Come il mese scorso.'
-                      ) : (
-                        <>
-                          <Sensitive>{`${difference > 0 ? '+' : '−'}${formatWorkMinutes(Math.abs(difference))} h`}</Sensitive>{' '}
-                          sul mese scorso, stesso periodo.
-                        </>
-                      )}
-                    </p>
+              <div className="space-y-3">
+                <p className="text-2xl font-semibold qg-num">
+                  <Sensitive>
+                    <CountUp
+                      value={data.totalMinutes}
+                      format={(value) => `${formatWorkMinutes(Math.round(value))} h`}
+                    />
+                  </Sensitive>
+                </p>
+                <Story>
+                  {inMonth(data.month)}{' '}
+                  {data.daysWorked === 1 ? '1 giorno' : `${String(data.daysWorked)} giorni`} di
+                  lavoro. Questa settimana{' '}
+                  <strong>
+                    <Sensitive>{formatWorkMinutes(week.minutes)} h</Sensitive>
+                  </strong>
+                  {difference !== null && difference !== 0 && (
+                    <>
+                      ,{' '}
+                      <strong>
+                        <Sensitive>{formatWorkMinutes(Math.abs(difference))} h</Sensitive> in{' '}
+                        {difference > 0 ? 'più' : 'meno'}
+                      </strong>{' '}
+                      della scorsa negli stessi giorni
+                    </>
                   )}
-                  {data.stale && (
-                    <p className="qg-num text-xs text-warning">
-                      Google non risponde: dati delle {formatTime(new Date(data.fetchedAt))}.
-                    </p>
-                  )}
-                </div>
+                  .
+                </Story>
+                {week.days.some((day) => day.minutes > 0 || day.previousMinutes > 0) && (
+                  <>
+                    <PairBars
+                      label="Ore per giorno"
+                      bars={week.days.map((day, index) => ({
+                        key: day.date,
+                        label: WEEKDAYS[index] ?? '',
+                        value: day.minutes,
+                        previous: day.previousMinutes,
+                        text: `${formatCalendarDate(day.date)}: ${formatWorkMinutes(day.minutes)} h, settimana scorsa ${formatWorkMinutes(day.previousMinutes)} h`,
+                      }))}
+                    />
+                    <BarsLegend now="questa settimana" before="la scorsa" />
+                  </>
+                )}
+                {data.stale && (
+                  <p className="qg-num text-xs text-warning">
+                    Google non risponde: dati delle {formatTime(new Date(data.fetchedAt))}.
+                  </p>
+                )}
               </div>
             );
           }}
@@ -765,7 +850,7 @@ export function WorkWidget() {
 export function HomelabWidget({ home }: { home: HomeData }) {
   const { total, up, down, links } = home.homelab;
   return (
-    <WidgetCard title="Stato homelab" link={{ to: '/homelab', label: 'Homelab' }}>
+    <WidgetCard title="Stato homelab" icon={Server} link={{ to: '/homelab', label: 'Homelab' }}>
       <div className="space-y-3">
         {total === 0 ? (
           <Empty>Nessun servizio da controllare: aggiungili dalla pagina Homelab.</Empty>
@@ -821,7 +906,11 @@ export function HomelabWidget({ home }: { home: HomeData }) {
 export function ReadingWidget({ home }: { home: HomeData }) {
   const { unread, latest } = home.reading;
   return (
-    <WidgetCard title="Da leggere" link={{ to: '/segnalibri', label: 'Segnalibri' }}>
+    <WidgetCard
+      title="Da leggere"
+      icon={BookMarked}
+      link={{ to: '/segnalibri', label: 'Segnalibri' }}
+    >
       {unread === 0 ? (
         <Empty>Niente in attesa. Incolla un link nella cattura rapida per salvarlo.</Empty>
       ) : (

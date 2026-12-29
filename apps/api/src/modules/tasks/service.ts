@@ -344,6 +344,17 @@ export class TaskService {
       .sort(compareTasks);
   }
 
+  /** How many tasks (not subtasks) were completed since `start` (ms). */
+  completedSince(start: number): number {
+    const row = this.sqlite
+      .prepare(
+        `SELECT COUNT(*) AS n FROM tasks
+         WHERE completed_at >= ? AND parent_id IS NULL AND deleted_at IS NULL`,
+      )
+      .get(start) as { n: number };
+    return row.n;
+  }
+
   /** Tasks with a due date, as calendar items (local dates, `to` exclusive). */
   occurrences(from: string, to: string): TaskOccurrence[] {
     return this.dueBetween(startOfDayMs(from, APP_TIMEZONE), startOfDayMs(to, APP_TIMEZONE)).map(

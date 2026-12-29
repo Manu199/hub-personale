@@ -5,6 +5,8 @@ import {
   EXPENSE_TREND_MONTHS,
   type Expense,
   type ExpenseMonth,
+  type HomeData,
+  weekStart,
   type expenseInputSchema,
 } from '@qg/shared';
 import type { DatabaseHandle } from '../../db/client';
@@ -12,6 +14,12 @@ import { AppError } from '../../lib/errors';
 import { localDateOf } from '../../lib/time';
 
 type ExpenseInputData = z.output<typeof expenseInputSchema>;
+
+/** Dates: the first one included, the last one not. */
+type Period = readonly [from: string, toExclusive: string];
+
+/** Categories shown in the Home box. */
+const HOME_CATEGORIES = 5;
 
 interface ExpenseRow {
   id: number;
@@ -179,6 +187,39 @@ export class ExpenseService {
     return row.total;
   }
 
+  /** Where the comparison with the month before stops: the same day while the month is going. */
+  private samePeriodEnd(month: string): string {
+    const today = this.today();
+    if (month !== today.slice(0, 7)) return `${month}-01`;
+    const previous = shiftMonth(month, -1);
+    const day = Math.min(Number(today.slice(8, 10)), daysInMonth(previous));
+    return addDays(`${previous}-${String(day).padStart(2, '0')}`, 1);
+  }
+
+  private categoryTotals([from, toExclusive]: Period) {
+    const rows = this.sqlite
+      .prepare(
+        `SELECT category, SUM(amount_cents) AS total, COUNT(*) AS n FROM expenses
+         WHERE date >= ? AND date < ? GROUP BY category`,
+      )
+      .all(from, toExclusive) as { category: string; total: number; n: number }[];
+    return new Map(rows.map((row) => [row.category, row]));
+  }
+
+  /** Categories of a period, the biggest first, with what they were in the one before. */
+  private compareCategories(now: Period, before: Period): ExpenseMonth['byCategory'] {
+    const current = this.categoryTotals(now);
+    const previous = this.categoryTotals(before);
+    return [...new Set([...current.keys(), ...previous.keys()])]
+      .map((category) => ({
+        category,
+        totalCents: current.get(category)?.total ?? 0,
+        previousCents: previous.get(category)?.total ?? 0,
+        count: current.get(category)?.n ?? 0,
+      }))
+      .sort((a, b) => b.totalCents - a.totalCents || b.previousCents - a.previousCents);
+  }
+
   /** Everything the "Spese" page shows for one month (default: this month). */
   month(month = this.today().slice(0, 7)): ExpenseMonth {
     const first = `${month}-01`;
@@ -191,14 +232,6 @@ export class ExpenseService {
       .all(first, next) as ExpenseRow[];
     const expenses = rows.map(toExpense);
 
-    const byCategory = new Map<string, { totalCents: number; count: number }>();
-    for (const expense of expenses) {
-      const category = byCategory.get(expense.category) ?? { totalCents: 0, count: 0 };
-      category.totalCents += expense.amountCents;
-      category.count += 1;
-      byCategory.set(expense.category, category);
-    }
-
     const trend: ExpenseMonth['trend'] = [];
     for (let back = EXPENSE_TREND_MONTHS - 1; back >= 0; back -= 1) {
       const item = shiftMonth(month, -back);
@@ -209,14 +242,14 @@ export class ExpenseService {
     }
 
     const previous = shiftMonth(month, -1);
+    const previousEnd = this.samePeriodEnd(month);
     return {
       month,
       expenses,
       totalCents: expenses.reduce((sum, expense) => sum + expense.amountCents, 0),
       previousTotalCents: this.total(`${previous}-01`, first),
-      byCategory: [...byCategory.entries()]
-        .map(([category, value]) => ({ category, ...value }))
-        .sort((a, b) => b.totalCents - a.totalCents),
+      previousPeriodCents: this.total(`${previous}-01`, previousEnd),
+      byCategory: this.compareCategories([first, next], [`${previous}-01`, previousEnd]),
       trend,
       categories: this.categories(),
     };
@@ -226,18 +259,33 @@ export class ExpenseService {
    * Home widget: this month so far, and the previous month up to the same day (on 10 December,
    * 1-10 November), so the comparison is fair.
    */
-  homeSummary(): { month: string; totalCents: number; previousTotalCents: number } {
+  homeSummary(): Omit<HomeData['expenses'], 'categories'> {
     const today = this.today();
     const month = today.slice(0, 7);
     const previous = shiftMonth(month, -1);
-    const day = Math.min(Number(today.slice(8, 10)), daysInMonth(previous));
+    const now: Period = [`${month}-01`, addDays(today, 1)];
+    const before: Period = [`${previous}-01`, this.samePeriodEnd(month)];
     return {
       month,
-      totalCents: this.total(`${month}-01`, addDays(today, 1)),
-      previousTotalCents: this.total(
-        `${previous}-01`,
-        addDays(`${previous}-${String(day).padStart(2, '0')}`, 1),
-      ),
+      totalCents: this.total(...now),
+      previousTotalCents: this.total(...before),
+      byCategory: this.compareCategories(now, before)
+        .slice(0, HOME_CATEGORIES)
+        .map(({ category, totalCents, previousCents }) => ({
+          category,
+          totalCents,
+          previousCents,
+        })),
+    };
+  }
+
+  /** From Monday to today, and the same days of last week. */
+  weekSummary(): { expensesCents: number; previousExpensesCents: number } {
+    const today = this.today();
+    const monday = weekStart(today);
+    return {
+      expensesCents: this.total(monday, addDays(today, 1)),
+      previousExpensesCents: this.total(addDays(monday, -7), addDays(today, -6)),
     };
   }
 }

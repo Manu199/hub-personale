@@ -14,6 +14,10 @@ Alcune sezioni hanno bisogno di un servizio esterno: vedi [Collegare i servizi](
 La pagina iniziale raccoglie i riquadri che scegli: impegni, to-do, abitudini, mercati, spese, meteo,
 curiosità, homelab e altri.
 
+- **La tua settimana:** una frase con ore lavorate, spese e attività completate da lunedì.
+- **Tocca a te:** solo quello che aspetta te (attività in ritardo, schede da ripassare, servizi che non rispondono),
+  con il pulsante per sistemarlo.
+- **Confronti:** nei grafici il colore è adesso, il grigio è prima (stessi giorni del mese o della settimana scorsa).
 - **Spostarli:** tieni premuto un riquadro e trascinalo.
 - **Sceglierli:** Impostazioni → Home.
 - **Cambiare aspetto:** Impostazioni → Aspetto. Lo **stile** (Classico o Clear Glass) decide la forma di
@@ -120,8 +124,8 @@ Sono dati informativi, non consulenza finanziaria.
 
 ## Spese e Wallet
 
-Importi all'italiana (`12,50`), categorie libere, riepilogo del mese e confronto con quello prima. Con un
-token di BudgetBakers la scheda **Wallet** mostra anche saldi e movimenti.
+Importi all'italiana (`12,50`), categorie libere, riepilogo del mese in una frase e ogni categoria a confronto
+con il mese prima (agli stessi giorni, finché il mese è in corso). Con un token di BudgetBakers la scheda **Wallet** mostra anche saldi e movimenti.
 
 ## Lavoro
 

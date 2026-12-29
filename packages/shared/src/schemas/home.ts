@@ -6,6 +6,8 @@ import { reviewCountsSchema } from './review';
 import { schoolEventSchema } from './school';
 
 export const HOME_WIDGET_IDS = [
+  'week',
+  'needs',
   'capture',
   'weather',
   'agenda',
@@ -24,6 +26,8 @@ export const HOME_WIDGET_IDS = [
 ] as const;
 export type HomeWidgetId = (typeof HOME_WIDGET_IDS)[number];
 export const HOME_WIDGET_LABELS: Record<HomeWidgetId, string> = {
+  week: 'La tua settimana',
+  needs: 'Tocca a te',
   capture: 'Cattura rapida',
   weather: 'Meteo',
   agenda: 'Impegni di oggi e domani',
@@ -71,7 +75,10 @@ export const homeProfilePatchSchema = z.object({
 });
 export type HomeProfilePatch = z.infer<typeof homeProfilePatchSchema>;
 
-/** Saved order with unknown ids dropped, duplicates removed and new widgets appended (visible). */
+/** They open the page: on a layout saved before they existed they go first, not last. */
+const LEADING_WIDGETS: readonly HomeWidgetId[] = ['week', 'needs'];
+
+/** Saved order with unknown ids dropped, duplicates removed and new widgets added (visible). */
 export function normalizeHomeWidgets(widgets: readonly HomeWidget[]): HomeWidget[] {
   const seen = new Set<HomeWidgetId>();
   const result: HomeWidget[] = [];
@@ -80,8 +87,15 @@ export function normalizeHomeWidgets(widgets: readonly HomeWidget[]): HomeWidget
     seen.add(widget.id);
     result.push({ id: widget.id, visible: widget.visible });
   }
-  for (const id of HOME_WIDGET_IDS) if (!seen.has(id)) result.push({ id, visible: true });
-  return result;
+  const missing = HOME_WIDGET_IDS.filter((id) => !seen.has(id)).map((id) => ({
+    id,
+    visible: true,
+  }));
+  return [
+    ...missing.filter((widget) => LEADING_WIDGETS.includes(widget.id)),
+    ...result,
+    ...missing.filter((widget) => !LEADING_WIDGETS.includes(widget.id)),
+  ];
 }
 
 export const onThisDayEntrySchema = z.object({
@@ -121,6 +135,12 @@ export const homeSchema = z.object({
   }),
   /** Active habits due today (daily on one of their days, weekly ones always). */
   habits: z.array(habitSchema),
+  /** This week from Monday to today; last week's expenses stop at the same day. */
+  week: z.object({
+    expensesCents: z.number().int(),
+    previousExpensesCents: z.number().int(),
+    tasksDone: z.number().int(),
+  }),
   review: reviewCountsSchema,
   onThisDay: z.array(onThisDayEntrySchema),
   expenses: z.object({
@@ -128,6 +148,14 @@ export const homeSchema = z.object({
     totalCents: z.number().int(),
     /** Same days of the previous month, for a fair comparison. */
     previousTotalCents: z.number().int(),
+    /** The biggest categories so far, each with the same days of the previous month. */
+    byCategory: z.array(
+      z.object({
+        category: z.string(),
+        totalCents: z.number().int(),
+        previousCents: z.number().int(),
+      }),
+    ),
     /** For the quick-capture preview of `s: …`. */
     categories: z.array(z.string()),
   }),

@@ -1,18 +1,29 @@
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, type LucideIcon } from 'lucide-react';
 import { Link } from 'react-router';
 import { QGAnimatedMark } from '@/components/qg-motion';
 import { Button } from '@/components/ui/button';
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
 
+/** A small icon on its own tile: what a card or a row is about, at a glance. */
+export function IconChip({ icon: Icon }: { icon: LucideIcon }) {
+  return (
+    <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-muted text-primary">
+      <Icon className="size-4" aria-hidden />
+    </span>
+  );
+}
+
 export function WidgetCard({
   title,
+  icon,
   link,
   action,
   children,
   className,
 }: {
   title: string;
+  icon: LucideIcon;
   link?: { to: string; label: string };
   /** A small button before the link. */
   action?: React.ReactNode;
@@ -22,7 +33,8 @@ export function WidgetCard({
   return (
     <Card className={cn('gap-3', className)}>
       <CardHeader>
-        <CardTitle className="text-base">
+        <CardTitle className="flex items-center gap-2 text-base">
+          <IconChip icon={icon} />
           <h2>{title}</h2>
         </CardTitle>
         {(link ?? action) && (

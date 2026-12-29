@@ -64,8 +64,18 @@ export const expenseMonthSchema = z.object({
   expenses: z.array(expenseSchema),
   totalCents: z.number().int(),
   previousTotalCents: z.number().int(),
+  /**
+   * The previous month up to the same day while this month is still going, whole otherwise: the
+   * fair term of comparison, also used by `byCategory`.
+   */
+  previousPeriodCents: z.number().int(),
   byCategory: z.array(
-    z.object({ category: z.string(), totalCents: z.number().int(), count: z.number().int() }),
+    z.object({
+      category: z.string(),
+      totalCents: z.number().int(),
+      previousCents: z.number().int(),
+      count: z.number().int(),
+    }),
   ),
   /** The last months up to this one, oldest first. */
   trend: z.array(z.object({ month: z.string(), totalCents: z.number().int() })),

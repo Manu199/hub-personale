@@ -29,6 +29,7 @@ const EMPTY_MONTH: ExpenseMonth = {
   expenses: [],
   totalCents: 0,
   previousTotalCents: 0,
+  previousPeriodCents: 0,
   byCategory: [],
   trend: [],
   categories: [],
@@ -84,7 +85,8 @@ describe('expenses page', () => {
     ],
     totalCents: 450,
     previousTotalCents: 1000,
-    byCategory: [{ category: 'Cibo', totalCents: 450, count: 1 }],
+    previousPeriodCents: 300,
+    byCategory: [{ category: 'Cibo', totalCents: 450, previousCents: 300, count: 1 }],
     trend: [{ month, totalCents: 450 }],
     categories: ['Cibo', 'Trasporti', 'Altro'],
   };
@@ -99,7 +101,12 @@ describe('expenses page', () => {
     });
     renderRoute('/spese');
     expect(await screen.findByText('caffè al bar')).toBeInTheDocument();
-    expect(screen.getByText(/rispetto al mese prima/)).toBeInTheDocument();
+    // The same days of the month before, not the whole of it.
+    const story = screen.getByText('1 spesa').closest('p');
+    expect(story).toHaveTextContent(/^1 spesa, 1,50.€ in più di \w+/);
+    expect(story).toHaveTextContent(
+      /Soprattutto Cibo \(100%\), anche la voce cresciuta di più: 1,50.€ in più\.$/,
+    );
 
     await userEvent.click(screen.getByRole('button', { name: /Nuova spesa/ }));
     const dialog = await screen.findByRole('dialog');

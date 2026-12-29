@@ -59,6 +59,21 @@ export const workSummarySchema = z.object({
    * month is not available.
    */
   previousToDateMinutes: z.number().int().nullable(),
+  /** This week, Monday to Sunday, next to last week. */
+  week: z.object({
+    minutes: z.number().int(),
+    /** Last week up to the same day; null when its month is not available. */
+    previousToDateMinutes: z.number().int().nullable(),
+    days: z
+      .array(
+        z.object({
+          date: z.string(),
+          minutes: z.number().int(),
+          previousMinutes: z.number().int(),
+        }),
+      )
+      .length(7),
+  }),
   sheetUrl: z.string(),
   fetchedAt: z.iso.datetime(),
   stale: z.boolean(),

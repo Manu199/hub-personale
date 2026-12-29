@@ -204,6 +204,22 @@ describe('work hours', () => {
       previousToDateMinutes: 24 * 60,
       stale: false,
     });
+    // Monday 30 November to Friday 4 December; the 23rd to the 27th had no hours.
+    expect(summary.week).toMatchObject({ minutes: 24 * 60, previousToDateMinutes: 0 });
+    expect(summary.week.days.map((day) => day.date.slice(5))).toEqual([
+      '11-30',
+      '12-01',
+      '12-02',
+      '12-03',
+      '12-04',
+      '12-05',
+      '12-06',
+    ]);
+    expect(summary.week.days[1]).toEqual({
+      date: '2026-12-01',
+      minutes: 480,
+      previousMinutes: 0,
+    });
 
     // On the 1st, yesterday is in the previous month.
     ctx.clock.current = fromRomeWallTime('2026-12-01', 8, 0);

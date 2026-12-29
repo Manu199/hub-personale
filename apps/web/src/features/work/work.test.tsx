@@ -130,6 +130,15 @@ describe('work widget', () => {
       daysWorked: 3,
       yesterday: { date: '2026-12-03', minutes: 480 },
       previousToDateMinutes: 960,
+      week: {
+        minutes: 600,
+        previousToDateMinutes: 480,
+        days: Array.from({ length: 7 }, (_, index) => ({
+          date: `2026-12-${String(index + 7).padStart(2, '0')}`,
+          minutes: index === 0 ? 600 : 0,
+          previousMinutes: 480,
+        })),
+      },
       sheetUrl: 'https://docs.google.com/spreadsheets/d/abc/edit',
       fetchedAt: '2026-12-05T10:00:00.000Z',
       stale: false,
@@ -141,8 +150,12 @@ describe('work widget', () => {
     });
     renderRoute('/');
     expect(await screen.findByText('24:00 h')).toBeInTheDocument();
-    expect(screen.getByText(/3 giorni a .* · ieri 8:00 h/)).toBeInTheDocument();
-    expect(screen.getByText('+8:00 h sul mese scorso, stesso periodo.')).toBeInTheDocument();
+    const story = screen.getByText('10:00 h').closest('p');
+    expect(story).toHaveTextContent(/3 giorni di lavoro\. Questa settimana 10:00 h/);
+    expect(story).toHaveTextContent('2:00 h in più della scorsa negli stessi giorni.');
+    expect(
+      within(screen.getByRole('list', { name: 'Ore per giorno' })).getAllByRole('listitem'),
+    ).toHaveLength(7);
     // The widget link and the menu entry both lead to the page.
     for (const link of screen.getAllByRole('link', { name: /Lavoro/ })) {
       expect(link).toHaveAttribute('href', '/lavoro');
@@ -211,7 +224,14 @@ const HOME_WITH_WORK_ONLY = {
   habits: [],
   review: { new: 0, learning: 0, review: 0, total: 0 },
   onThisDay: [],
-  expenses: { month: '2026-12', totalCents: 0, previousTotalCents: 0, categories: [] },
+  expenses: {
+    month: '2026-12',
+    totalCents: 0,
+    previousTotalCents: 0,
+    byCategory: [],
+    categories: [],
+  },
+  week: { expensesCents: 0, previousExpensesCents: 0, tasksDone: 0 },
   homelab: { total: 0, up: 0, down: [], links: [] },
   reading: { unread: 0, latest: [] },
   widgets: [{ id: 'work', visible: true }],

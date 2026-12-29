@@ -1,7 +1,7 @@
 import { TextSkeleton } from '@/components/skeletons';
 import { useAfterSaved } from '@/lib/use-after-saved';
 import { QGSaveButton } from '@/components/qg-save-button';
-import { Settings2 } from 'lucide-react';
+import { Lightbulb, Settings2 } from 'lucide-react';
 import { useState } from 'react';
 import {
   FACT_TOPIC_LABELS,
@@ -33,6 +33,7 @@ export function CuriositiesWidget() {
   return (
     <WidgetCard
       title="Curiosità"
+      icon={Lightbulb}
       link={{ to: '/curiosita', label: 'Apri' }}
       action={
         <Button

@@ -459,7 +459,10 @@ describe('home', () => {
       ],
     });
     const { widgets } = homeWidgetsSchema.parse(response.json());
-    expect(widgets.slice(0, 2)).toEqual([
+    // The two that open the page go first on a layout that never had them.
+    expect(widgets.slice(0, 4)).toEqual([
+      { id: 'week', visible: true },
+      { id: 'needs', visible: true },
       { id: 'markets', visible: false },
       { id: 'capture', visible: true },
     ]);

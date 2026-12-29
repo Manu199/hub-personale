@@ -11,6 +11,7 @@ import {
   normalizeHomeWidgets,
   parseCapture,
   manualOrder,
+  weekStart,
   taskInputSchema,
   type CaptureResult,
   type HomeData,
@@ -143,6 +144,10 @@ export class HomeService {
         tomorrow: listed(openTasks(startOf(tomorrow), startOf(addDays(today, 2)))),
       },
       habits: habits.dueToday(),
+      week: {
+        ...this.deps.expenses.weekSummary(),
+        tasksDone: tasks.completedSince(startOf(weekStart(today))),
+      },
       review: review.counts(),
       onThisDay: entries.onThisDay(today, sessionId),
       expenses: {

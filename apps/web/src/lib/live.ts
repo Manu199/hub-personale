@@ -1,5 +1,5 @@
 import { useEffect, useSyncExternalStore } from 'react';
-import { streamQuoteEventSchema, type Quote } from '@qg/shared';
+import { streamQuoteEventSchema, type Quote, type WatchlistItem } from '@qg/shared';
 
 /**
  * The one Server-Sent Events connection of the app (GET /api/stream): live prices today, other
@@ -67,7 +67,39 @@ export function useLiveConnection(): void {
  */
 export function useLiveQuote(symbol: string, loaded: Quote | null | undefined): Quote | null {
   const streamed = useSyncExternalStore(live.subscribe, () => live.quote(symbol));
+  return freshest(streamed, loaded);
+}
+
+function freshest(streamed: Quote | undefined, loaded: Quote | null | undefined): Quote | null {
   if (!streamed) return loaded ?? null;
   if (!loaded?.asOf || !streamed.asOf) return streamed;
   return Date.parse(streamed.asOf) >= Date.parse(loaded.asOf) ? streamed : loaded;
+}
+
+/** How the list is doing today. Re-renders only when these figures change, not at every price. */
+export function useLiveMoves(items: readonly WatchlistItem[]) {
+  const text = useSyncExternalStore(live.subscribe, () => {
+    let known = 0;
+    let up = 0;
+    let best = '';
+    let bestPercent = 0;
+    for (const item of items) {
+      const percent = freshest(live.quote(item.symbol), item.quote)?.changePercent ?? null;
+      if (percent === null) continue;
+      known += 1;
+      if (percent > 0) up += 1;
+      if (percent > bestPercent) {
+        best = item.symbol;
+        bestPercent = percent;
+      }
+    }
+    return [known, up, bestPercent.toFixed(2), best].join('|');
+  });
+  const [known, up, bestPercent, ...best] = text.split('|');
+  return {
+    known: Number(known),
+    up: Number(up),
+    bestPercent: Number(bestPercent),
+    best: best.join('|'),
+  };
 }

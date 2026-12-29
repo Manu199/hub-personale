@@ -87,6 +87,7 @@ const HOME: HomeData = {
     tomorrow: [],
   },
   habits: [habit()],
+  week: { expensesCents: 8400, previousExpensesCents: 9600, tasksDone: 3 },
   review: { new: 3, learning: 1, review: 5, total: 9 },
   onThisDay: [
     {
@@ -103,6 +104,10 @@ const HOME: HomeData = {
     month: today.slice(0, 7),
     totalCents: 12_350,
     previousTotalCents: 10_000,
+    byCategory: [
+      { category: 'Cibo', totalCents: 9000, previousCents: 4000 },
+      { category: 'Svago', totalCents: 3350, previousCents: 6000 },
+    ],
     categories: ['Cibo', 'Trasporti', 'Altro'],
   },
   homelab: {
@@ -204,7 +209,7 @@ describe('home', () => {
 
     homeApi({ 'GET /api/books/current': jsonResponse({ book: null }) });
     renderRoute('/');
-    await screen.findByText('Pagare la bolletta');
+    await screen.findAllByText('Pagare la bolletta');
     expect(screen.queryByRole('link', { name: /Riprendi a leggere/ })).not.toBeInTheDocument();
   });
 
@@ -213,7 +218,8 @@ describe('home', () => {
     renderRoute('/');
     // In the highlights at the top and in the «Impegni» widget.
     expect(await screen.findAllByText('Verifica di reti')).toHaveLength(2);
-    expect(screen.getByText('Pagare la bolletta')).toBeInTheDocument();
+    // In «Tocca a te» and in «To-do».
+    expect(screen.getAllByText('Pagare la bolletta')).toHaveLength(2);
     expect(screen.getByText('Bere acqua')).toBeInTheDocument();
     expect(screen.getByText('9 schede')).toBeInTheDocument();
     expect(screen.getByText('Gita al lago')).toBeInTheDocument();
@@ -253,6 +259,89 @@ describe('home', () => {
       fact: false,
       languages: ['en', 'pa'],
     });
+  });
+
+  it('tells the week in a sentence', async () => {
+    homeApi();
+    renderRoute('/');
+    const story = (await screen.findByText(/Questa settimana hai/)).closest('p');
+    // The sheet of the hours is not connected here: no hours in the sentence.
+    expect(story).toHaveTextContent(
+      /^Questa settimana hai segnato 84,00.€ di spese e completato 3 attività\.$/,
+    );
+    expect(screen.getByText(/della settimana scorsa/, { selector: 'p' })).toHaveTextContent(
+      /Spese: 12,00.€ in meno della settimana scorsa negli stessi giorni\./,
+    );
+  });
+
+  it('lists only what waits for the owner, and settles a late to-do on the spot', async () => {
+    const fetchMock = homeApi({
+      'PUT /api/tasks/01937a00-0000-7000-8000-0000000000t1/completed': jsonResponse({}),
+    });
+    renderRoute('/');
+    const card = (await screen.findByText('Tocca a te')).closest('[data-slot="card"]');
+    const needs = within(card as HTMLElement);
+    expect(needs.getByText('1 servizio non risponde')).toBeInTheDocument();
+    expect(needs.getByRole('link', { name: 'Ripassa le schede' })).toHaveAttribute(
+      'href',
+      '/ripasso',
+    );
+    await userEvent.click(
+      needs.getByRole('button', { name: 'Segna «Pagare la bolletta» come fatta' }),
+    );
+    await waitFor(() => {
+      expect(
+        findCall(fetchMock, 'PUT', '/api/tasks/01937a00-0000-7000-8000-0000000000t1/completed')
+          ?.body,
+      ).toEqual({ completed: true });
+    });
+  });
+
+  it('says so when nothing waits', async () => {
+    homeApi({
+      'GET /api/home': jsonResponse({
+        ...HOME,
+        tasks: { overdue: [], today: [], tomorrow: [] },
+        review: { new: 0, learning: 0, review: 0, total: 0 },
+        homelab: { ...HOME.homelab, up: 3, down: [] },
+      }),
+    });
+    renderRoute('/');
+    expect(await screen.findByText('Tutto a posto: niente ti aspetta.')).toBeInTheDocument();
+  });
+
+  it('sums up how the watchlist is doing', async () => {
+    const item = (symbol: string, changePercent: number | null) => ({
+      symbol,
+      name: symbol,
+      exchange: 'MIL',
+      currency: 'EUR',
+      sortOrder: 0,
+      quote:
+        changePercent === null
+          ? null
+          : {
+              symbol,
+              price: 10,
+              previousClose: 9,
+              change: 1,
+              changePercent,
+              currency: 'EUR',
+              marketState: 'closed',
+              provider: 'yahoo',
+              delayed: true,
+              asOf: '2026-12-02T15:00:00.000Z',
+              stale: false,
+            },
+    });
+    homeApi({
+      'GET /api/market/watchlist': jsonResponse({
+        items: [item('A.MI', 2.1), item('BB.MI', -1), item('CCC.MI', 0.5), item('DDDD.MI', null)],
+      }),
+    });
+    renderRoute('/');
+    const story = (await screen.findByText('2 titoli su 3')).closest('p');
+    expect(story).toHaveTextContent('2 titoli su 3 salgono. Il migliore è A.MI (+2,10%).');
   });
 
   it('hides the widgets turned off in the settings', async () => {
@@ -374,8 +463,7 @@ describe('home', () => {
       'PUT /api/tasks/01937a00-0000-7000-8000-0000000000t1/completed': jsonResponse({}),
     });
     renderRoute('/');
-    const row = (await screen.findByText('Pagare la bolletta')).closest('li');
-    await userEvent.click(within(row!).getByRole('checkbox'));
+    await userEvent.click(await screen.findByRole('checkbox', { name: /Pagare la bolletta/ }));
     await waitFor(() => {
       expect(
         findCall(fetchMock, 'PUT', '/api/tasks/01937a00-0000-7000-8000-0000000000t1/completed')

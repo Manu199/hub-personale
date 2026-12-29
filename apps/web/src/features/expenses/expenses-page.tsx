@@ -26,6 +26,7 @@ import { Field } from '@/components/field';
 import { FormError } from '@/components/form-error';
 import { QueryState } from '@/components/query-state';
 import { Sensitive } from '@/components/sensitive';
+import { BarsLegend, DoubleBar, EuroDifference, Story } from '@/components/story';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import {
@@ -54,7 +55,7 @@ import { deleteWithUndo, usePendingDeletes } from '@/lib/undo';
 import { cn } from '@/lib/utils';
 import { WalletView } from '@/features/wallet/wallet-view';
 import { useDeleteExpense, useExpenseMonth, useSaveExpense } from './api';
-import { isMonth, monthLabel, shiftMonth, shortMonthLabel } from './months';
+import { isMonth, monthLabel, monthName, shiftMonth, shortMonthLabel } from './months';
 import { QGEmpty } from '@/components/qg-motion';
 
 export function ExpensesPage() {
@@ -181,8 +182,12 @@ function MonthView({
   onEdit: (expense: Expense) => void;
   onAdd: () => void;
 }) {
-  const difference = summary.totalCents - summary.previousTotalCents;
-  const maxCategory = Math.max(1, ...summary.byCategory.map((item) => item.totalCents));
+  const maxCategory = Math.max(
+    1,
+    ...summary.byCategory.flatMap((item) => [item.totalCents, item.previousCents]),
+  );
+  const current = summary.month === romeToday().slice(0, 7);
+  const before = monthName(shiftMonth(summary.month, -1));
   const days = new Map<string, Expense[]>();
   for (const expense of summary.expenses) {
     days.set(expense.date, [...(days.get(expense.date) ?? []), expense]);
@@ -201,19 +206,9 @@ function MonthView({
             <p className="text-3xl font-semibold qg-num">
               <Sensitive>{formatEuro(summary.totalCents)}</Sensitive>
             </p>
-            <p className="text-sm text-muted-foreground">
-              {summary.expenses.length === 1
-                ? '1 spesa'
-                : `${String(summary.expenses.length)} spese`}
-              {summary.previousTotalCents > 0 && (
-                <>
-                  {' · '}
-                  <Sensitive>
-                    {`${difference > 0 ? '+' : difference < 0 ? '−' : ''}${formatEuro(Math.abs(difference))} rispetto al mese prima (${formatEuro(summary.previousTotalCents)})`}
-                  </Sensitive>
-                </>
-              )}
-            </p>
+            <div className="mt-2">
+              <MonthStory summary={summary} current={current} before={before} />
+            </div>
           </CardContent>
         </Card>
         <TrendChart trend={summary.trend} />
@@ -234,26 +229,29 @@ function MonthView({
               <CardTitle className="text-base">
                 <h2>Per categoria</h2>
               </CardTitle>
+              <BarsLegend
+                now={monthName(summary.month)}
+                before={current ? `${before}, stessi giorni` : before}
+              />
             </CardHeader>
             <CardContent>
               <ul className="space-y-3">
                 {summary.byCategory.map((item) => (
                   <li key={item.category} className="space-y-1">
                     <div className="flex justify-between gap-2 text-sm">
-                      <span>{item.category}</span>
-                      <span className="qg-num">
-                        <Sensitive>{formatEuro(item.totalCents)}</Sensitive>{' '}
-                        <span className="text-muted-foreground">
-                          ({Math.round((item.totalCents / summary.totalCents) * 100)}%)
+                      <span className="min-w-0 truncate">{item.category}</span>
+                      <span className="shrink-0 text-right qg-num">
+                        <Sensitive>{formatEuro(item.totalCents)}</Sensitive>
+                        <span className="block text-xs text-muted-foreground">
+                          prima <Sensitive>{formatEuro(item.previousCents)}</Sensitive>
                         </span>
                       </span>
                     </div>
-                    <div className="h-2 rounded-full bg-muted" aria-hidden>
-                      <div
-                        className="h-2 rounded-full bg-primary/70"
-                        style={{ width: `${String((item.totalCents / maxCategory) * 100)}%` }}
-                      />
-                    </div>
+                    <DoubleBar
+                      value={item.totalCents}
+                      previous={item.previousCents}
+                      max={maxCategory}
+                    />
                   </li>
                 ))}
               </ul>
@@ -298,6 +296,59 @@ function MonthView({
   );
 }
 
+/** «24 spese, 12,00 € in meno di novembre negli stessi giorni. Soprattutto Cibo (40%).» */
+function MonthStory({
+  summary,
+  current,
+  before,
+}: {
+  summary: ExpenseMonth;
+  current: boolean;
+  before: string;
+}) {
+  const { totalCents, previousPeriodCents, byCategory, expenses } = summary;
+  const top = totalCents > 0 ? byCategory[0] : undefined;
+  // What grew most, among what was there before too: a new category has nothing to compare with.
+  const grown = byCategory
+    .filter((item) => item.previousCents > 0 && item.totalCents > item.previousCents)
+    .sort((a, b) => b.totalCents - b.previousCents - (a.totalCents - a.previousCents))[0];
+  return (
+    <Story>
+      <strong>{expenses.length === 1 ? '1 spesa' : `${String(expenses.length)} spese`}</strong>
+      {previousPeriodCents > 0 && (
+        <>
+          , <EuroDifference cents={totalCents - previousPeriodCents} than={before} />
+          {current && ' negli stessi giorni'}
+        </>
+      )}
+      .
+      {top && (
+        <>
+          {' '}
+          Soprattutto <strong>{top.category}</strong> (
+          {Math.round((top.totalCents / totalCents) * 100)}%)
+          {grown === top && (
+            <>
+              , anche la voce cresciuta di più:{' '}
+              <strong>
+                <Sensitive>{formatEuro(grown.totalCents - grown.previousCents)}</Sensitive> in più
+              </strong>
+            </>
+          )}
+          .
+        </>
+      )}
+      {grown && grown !== top && (
+        <>
+          {' '}
+          La voce cresciuta di più è <strong>{grown.category}</strong>:{' '}
+          <Sensitive>{formatEuro(grown.totalCents - grown.previousCents)}</Sensitive> in più.
+        </>
+      )}
+    </Story>
+  );
+}
+
 function TrendChart({ trend }: { trend: ExpenseMonth['trend'] }) {
   const max = Math.max(1, ...trend.map((item) => item.totalCents));
   return (
@@ -312,7 +363,7 @@ function TrendChart({ trend }: { trend: ExpenseMonth['trend'] }) {
           className="flex h-24 items-end gap-2 privacy:pointer-events-none"
           aria-label="Totale degli ultimi mesi"
         >
-          {trend.map((item) => (
+          {trend.map((item, index) => (
             <li
               key={item.month}
               className="flex h-full flex-1 flex-col items-center justify-end gap-1"
@@ -321,7 +372,11 @@ function TrendChart({ trend }: { trend: ExpenseMonth['trend'] }) {
                 {monthLabel(item.month)}: <Sensitive>{formatEuro(item.totalCents)}</Sensitive>
               </span>
               <span
-                className="mx-auto w-full max-w-8 rounded-t-sm bg-primary/70"
+                className={cn(
+                  'mx-auto w-full max-w-8 rounded-t-sm',
+                  // The month on the page in colour, the ones before in grey.
+                  index === trend.length - 1 ? 'bg-primary' : 'bg-muted-foreground/40',
+                )}
                 style={{
                   height: `${String((item.totalCents / max) * 100)}%`,
                   minHeight: item.totalCents > 0 ? 2 : 0,

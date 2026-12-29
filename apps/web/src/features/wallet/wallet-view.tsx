@@ -7,6 +7,7 @@ import { Field } from '@/components/field';
 import { FormError } from '@/components/form-error';
 import { QueryState } from '@/components/query-state';
 import { Sensitive } from '@/components/sensitive';
+import { BarsLegend, DoubleBar } from '@/components/story';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -214,15 +215,7 @@ function MonthDetail({ data }: { data: WalletMonth }) {
               <CardTitle className="text-base">
                 <h2>Per categoria</h2>
               </CardTitle>
-              <p className="flex gap-4 text-xs text-muted-foreground">
-                <span className="flex items-center gap-1.5">
-                  <span className="h-2 w-4 rounded-full bg-primary/70" aria-hidden /> questo mese
-                </span>
-                <span className="flex items-center gap-1.5">
-                  <span className="h-2 w-4 rounded-full bg-muted-foreground/40" aria-hidden /> mese
-                  prima
-                </span>
-              </p>
+              <BarsLegend now="questo mese" before="mese prima" />
             </CardHeader>
             <CardContent>
               <ul className="space-y-3" aria-label="Uscite per categoria">
@@ -244,20 +237,7 @@ function MonthDetail({ data }: { data: WalletMonth }) {
                         </span>
                       </span>
                     </div>
-                    <div className="space-y-0.5" aria-hidden>
-                      <div className="h-2 rounded-full bg-muted">
-                        <div
-                          className="h-2 rounded-full bg-primary/70"
-                          style={{ width: `${String((item.totalCents / max) * 100)}%` }}
-                        />
-                      </div>
-                      <div className="h-1 rounded-full bg-muted">
-                        <div
-                          className="h-1 rounded-full bg-muted-foreground/40"
-                          style={{ width: `${String((item.previousCents / max) * 100)}%` }}
-                        />
-                      </div>
-                    </div>
+                    <DoubleBar value={item.totalCents} previous={item.previousCents} max={max} />
                   </li>
                 ))}
               </ul>

@@ -1,5 +1,12 @@
 import { z } from 'zod';
-import { addDays, workPay, type WorkMonth, type WorkStatus, type WorkSummary } from '@qg/shared';
+import {
+  addDays,
+  weekStart,
+  workPay,
+  type WorkMonth,
+  type WorkStatus,
+  type WorkSummary,
+} from '@qg/shared';
 import type { DatabaseHandle } from '../../db/client';
 import { WorkHoursError, type WorkHoursClient } from '../../integrations/work-hours/client';
 import { AppError } from '../../lib/errors';
@@ -153,6 +160,18 @@ export class WorkService {
           .filter((day) => Number(day.date.slice(8, 10)) <= dayOfMonth)
           .reduce((total, day) => total + (day.minutes ?? 0), 0)
       : null;
+    // Monday to Sunday; a week never reaches back further than the previous month.
+    const monday = weekStart(today);
+    const minutesOn = (date: string) => {
+      const source = date.startsWith(thisMonth) ? current : previous;
+      return source?.days.find((day) => day.date === date)?.minutes ?? 0;
+    };
+    const days = Array.from({ length: 7 }, (_, index) => {
+      const date = addDays(monday, index);
+      return { date, minutes: minutesOn(date), previousMinutes: minutesOn(addDays(date, -7)) };
+    });
+    const soFar = days.filter((day) => day.date <= today);
+    const lastWeekKnown = previous !== null || addDays(monday, -7).startsWith(thisMonth);
     return {
       month: thisMonth,
       totalMinutes: current.totalMinutes,
@@ -162,6 +181,13 @@ export class WorkService {
         minutes: yesterdayMinutes && yesterdayMinutes > 0 ? yesterdayMinutes : null,
       },
       previousToDateMinutes: previousToDate,
+      week: {
+        minutes: soFar.reduce((total, day) => total + day.minutes, 0),
+        previousToDateMinutes: lastWeekKnown
+          ? soFar.reduce((total, day) => total + day.previousMinutes, 0)
+          : null,
+        days,
+      },
       sheetUrl: current.sheetUrl,
       fetchedAt: current.fetchedAt,
       stale: current.stale || (previous?.stale ?? false),

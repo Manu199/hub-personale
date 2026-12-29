@@ -1,7 +1,8 @@
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { Button } from '@/components/ui/button';
+import { IconChip } from './widget-card';
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useCalendars, useOccurrences } from '@/features/calendar/api';
 import { useSchoolEvents, useSchoolStatus } from '@/features/school/api';
@@ -87,7 +88,8 @@ export function MonthWidget({ today }: { today: string }) {
   return (
     <Card className="gap-3">
       <CardHeader>
-        <CardTitle className="text-base">
+        <CardTitle className="flex items-center gap-2 text-base">
+          <IconChip icon={CalendarDays} />
           <h2 className="first-letter:uppercase" aria-live="polite">
             {title}
           </h2>
