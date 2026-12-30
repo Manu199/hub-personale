@@ -6,19 +6,27 @@ import {
   SCREEN_WIDGET_IDS,
   formatEuro,
   formatWorkMinutes,
+  screenCalendarSchema,
   screenSchema,
+  weekStart,
   WORD_LANGUAGE_LABELS,
   type HomeData,
   type HomeWidgetId,
   type Screen,
+  type ScreenCalendar,
   type ScreenCard,
+  type ScreenEvent,
   type ScreenLine,
   type Service,
 } from '@qg/shared';
 import { AppError } from '../../lib/errors';
+import { fromRomeWallTime, localDateOf } from '../../lib/time';
+import type { CalendarService } from '../calendar/calendars';
+import type { EventService } from '../calendar/events';
 import type { CuriosityService } from '../curiosities/service';
 import type { ServiceMonitor } from '../homelab/monitor';
 import type { MarketService } from '../market/service';
+import type { SchoolService } from '../school/service';
 import type { WalletService } from '../wallet/service';
 import type { WorkService } from '../work/service';
 import type { HomeProfileService } from './profiles';
@@ -28,6 +36,8 @@ import type { WeatherPlaceService } from './weather-places';
 const MAX_LINES = 5;
 /** Services are one short line each: more of them fit. */
 const MAX_SERVICE_LINES = 8;
+/** Any month with the days around it (six weeks), and at least two weeks after today. */
+const CALENDAR_DAYS = 56;
 
 const timeFormat = new Intl.DateTimeFormat('it-IT', {
   hour: '2-digit',
@@ -57,6 +67,9 @@ const nothing = (text: string) => [line(text, { tone: 'muted' })];
 
 export interface ScreenDeps {
   home: HomeService;
+  calendars: Pick<CalendarService, 'list'>;
+  events: Pick<EventService, 'occurrences'>;
+  school: Pick<SchoolService, 'events'>;
   profiles: HomeProfileService;
   weather: WeatherPlaceService;
   homelab: Pick<ServiceMonitor, 'list'>;
@@ -71,13 +84,57 @@ export interface ScreenDeps {
 export class ScreenService {
   constructor(private readonly deps: ScreenDeps) {}
 
-  async screen(secret: string): Promise<Screen> {
+  /** The boxes the link's profile shows. */
+  private chosen(secret: string): HomeWidgetId[] {
     const profile = this.deps.profiles.byLink(secret);
     // Not a 401: the page would take it for an expired login.
     if (!profile) throw new AppError(404, 'NOT_FOUND', 'Questo link non è valido o è stato tolto.');
-    const ids = profile.widgets
+    return profile.widgets
       .filter((widget) => widget.visible && SCREEN_WIDGET_IDS.includes(widget.id))
       .map((widget) => widget.id);
+  }
+
+  calendar(secret: string): ScreenCalendar {
+    if (!this.chosen(secret).includes('agenda')) return { days: null };
+    const from = weekStart(`${localDateOf(this.deps.now()).slice(0, 7)}-01`);
+    const to = addDays(from, CALENDAR_DAYS);
+    const colors = new Map(this.deps.calendars.list().map(({ id, color }) => [id, color]));
+    const items = [
+      ...this.deps.events
+        .occurrences(from, to)
+        .map((event) => ({ ...event, color: colors.get(event.calendarId) ?? null })),
+      ...this.deps.school
+        .events(from, to)
+        .map((event) => ({ ...event, title: schoolTitle(event), color: null })),
+    ].map(({ title, allDay, start, end, color }) => ({
+      title,
+      color,
+      allDay,
+      start: allDay ? fromRomeWallTime(start, 0, 0) : Date.parse(start),
+      end: allDay ? fromRomeWallTime(end, 0, 0) : Date.parse(end),
+    }));
+
+    const days = Array.from({ length: CALENDAR_DAYS }, (_, index) => {
+      const date = addDays(from, index);
+      const midnight = fromRomeWallTime(date, 0, 0);
+      const next = fromRomeWallTime(addDays(date, 1), 0, 0);
+      const events = items
+        // The start counts too: an event may have no length.
+        .filter((item) => item.start < next && (item.end > midnight || item.start === midnight))
+        .sort((a, b) => dayOrder(a, midnight) - dayOrder(b, midnight) || a.start - b.start)
+        .map(({ title, allDay, start, end, color }): ScreenEvent => ({
+          title,
+          time: allDay || start < midnight ? null : timeFormat.format(new Date(start)),
+          end: new Date(end).toISOString(),
+          color,
+        }));
+      return { date, events };
+    });
+    return { days: days.filter(({ events }) => events.length > 0) };
+  }
+
+  async screen(secret: string): Promise<Screen> {
+    const ids = this.chosen(secret);
     // No session: private diary entries stay locked (and the diary is never shown anyway).
     const home = this.deps.home.home('');
     const [weather, ...cards] = await Promise.all([
@@ -293,10 +350,7 @@ export class ScreenService {
     const school = (items: HomeData['agenda']['schoolToday']) =>
       items.map((item) => ({
         ...item,
-        title:
-          item.subject && !item.title.toLowerCase().includes(item.subject.toLowerCase())
-            ? `${item.subject} · ${item.title}`
-            : item.title,
+        title: schoolTitle(item),
       }));
     const lines = [
       ...day([...today, ...school(schoolToday)], 'Oggi'),
@@ -306,6 +360,13 @@ export class ScreenService {
     return lines.length > 0 ? lines : nothing(`Nessun impegno fino al ${until}.`);
   }
 }
+
+/** Whole days first, then by the time they start. */
+const dayOrder = (item: { allDay: boolean; start: number }, midnight: number) =>
+  item.allDay ? -1 : Math.max(item.start - midnight, 0);
+
+const schoolTitle = ({ title, subject }: { title: string; subject: string | null }) =>
+  subject && !title.toLowerCase().includes(subject.toLowerCase()) ? `${subject} · ${title}` : title;
 
 const SERVICE_ORDER: Record<Service['status'], number> = { down: 0, unknown: 1, up: 2 };
 const SERVICE_LINES: Record<Service['status'], Partial<ScreenLine>> = {
@@ -331,6 +392,9 @@ const TITLES: Partial<Record<HomeWidgetId, string>> = {
   curiosities: 'Curiosità e parole',
 };
 
+const secretOf = (authorization: string | undefined) =>
+  /^Bearer\s+(\S+)$/i.exec(authorization ?? '')?.[1] ?? '';
+
 /**
  * `GET /api/screen` with the link's secret in `Authorization: Bearer …`. The page keeps it in the
  * address after `#`, which browsers never send, so it stays out of every log.
@@ -339,19 +403,17 @@ export const screenRoutes: FastifyPluginAsyncZod<{ screen: ScreenService }> = as
   app,
   { screen },
 ) => {
+  const config = {
+    public: true,
+    bearerAuth: true,
+    rateLimit: { max: 60, timeWindow: '1 minute' },
+  };
+  app.get('/', { config, schema: { response: { 200: screenSchema } } }, async (request) =>
+    screen.screen(secretOf(request.headers.authorization)),
+  );
   app.get(
-    '/',
-    {
-      config: {
-        public: true,
-        bearerAuth: true,
-        rateLimit: { max: 60, timeWindow: '1 minute' },
-      },
-      schema: { response: { 200: screenSchema } },
-    },
-    async (request) => {
-      const secret = /^Bearer\s+(\S+)$/i.exec(request.headers.authorization ?? '')?.[1] ?? '';
-      return screen.screen(secret);
-    },
+    '/calendar',
+    { config, schema: { response: { 200: screenCalendarSchema } } },
+    async (request) => screen.calendar(secretOf(request.headers.authorization)),
   );
 };

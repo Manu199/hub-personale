@@ -53,3 +53,24 @@ export const screenSchema = z.object({
   cards: z.array(screenCardSchema),
 });
 export type Screen = z.infer<typeof screenSchema>;
+
+/** One event on one day; an event of several days is repeated on each of them. */
+export const screenEventSchema = z.object({
+  title: z.string(),
+  /** "18:00", only on the day it starts; null when it lasts all day or began before. */
+  time: z.string().nullable(),
+  /** When it is over, to stop showing it among the next ones. */
+  end: z.iso.datetime(),
+  /** Its calendar's colour; null for the school register. */
+  color: z.string().nullable(),
+});
+export type ScreenEvent = z.infer<typeof screenEventSchema>;
+
+/**
+ * The month and the weeks after it, for the phone's widget: from the Monday before the 1st, only
+ * the days with something. Null when the profile does not show the agenda.
+ */
+export const screenCalendarSchema = z.object({
+  days: z.array(z.object({ date: z.iso.date(), events: z.array(screenEventSchema) })).nullable(),
+});
+export type ScreenCalendar = z.infer<typeof screenCalendarSchema>;

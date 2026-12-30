@@ -86,7 +86,7 @@ export default defineConfig(
 
   // Runs inside the Scriptable app on the iPhone.
   {
-    files: ['infra/iphone-widget/curiosita.js'],
+    files: ['infra/iphone-widget/qg-widget.js'],
     languageOptions: {
       globals: Object.fromEntries(
         [
@@ -94,12 +94,19 @@ export default defineConfig(
           'args',
           'Color',
           'config',
+          'Device',
+          'DrawContext',
           'FileManager',
           'Font',
           'Keychain',
+          'LinearGradient',
           'ListWidget',
+          'Photos',
+          'Point',
+          'Rect',
           'Request',
           'Script',
+          'Size',
         ].map((name) => [name, 'readonly']),
       ),
     },

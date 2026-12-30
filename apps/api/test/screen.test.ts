@@ -3,6 +3,7 @@ import {
   homeProfileLinkSchema,
   homeProfilesSchema,
   homeSchema,
+  screenCalendarSchema,
   screenSchema,
   type HomeWidgetId,
 } from '@qg/shared';
@@ -174,6 +175,47 @@ describe('screen link', () => {
       ],
       more: 0,
     });
+  });
+
+  it('gives the month to the phone, only with the agenda in the profile', async () => {
+    const { call, screen, create } = await setup();
+    await call('POST', '/api/home/capture', { text: 'e: oggi 18-19 Palestra' });
+    // From the evening of one day to the next one.
+    await call('POST', '/api/calendar/events', {
+      calendarId: 1,
+      title: 'Viaggio',
+      description: '',
+      location: '',
+      rrule: null,
+      reminders: [],
+      allDay: false,
+      start: '2026-12-02T22:00:00.000Z',
+      end: '2026-12-03T05:00:00.000Z',
+    });
+    const profile = await create('iPhone');
+    const { secret } = homeProfileLinkSchema.parse(
+      (await call('POST', `/api/home/profiles/${profile.id}/link`)).json(),
+    );
+    const calendar = async () =>
+      screenCalendarSchema.parse((await screen(secret, '/api/screen/calendar')).json()).days;
+    const days = await calendar();
+    expect(days?.map(({ date, events }) => [date, events.map((e) => [e.time, e.title])])).toEqual([
+      [
+        '2026-12-02',
+        [
+          ['18:00', 'Palestra'],
+          ['23:00', 'Viaggio'],
+        ],
+      ],
+      ['2026-12-03', [[null, 'Viaggio']]],
+    ]);
+    expect(days?.[0]?.events[0]).toMatchObject({ end: '2026-12-02T18:00:00.000Z' });
+    expect(days?.[0]?.events[0]?.color).toMatch(/^#/);
+
+    const widgets = profile.widgets.map(({ id }) => ({ id, visible: id === 'curiosities' }));
+    await call('PATCH', `/api/home/profiles/${profile.id}`, { widgets });
+    expect(await calendar()).toBeNull();
+    expect((await screen('altro', '/api/screen/calendar')).statusCode).toBe(404);
   });
 
   it('opens nothing else, and stops working when replaced or removed', async () => {

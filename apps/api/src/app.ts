@@ -540,6 +540,9 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
   await app.register(homeRoutes, { prefix: '/api/home', home, weather, profiles: homeProfiles });
   const screen = new ScreenService({
     home,
+    calendars,
+    events,
+    school,
     profiles: homeProfiles,
     weather,
     homelab,
